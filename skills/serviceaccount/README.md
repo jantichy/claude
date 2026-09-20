@@ -35,8 +35,8 @@ Zeptá se na klienta a systémy a vrátí tabulku účtů plus čtyři kroky k p
 
 | Service account ID | Display name | Description |
 |---|---|---|
-| `<klient>-ga4` | GA4 <klient> | Přístup k měření webu <doména> |
-| `<klient>-gtm` | GTM <klient> | Správa kontejneru webu <doména> |
+| `<klient>-ga4` | GA4 <Klient> | Přístup k měření webu <klient>.cz |
+| `<klient>-gtm` | GTM <Klient> | Správa kontejneru webu <klient>.cz |
 
 A pod tím kroky: kde účty založit, jak vygenerovat klíče, jediný příkaz na jejich uklizení a hotový text žádosti o přístupy pro klienta.
 
