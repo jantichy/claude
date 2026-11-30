@@ -1,6 +1,6 @@
 ---
 name: deck
-description: Skill se použije, když uživatel zadá "/deck" (volitelně s přednáškou, školením, webinářem nebo akcí), nebo chce napsat, upravit či sestavit prezentaci k přednášce, školení nebo webináři v ~/Speaking – připravit slajdy z popisu přednášky, školení či webináře, didaktiky a látky ve znalostní bázi, předělat existující slajdy, opravit přetékající text nebo vyrobit .pptx v autorově šabloně. Napíše nebo upraví zdroj Prezentace.md, sestaví z něj PowerPoint nad šablonou, vykreslí náhledy a zkontroluje je. Pro prezentace v ~/Speaking má přednost před obecnou prací se soubory .pptx. Látku si nevymýšlí – co v podkladech chybí, jde nejdřív přes /learn. Na rozdíl od /compose nepíše souvislý text autorovým hlasem a na rozdíl od /proofread nedělá korekturu hotového textu; prezentaci, jejímž originálem je Google Slides, nestaví a do hotového .pptx nesahá.
+description: Skill se použije, když uživatel zadá "/deck" (volitelně s přednáškou, školením, webinářem nebo akcí), nebo chce napsat, upravit či sestavit prezentaci k přednášce, školení nebo webináři v ~/Speaking – připravit slajdy z popisu přednášky, školení či webináře, didaktiky a látky ve znalostní bázi, předělat existující slajdy, opravit přetékající text nebo vyrobit .pptx v autorově šabloně nebo deck na claude.ai na design systému. Napíše nebo upraví zdroj Prezentace.md, sestaví z něj PowerPoint nad šablonou, vykreslí náhledy a zkontroluje je. Pro prezentace v ~/Speaking má přednost před obecnou prací se soubory .pptx. Látku si nevymýšlí – co v podkladech chybí, jde nejdřív přes /learn. Na rozdíl od /compose nepíše souvislý text autorovým hlasem a na rozdíl od /proofread nedělá korekturu hotového textu; prezentaci, jejímž originálem je Google Slides, nestaví a do hotového .pptx nesahá.
 argument-hint: [přednáška, školení, webinář nebo akce]
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion]
 ---
@@ -30,8 +30,12 @@ Režimy nemá. Jestli se prezentace píše nově, nebo upravuje, pozná podle to
 | Sestavení `.pptx` | `build.py` v adresáři skillu | klonuje vzorové slajdy šablony, takže okraje, písma a odrážky sedí se šablonou |
 | Náhled | `preview.sh` v adresáři skillu | sestaví prezentaci, vykreslí ji v LibreOffice s písmy šablony a složí přehled |
 | Kontrola náhledů | vlastní | posuzuje slajd proti `~/Context/Design/slides.md`, což skript nezměří |
-| Soubory design systému a startovního decku na claude.ai | `design.py` v adresáři skillu | ze zdroje `~/Context/Brand/design/` vyrobí `deck.css`, `bundle.css` a náhledy komponent k publikaci; pokus, ne součást postupu (`~/Clients/OKsystem/OKškolení/Výkonnostní kampaně/experiment.md`) |
-| Převod obsahu na HTML slajdy decku na claude.ai | `slides.py` v adresáři skillu | funkce slajdů podle typu, grafů a nezlomitelných mezer se třídami `jt-*`, které generátor decku importuje – změna stavby typu se tak dělá jednou pro všechny decky; pokus, ne součást postupu (týž `experiment.md`) |
+| Čtení zdroje `Prezentace.md` | `source.py` v adresáři skillu | jeden parser pro `.pptx` i deck na claude.ai, aby se formát nerozešel |
+| Soubory design systému a startovního decku na claude.ai | `design.py` v adresáři skillu | ze zdroje `~/Context/Brand/design/` vyrobí `deck.css`, `bundle.css` a náhledy komponent k publikaci |
+| Deck na claude.ai ze zdroje | `artifact.py` v adresáři skillu | převede `Prezentace.md` na slajdy se značením startovního decku a index `deck.json` (*Deck na claude.ai*) |
+| Značení slajdů a zápis decku | `slides.py` v adresáři skillu | funkce slajdů, grafů, nezlomitelných mezer a `write_deck()` sdílí převodník i ručně psaný generátor decku – změna stavby typu se dělá jednou pro všechny decky |
+| Kontrola přetečení decku na claude.ai | `check.py` v adresáři skillu | složí náhled z rozvržení a písem v gitu a v Chromu bez okna najde přetečení plátna, text širší než box a nadpis přes dva řádky |
+| Úprava staženého `.pptx` z decku | `localize.py` v adresáři skillu | jazyk `cs-CZ` a odstavce poznámek řečníka, které export ztrácí |
 
 `document-skills:pptx` se nepoužije: neklonuje vzorové slajdy šablony a nezná její písma.
 
@@ -108,6 +112,22 @@ uv run ~/.claude/skills/deck/build.py "<adresář>/Prezentace.md"
 ```
 
 Vypíše cestu k `<adresář>.pptx`. Commit se řídí pravidly projektu.
+
+## Deck na claude.ai
+
+Druhý výstup z téhož zdroje: místo `.pptx` (*Fáze 4* a *5*) deck typu Slides na design systému „Jan Tichý“. Staví se, když o něj uživatel požádá nebo když ho popis akce jmenuje jako originál. *Fáze 0* až *3* platí beze změny, ze závislostí stačí `uv` a Google Chrome. Proč a co se ověřilo, drží `~/Clients/OKsystem/OKškolení/Výkonnostní kampaně/experiment.md`.
+
+**Vedle zdroje leží `artifact.json`** – `url` decku, `created` (čas založení, který index nese po celý život; převodník ho zapíše sám) a `assets` (`{"<cesta ze src=>": "/_blob/<id>"}`). Výstup převodu je strom `project/…` ve scratchpadu, do gitu nepatří – postaví se kdykoliv znovu ze zdroje.
+
+1. **Založení, jednou:** Artifact `publish` s `type_url` `https://claude.ai/artifact/8jTsAFQMFDb2oA8MsPJ2eL` (Slides), `title` = jméno adresáře zdroje a `auto_open: "after_first_write"`; vrácenou adresu zapiš do `artifact.json` jako `url`.
+2. **Obrázky:** každý `src=` ze zdroje nahraj do decku (`publish` s `url`, `file_path`, `asset: true`) a vrácené `/_blob/…` zapiš do `assets`. Bez toho převod skončí výčtem.
+3. **Převod:** `uv run ~/.claude/skills/deck/artifact.py "<adresář>/Prezentace.md" <scratchpad>/deck`.
+4. **Kontrola:** `uv run ~/.claude/skills/deck/check.py <scratchpad>/deck --html <scratchpad>/deck.html`. Nález oprav ve zdroji a vrať se ke kroku 3. Pak náhled vyfoť (`Google Chrome --headless=new --screenshot --window-size=1920,<1100 × slajdů>`) a prohlédni ho jako *Fázi 5* – kontrola přetečení nevidí, jestli slajd vypadá dobře. Rychlou kontrolu bez nahraných obrázků dá `--draft` u převodu, nikdy se ale nepublikuje.
+5. **První publikace:** `url`, `root` = `<scratchpad>/deck`, `file_path` = `<root>/project/deck.json` a `files` s obálkou a kopiemi ze serveru – `project/slides/s01.html`, `project/deck.css` z `{"artifact": "https://claude.ai/artifact/DtgiJayMbTa5DZezovegdH", "path": "project/deck.css"}`, `project/ds/jantichy/tokens.json` z `{"artifact": "https://claude.ai/artifact/Bh1v7u2ikt54CM52MxGESW", "path": "project/tokens.json"}` a tři písma `project/ds/jantichy/fonts/<soubor>` z téhož design systému s `path` `project/fonts/<soubor>` (`Roboto.woff2`, `RobotoMono.woff2`, `PlayfairDisplay.ttf`). Hned potom zbylé slajdy jedním voláním (`file_path` jeden slajd, `files` ostatní).
+6. **Další publikace:** jen změněné slajdy; index jen při změně pořadí, titulu nebo oddílů. Převod čísluje slajdy `s01`, `s02`… podle pořadí, takže nový slajd uprostřed přejmenuje všechny za ním – pošli pak index i všechny slajdy a smaž ty, které v pořadí už nejsou (`"project/slides/<id>.html": null`).
+7. **Ven:** deck se promítá na claude.ai; `.pptx` a PDF jdou přes Send to Google Slides a stažení odtamtud, stažený `.pptx` uprav `python3 -I ~/.claude/skills/deck/localize.py <soubor>`.
+
+**Typy:** převodník umí typy z `format.md` a navíc `subsection` a `invite` v zápisu, jakým je dnes nesou kresby přednášek. Ostatní typy design systému (škála, dlaždice, proces, strom, kód, graf) a schémata jsou kresba `<typ>.py` s funkcí `html(args)`, která vrátí tělo slajdu pod nadpisem ve značení startovního decku; kresba jen pro `.pptx` převod zastaví a řekne to.
 
 ## Časté chyby
 

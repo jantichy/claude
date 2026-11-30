@@ -2,7 +2,7 @@
 # Generátor decku se spouští přes python3 -I, takže si cestu sem přidává sám:
 #   sys.path.insert(0, str(pathlib.Path.home() / '.claude/skills/deck')); from slides import *
 # Grafy s měřítkem a popisky jednoho decku sem nepatří, zůstávají v jeho generátoru; patří sem jen to, co dostane všechno parametrem.
-import re, html
+import re, html, json, pathlib
 
 SEP = "———"  # oddělovač řeči řečníka od zdroje v poznámkách slajdu
 
@@ -20,6 +20,7 @@ __all__ = [
     "seg",
     "pair",
     "pair_abs",
+    "write_deck",
 ]
 
 
@@ -169,3 +170,31 @@ def pair_abs(a, b, scale, la, lb):
         f'<div class="jt-col"><p class="label"><b>{nb(la)}</b></p><div class="jt-bar" style="height:{max(round(a * scale), 4)}px"></div></div>'
         f'<div class="jt-col"><p class="label"><b>{nb(lb)}</b></p><div class="jt-bar is-focus" style="height:{max(round(b * scale), 4)}px"></div></div></div>\n'
     )
+
+
+# Zápis decku: slajdy do <root>/project/slides/<id>.html a index <root>/project/deck.json.
+# Hlavičku indexu (formát, písma, záznam design systému) bere ze zdroje startovního decku v gitu přes design.py,
+# vlastní jsou jen titul, pořadí, oddíly, obálka a čas založení decku (created, RFC 3339). Kopie deck.css, tokenů a písem se při publikaci berou
+# ze serveru (brand book, Jak vzniká nový deck), do <root> se nezapisují.
+def write_deck(root, title, order, slides, sections, *, created, cover="title", source=None):
+    from design import deck_json  # leží vedle, cestu sem už generátor přidal
+
+    src = pathlib.Path(source) if source else pathlib.Path.home() / "Context/Brand/design"
+    tokens = json.loads((src / "tokens.json").read_text(encoding="utf-8"))
+    head = json.loads((src / "starter/deck.json").read_text(encoding="utf-8"))
+    missing = [i for i in order if i not in slides]
+    if missing:
+        raise SystemExit("pořadí jmenuje slajdy, které nejsou: " + ", ".join(missing))
+    starts = [s["start"] for s in sections.values() if s["start"] not in order]
+    if starts or cover not in order:
+        raise SystemExit("oddíl nebo obálka začíná slajdem mimo pořadí: " + ", ".join(starts + ([cover] if cover not in order else [])))
+    # Čas založení decku drží deck po celý život (instrukce typu Slides): bere ho volající, nikdy „teď“ při přegenerování.
+    head.update(createdOnFiles={"v": 1, "at": created}, title=title, order=list(order), sections=sections, cover=cover)
+    out = pathlib.Path(root) / "project"
+    (out / "slides").mkdir(parents=True, exist_ok=True)
+    for sid in order:
+        (out / "slides" / f"{sid}.html").write_text(slides[sid], encoding="utf-8")
+    for f in (out / "slides").glob("*.html"):  # slajd, který už v pořadí není, z výstupu zmizí
+        if f.stem not in order:
+            f.unlink()
+    (out / "deck.json").write_text(deck_json(head, tokens), encoding="utf-8")

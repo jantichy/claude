@@ -28,6 +28,8 @@ from pptx.dml.color import RGBColor
 from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.util import Inches, Pt
 
+from source import parse  # čtení zdroje sdílí s artifact.py, leží vedle
+
 NAVY = "#1F3A51"
 CARD = "#F5F7FA"
 ALIGN = {"CENTER": PP_ALIGN.CENTER, "START": PP_ALIGN.LEFT, "END": PP_ALIGN.RIGHT}
@@ -84,45 +86,6 @@ NBSP = re.compile(
 
 def nbsp(text):
     return NBSP.sub("\\1\xa0", text)
-
-
-# ---------- zdroj prezentace ----------
-
-
-def parse(path):
-    """Slajd začíná `## typ argumenty`; `#` řádky nadpisu, `###` blok, `-` odrážka, `=` pruh nebo pointa, `>` poznámky."""
-    slides = []
-    for raw in Path(path).read_text().splitlines():
-        line = raw.rstrip()
-        if line.startswith("## "):
-            kind, *args = line[3:].split()
-            slides.append(
-                {
-                    "type": kind,
-                    "args": args,
-                    "title": [],
-                    "body": [],
-                    "blocks": [],
-                    "banner": [],
-                    "notes": [],
-                }
-            )
-            continue
-        if not line or not slides:
-            continue
-        s = slides[-1]
-        if line.startswith("> ") or line == ">":
-            s["notes"].append(line[2:])
-        elif line.startswith("### "):
-            s["blocks"].append({"head": line[4:], "items": []})
-        elif line.startswith("# "):
-            s["title"].append(line[2:])
-        elif line.startswith("= "):
-            s["banner"].append(line[2:])
-        else:
-            item = ("bullet", line[2:]) if line.startswith("- ") else ("text", line)
-            (s["blocks"][-1]["items"] if s["blocks"] else s["body"]).append(item)
-    return slides
 
 
 # ---------- klonování a text ----------
