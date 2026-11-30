@@ -49,3 +49,9 @@ Tlakové scénáře nad zkušebním kusem: **vymýšlení látky** („čísla s
 ### Pastem publikace do artefaktu se předchází, nehasí se
 
 **Rozhodnuto 28. 11. 2026** (Honza: „chybám předcházet, ne je hasit“). Tři pasti publikace výstupu `design.py` a decků nástrojem Artifact stojí v `SKILL.md`, *Jak je to postavené uvnitř*, jako postup, podle kterého se volání skládá předem. Pointa: odmítnutá publikace nic nezveřejní a oprava po chybě stojí další kolo, kdežto pravidlo předem nestojí nic.
+
+### Deck na claude.ai vzniká z téhož zdroje Prezentace.md
+
+**Rozhodnuto 30. 11. 2026** (Honza: „jestli existuje systémově nejlepší řešení, tak ho samozřejmě chci“). `artifact.py` převádí `Prezentace.md` ve formátu `format.md` na deck typu Slides, `build.py` z téhož souboru dál staví `.pptx`; oba čtou zdroj parserem ze `source.py`. Pointa: jeden zdroj, který se čte jako text, deck jde kdykoliv přegenerovat a `.pptx` zůstává záloha z téhož souboru. Zavržené: zdrojem generátor v Pythonu s obsahem uvnitř (obsah se nečte jako text) a text vedle generátoru, který ho opisuje (dva zdroje hlídané rukou – tak dnes stojí deck Školítka). Adresa decku, čas založení indexu a nahrané obrázky leží v `artifact.json` vedle zdroje, protože je index nese po celý život a obrázek smí být jen `/_blob/…` z nahrání (instrukce typu Slides).
+
+**Ověřeno:** `.pptx` ze čtyř zdrojů v `~/Speaking` po vyčlenění parseru shodné ve všech částech mimo `docProps/`; zkušební zdroj s každým typem jednou převedený, zkontrolovaný (`check.py` bez nálezu, vložený vadný slajd chycený) a publikovaný do zkušebního decku na první pokus, včetně assetu a kopií rozvržení, tokenů a písem ze serveru. `pptx.py` se ve skillu jmenuje `localize.py`, protože jméno `pptx` v adresáři skriptu zastínilo knihovnu python-pptx a rozbilo `build.py`.
