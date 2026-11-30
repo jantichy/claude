@@ -26,6 +26,7 @@ Když je práce u konce a chystáte se sezení opustit nebo nechat zkompaktovat,
 - **Nevypořádaná témata se probírají hned, ne v závěru.** Kdyby se ptal až nakonec, jste už duchem pryč a odpovíte „to je jedno“. A u každého kandidáta si napřed ověří, jestli se to mezitím nevyřešilo jinudy, protože falešný nález nutí rozhodovat znovu něco, co už rozhodnuté je.
 - **Ptá se věcně.** U nevypořádané otázky nabídne skutečné odpovědi, které tehdy byly ve hře, ne obecné „zapsat / odložit“.
 - **Nic nezůstane jen ve výpisu.** Co by jinak skončilo jako „mimo rozsah úklidu“, se vyřídí – vypsat to a nechat být je nepřijatelné, protože sezení vzápětí zavřete a položky zmizí s ním.
+- **Práci nabídne udělat hned, ne jen zapsat.** Narazí-li na něco, co je potřeba dodělat, třeba v jiném projektu, je první volbou udělat to rovnou v tomhle sezení, dokud je kontext po ruce; zápis do úkolů stojí až vedle.
 - **Co je zjevné, opraví rovnou a bez ptaní.** Hotový úkol visící mezi nedodělanými nebo přejmenování, které minulo dvě místa, prostě opraví a vypíše jednou řádkou. Rozhodovat nechává vás jen tam, kde je z čeho vybírat.
 - **Zapisuje i důvody.** Samotný závěr bez zdůvodnění je pro příští práci málo – nebude vědět, proč to tak je, a hraniční případy vyhodnotí špatně.
 - **Přizná, co nepřečetl.** Do trvalého záznamu o úklidu jde i to, co zůstalo mimo – takže příští sezení nedostane řádek, který se čte jako „uklizeno“, ačkoliv část záznamu nikdo neviděl.
