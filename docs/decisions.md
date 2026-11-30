@@ -2739,3 +2739,14 @@ Soubory se zadáními pro subagenty se ve skillech `/audit`, `/consolidate`, `/p
 **Vyvrácená domněnka:** volba *Show activity indicator* (`HideActivityIndicator`) tečky nevrátí; zapnula se a ukazuje jen spinner, když v záložce něco běží. Druhá kandidátní volba, *Show status in tab subtitle* v nástroji Session Status (`ShowSessionStatusInTabSubtitle = 0`), se nezkoušela – podle dokumentace skrývá jen text, ne tečku.
 
 **Čím se to nahrazuje:** vestavěný indikátor aktivity (spinner za běhu) a indikátor nového výstupu (modrá tečka po dokončení) – uživateli to stačí. Hooky se nemažou, aby se tečky vrátily samy, až iTerm2 chybu opraví; chybu autorovi iTerm2 nikdo nehlásil.
+
+### Třetí `/slim` nad `structure.md` uvolnil místo pro řetěz navazujících položek
+
+**Rozhodnuto 30. 11. 2026.** Obecný tvar řetězu kroků akce z `~/Speaking` (694 znaků) se do `standards/structure.md` nevešel: soubor měl 12 500 znaků při mezi 12 500 v `tests/test_size.py`. `/slim` uvolnil místo bez přesunu a bez zrušení pravidla:
+
+- **Rovnou:** ASCII strom obou režimů umístění nahradila věta s týmž výčtem souborů; *Konvence zápisu* se zkrátila o polovinu, kterou nese `standards/rules.md`, *Kam co zapsat*; zmizely čtyři věty opakované jinde v souboru nebo v paušálu („Nadpis a první odstavec jsou z bloku metadat“, „Zakládá se, až je co uložit“, „Zapisuj hned, jak rozhodnutí padne“, „Přesouvej průběžně“).
+- **Uživatel:** sekce *Soubor vzniká s prvním obsahem* zmizela, protože ji nese paušál („dopředu prázdný nevzniká“) a tabulka *Které soubory vůbec vzniknou*; její zákaz vymýšlet obsah dopředu zůstal jako věta pod tabulkou pro všechny soubory. Odstavec o holém importu zmizel, protože obě pravidla nese úvod `standards/rules.md`, a z něj se zrušil odkaz, který by vedl do prázdna; vědomě se zahodil tip „chceš-li cestu ukázat jako kód, napiš ji dvakrát“.
+
+**Ověřovatel `reader` (Opus)** nenašel ztracené pravidlo, ale dvě vady: zákaz vymýšlet obsah dopředu se při přesunu do řádku tabulky zúžil na pět souborů z `docs/` a přestal platit pro `README.md` (opraveno – věta pod tabulkou), a nová odrážka „nahradí položkou dalšího kroku“ se četla proti „hotové přesuň hned do `done.md`“. **Uživatel rozhodl, že uzavřený krok jde do `done.md`** a položka dalšího kroku se zařadí podle naléhavosti; `~/Speaking`, který krok jen nahrazoval, se dorovnal.
+
+**Zamítnuto:** zvednout mez v `tests/test_size.py` – je to pojistka proti tomu, aby se soubor čtený při každém zápisu do `docs/` znovu nafoukl. Rozdělení podle čtenáře (sekce *Operativní projekt* do souboru čteného jen v operativním projektu) by uvolnilo víc, ale potřeba byla 700 znaků a nový soubor by si žádal spouštěč i test.

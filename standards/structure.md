@@ -4,24 +4,11 @@ Konvence pro každý projekt, kde se něco průběžně rozhoduje a vyvíjí; je
 
 ## Režimy umístění
 
-Standardní soubory jsou vždycky tytéž. **Kde leží, je volba ze dvou rovnocenných režimů:**
-
-```
-režim  docs/                       režim  root
-<project>/                         <project>/
-├── CLAUDE.md                      ├── CLAUDE.md
-├── README.md                      ├── README.md
-└── docs/                          ├── todo.md
-    ├── todo.md                    ├── backlog.md
-    ├── backlog.md                 ├── done.md
-    ├── done.md                    ├── decisions.md
-    ├── decisions.md               └── rules.md
-    └── rules.md
-```
+Standardní soubory jsou vždycky tytéž. **Kde leží, je volba ze dvou rovnocenných režimů:** v režimu `docs/` leží `todo.md`, `backlog.md`, `done.md`, `decisions.md` a `rules.md` v adresáři `docs/`, v režimu `root` v kořeni; `CLAUDE.md` a `README.md` stojí v kořeni vždy.
 
 **Výchozí je `docs/`**, který odděluje meta-vrstvu od vlastní práce; `root` sedí na knowledge base a malé projekty. Režim se volí jednou při `/project` a pak se drží.
 
-**Konvence zápisu.** Obecné texty (tenhle soubor, `~/.claude/standards/rules.md`, skilly) píšou cesty v podobě `docs/todo.md` a myslí tím soubor na místě podle režimu projektu. Texty o jednom projektu – jeho `CLAUDE.md` a `README.md` – píšou skutečnou cestu.
+**Konvence zápisu.** Obecné texty (tenhle soubor, `~/.claude/standards/rules.md`, skilly) píšou cestu `docs/…` a myslí soubor podle režimu; texty o jednom projektu – jeho `CLAUDE.md` a `README.md` – píšou skutečnou cestu.
 
 ### Operativní projekt: režim `CLAUDE.md`
 
@@ -48,12 +35,12 @@ Povinný je jen **`CLAUDE.md`**. Zbytek:
 | Soubor | Zakládá se |
 |---|---|
 | `README.md` | při `/project`, protože obsah má hned – název a popisek projektu |
-| `todo.md`, `backlog.md`, `done.md`, `decisions.md`, `rules.md` | **prvním zápisem** – kdo má co zapsat a soubor chybí, založí ho podle režimu; `/project` se na ně neptá |
+| `todo.md`, `backlog.md`, `done.md`, `decisions.md`, `rules.md` | **prvním zápisem** – kdo má co zapsat a soubor chybí, založí ho podle režimu rovnou s tím zápisem; `/project` se na ně neptá |
 | `requirements.md`, `architecture.md`, `plan.md`, tematické dokumenty kol, produktové podklady | až prací – co v nich smí stát, drží **`~/.claude/standards/product.md`**; načti si ho, než do některého z nich zapíšeš |
 | `research/` | až je co uložit |
 | testy | s první kontrolou – kam patří, drží `~/Context/Coding/quality.md`, *Vrstvy kontroly a co do které patří* |
 
-Nezaložený soubor **není odchylka** – prázdný `decisions.md` u projektu, kde se nic nerozhoduje, je horší než žádný. Běhový stav skillů v `.claude/run/` standardní soubor není (`~/.claude/skills/skills.md`, *Běhový stav*).
+Nezaložený soubor **není odchylka** – prázdný `decisions.md` u projektu, kde se nic nerozhoduje, je horší než žádný, a **obsah se do žádného souboru dopředu nevymýšlí**, aby nevypadal prázdně. Běhový stav skillů v `.claude/run/` standardní soubor není (`~/.claude/skills/skills.md`, *Běhový stav*).
 
 **Ve worktree layoutu** (`~/.claude/standards/worktree.md`) je projekt pracovní adresář větve, takže celá struktura žije v `main/` – i v režimu `root`. Kořen kontejneru nese jen rozcestník.
 
@@ -82,8 +69,6 @@ Nadpis je **lidský název** („Rezervační systém“, ne `rezervace`), odsta
 
 Blok je **kanonický zdroj** názvu a popisku. Odvozují se z něj nadpis a první odstavec `README.md` (tam se popisek smí rozvést) a Repository details na GitHubu (`gh repo edit <owner>/<slug> -d "<description>" -h "<web>"`). **Změní-li se název, popisek nebo URL, propiš to hned na všechna tři místa.**
 
-**Import musí stát holý, ne v apostrofech** – v code spanu se tiše nenačte. Chceš-li cestu ukázat i jako kód, napiš ji dvakrát; odkaz, který se importovat nemá, v apostrofech nech.
-
 Další sekce:
 
 - **`## Kontrakt příkazů`** – **má ho každý projekt, ve kterém se něco spouští**: čím se spouštějí kroky (`test`, `lint`…). Zakládá ho `/project`, klíče drží `~/Context/Coding/quality.md`, *Kontrakt příkazů*.
@@ -95,7 +80,7 @@ Zbytek – autocommit, paměťová politika, typ projektu, doménové importy �
 
 ### `README.md`
 
-**Pro člověka, který sem přijde poprvé, ne pro Clauda.** Krátký úvod: co projekt je a k čemu slouží, co kde najde, jak se používá a spouští a jak se s ním jako celkem pracuje. Nadpis a první odstavec jsou z bloku metadat v `CLAUDE.md`. Musí vždy odpovídat skutečnému stavu.
+**Pro člověka, který sem přijde poprvé, ne pro Clauda.** Krátký úvod: co projekt je a k čemu slouží, co kde najde, jak se používá a spouští a jak se s ním jako celkem pracuje. Musí vždy odpovídat skutečnému stavu.
 
 **Každá součást představená vlastním nadpisem dostane právě jeden odstavec** – co to je a k čemu je. Platí pro každý druh součásti: skill, modul, nástroj, skript, hook, adresář **i dokument**. Obrázek nebo ukázka výstupu pod odstavcem je jediná výjimka.
 
@@ -117,6 +102,7 @@ Co padne mimo aktuální rozsah, ale **je rozhodnuté, že se to udělá** – �
 
 - **Pásma `##`** jsou v pořadí naléhavosti: `## Přerušený běh` a `## Parkované v session` (pořadí zápisu, bez velikosti), pak pásma práce (`Teď`, `Potom`, `Později`), ne témata. **Prázdné pásmo i sekce se ruší** (kromě kol) a s první položkou vznikne znovu, `# Mimo frontu` taky. **`Později` je rozhodnutá práce s nízkou prioritou**, ne nápad – ten patří do `backlog.md`.
 - **Položka pásma práce je řádek první úrovně `- [ ] ◐ **Název.** …`** – velikost ○ drobnost, ◐ střední (session), ● velký (víc sessions). Nová jde nad první méně naléhavou. Co patří neoddělitelně k sobě, jsou její podbody; zaškrtávátko má jen podúkol, a záleží-li na pořadí, číslují se.
+- **Prochází-li objekt projektu pevnou řadou kroků** (akce od přípravy po vytěžení záznamu, zakázka, vydání), drží ho v `todo.md` **právě jedna položka**, jejíž název začíná jménem kroku a pokračuje jménem objektu; **uzavřený krok jde do `done.md` a v téže změně ho nahradí položka dalšího kroku**, zařazená podle naléhavosti. Řadu kroků – co krok otevírá, čím se uzavírá a co se při uzavření udělá – definuje projekt na jednom místě (`CLAUDE.md` nebo `docs/rules.md`), konec řetězu nese značka u objektu samotného a test tvaru hlídá, že neuzavřený objekt má právě jednu položku a krok sedí s tím, co jde vyčíst z disku (datum). Pointa: navazující krok zapsaný až „potom“ se zapomene. Vzor: `~/Speaking/CLAUDE.md`, *Životní cyklus akce*.
 - **Má-li položka smysl až od určitého dne**, napiš **hned za název** `od <YYYY-MM-DD>` – `/next` ji do té doby nenabídne, jen zmíní. Datum uvnitř popisu odklad nezakládá.
 - **`## Přerušený běh`** – přerušená fronta skillu i práce mimo skill; `/next` na něj rovnou naváže, tvar drží `/end`. Vypořádaná položka jde do `done.md`, jen je-li to odvedená práce, jinak se maže.
 - **`## Parkované v session`** – bod odložený v rámci session; po vyřešení se maže.
@@ -133,7 +119,7 @@ Co padne mimo aktuální rozsah, ale **je rozhodnuté, že se to udělá** – �
 
 ### `decisions.md`
 
-**Konkrétní rozhodnutí a cesta k nim:** problém, varianty, proč vyhrála tahle a proč padly ostatní. Zapisuj hned, jak rozhodnutí padne. Změna názoru se nepřepisuje – přibude revize s odůvodněním.
+**Konkrétní rozhodnutí a cesta k nim:** problém, varianty, proč vyhrála tahle a proč padly ostatní. Změna názoru se nepřepisuje – přibude revize s odůvodněním.
 
 - **Nejstarší nahoře, nový zápis na konec** své sekce – i bez dat (pořadí vzniku); kapitoly tematicky členěného souboru drží svou logiku.
 - **Datum patří do prvního odstavce kapitoly, ne do nadpisu** (`**Rozhodnuto 15. 9. 2026.**`) – nadpis je kotva a datum v ní se při opravě tiše rozbije. Počet v nadpisu katalogu se toho netýká.
@@ -144,7 +130,6 @@ Co padne mimo aktuální rozsah, ale **je rozhodnuté, že se to udělá** – �
 
 **Hotové položky přesunuté z `todo.md`. Nikdy se nemažou.**
 
-- Přesouvej **průběžně**, ve chvíli, kdy je položka hotová.
 - **Nejstarší nahoře**, nové na konec sekce; **datum dokončení** za názvem `(2026-08-28)`, vyrobené `date +%F`.
 - **Sekce `todo.md` nezrcadlí** (kromě kol) – jsou to pásma priority, hotová práce leží pod `## Odvedená práce`.
 - **Přesouvá se úkol, ne odškrtnutý krok uvnitř něj** – odškrtnuté řádky checklistu zůstávají u nedokončené položky.
@@ -154,14 +139,9 @@ Existuje jen spolu s `todo.md`.
 
 ### `research/`
 
-**Cizí podklady, ze kterých projekt vychází** – brief, zápis, export, PDF od klienta. Zakládá se, až je co uložit. Originály se sem **kopírují a dál nemění** (`~/.claude/standards/rules.md`, *Cizí podklady jsou read-only*); vytěžené žije jinde. Smysl je dohledatelnost.
+**Cizí podklady, ze kterých projekt vychází** – brief, zápis, export, PDF od klienta. Originály se sem **kopírují a dál nemění** (`~/.claude/standards/rules.md`, *Cizí podklady jsou read-only*); vytěžené žije jinde. Smysl je dohledatelnost.
 
 ### `rules.md`
 
 **Obecné principy tohoto projektu** – věty, které rozhodují, ne popis systému. Vznikají z konkrétních rozhodnutí, ale zapisují se obecně jako rámec, proti kterému se rozhoduje; rozhodnutí drží `decisions.md`. Patří sem **jen to, co je specifické pro projekt** – obecná pravidla jsou v `~/.claude/standards/rules.md`, doménové znalosti v importované doméně, provoz worktree v `~/.claude/standards/worktree.md`.
 
----
-
-## Soubor vzniká s prvním obsahem
-
-Standardní soubor se zakládá rovnou s tím, co se do něj zapisuje – nadpis a první záznam. Nevymýšlej do něj obsah dopředu, aby nevypadal prázdně.
