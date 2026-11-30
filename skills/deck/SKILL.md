@@ -86,6 +86,8 @@ Piš nebo uprav `Prezentace.md` podle `format.md` a pravidel `~/Context/Design/s
 
 **Kresba** – schéma, které se z typů slajdů poskládat nedá – vzniká jako `<typ>.py` vedle zdroje podle `format.md`, *Kresba jedné prezentace*. Napřed zkus vestavěný typ; kresba je kód, který se s každou úpravou šablony musí ověřit znovu.
 
+**U každého slajdu s odrážkami, kartami nebo tabulkou zvaž, jestli by věc líp neukázala kresba** – postup a jeho rozcestí, stav před a po, stavba z vrstev, hranice mezi tím, co smí stroj a co člověk, skutečné poměry a rozměry. Slajd jen s textem má být výjimka (`~/Context/Design/slides.md`, *Vizuál místo textu*), a proto se o kresbách rozhoduje už při psaní zdroje, ne až na upozornění řečníka. **Kresba ale jen tehdy, když nese sdělení nadpisu** – obrázek, který nic neukazuje a je tam jen proto, aby slajd nebyl prázdný, nepatří nikam. Vzor pro deck na claude.ai: `diagram.py` u akce *Online marketing s Claude Code (APEK)* v `~/Speaking`, jeden modul s variantami volanými argumentem.
+
 ## Fáze 4 – Sestavení a náhled
 
 ```bash
