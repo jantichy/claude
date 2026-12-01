@@ -26,7 +26,7 @@ import shutil
 import sys
 from pathlib import Path
 
-STARTER_URL = "https://claude.ai/artifact/DtgiJayMbTa5DZezovegdH"
+STARTER_URL = "https://claude.ai/artifact/NpfvtNuiZxQUDN7Lp7JRHi"
 SYSTEM_URL = "https://claude.ai/artifact/Bh1v7u2ikt54CM52MxGESW"
 NAMESPACE = "jantichy"
 TOKEN_KINDS = ("color", "spacing", "radius", "stroke")
