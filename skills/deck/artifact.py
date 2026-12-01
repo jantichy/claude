@@ -60,8 +60,11 @@ def sub(s, cls="jt-sub subtitle"):
 
 
 def notes(s):
+    # prohlížeč decku slévá konce řádků v poznámkách do mezer, zalomení drží jen <br>
     return (
-        "<aside>" + html.escape("\n".join(s["notes"]), quote=False) + "</aside>\n"
+        "<aside>"
+        + "<br>\n".join(html.escape(n, quote=False) for n in s["notes"])
+        + "</aside>\n"
         if s["notes"]
         else ""
     )
@@ -182,7 +185,9 @@ def drawing(s, base, kind):
         sys.exit(f"neznámý typ slajdu {kind} a kresba {path.name} vedle zdroje není")
     # Kresba pro .pptx importuje python-pptx, který tu není: funkci html se hledá v textu, ne importem.
     if not re.search(r"^def html\(", path.read_text(encoding="utf-8"), re.M):
-        sys.exit(f"kresba {path.name} umí jen .pptx – pro deck na claude.ai potřebuje funkci html(args)")
+        sys.exit(
+            f"kresba {path.name} umí jen .pptx – pro deck na claude.ai potřebuje funkci html(args)"
+        )
     spec = importlib.util.spec_from_file_location(kind, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -191,21 +196,34 @@ def drawing(s, base, kind):
 
 def subsection(sid, s):
     """`## subsection <nadřazená sekce>` a `#` nadpis: tišší předěl na světlém, nad nadpisem název sekce."""
-    eyebrow = f'<p class="eyebrow">{text(" ".join(s["args"]))}</p>\n' if s["args"] else ""
+    eyebrow = (
+        f'<p class="eyebrow">{text(" ".join(s["args"]))}</p>\n' if s["args"] else ""
+    )
     return (
         f'<section id="{sid}" class="jt-slide is-tint jt-divider">\n<div class="jt-head">\n{eyebrow}<h2 class="subsection-title">'
-        + text(title(s)).replace("\n", "<br>") + f'</h2>\n</div>\n<div class="jt-rule"></div>\n{notes(s)}</section>\n'
+        + text(title(s)).replace("\n", "<br>")
+        + f'</h2>\n</div>\n<div class="jt-rule"></div>\n{notes(s)}</section>\n'
     )
 
 
 def invite(sid, s):
     """`## invite qr=<adresa> <řádek> | <řádek> | <výzva>` a `#` nadpis: řádky pod linku, poslední je výzva dole, adresa www. tučně."""
     qr = next((a[3:] for a in s["args"] if a.startswith("qr=")), None)
-    parts = [p.strip() for p in " ".join(a for a in s["args"] if not a.startswith("qr=")).split("|")]
+    parts = [
+        p.strip()
+        for p in " ".join(a for a in s["args"] if not a.startswith("qr=")).split("|")
+    ]
     detail, cta = parts[:-1], parts[-1] if parts and parts[-1] else ""
     cta_html = re.sub(r"(www\.\S+)", r"<b>\1</b>", text(cta)) if cta else ""
-    sub_html = (f'<p class="jt-sub is-narrow subtitle">{"<br>".join(text(d) for d in detail)}</p>\n' if detail else "") + (
-        f'<p class="jt-cta cta">{cta_html}</p>\n' if cta else "") + (qr_svg(qr) if qr else "")
+    sub_html = (
+        (
+            f'<p class="jt-sub is-narrow subtitle">{"<br>".join(text(d) for d in detail)}</p>\n'
+            if detail
+            else ""
+        )
+        + (f'<p class="jt-cta cta">{cta_html}</p>\n' if cta else "")
+        + (qr_svg(qr) if qr else "")
+    )
     return opening(sid, s, "is-dark jt-divider", "h2", "section-title", sub_html)
 
 
@@ -216,21 +234,33 @@ def deck_record(base, draft):
     if draft:
         return record, record.get("created", "1970-01-01T00:00:00Z")
     if not record.get("url"):
-        sys.exit(f"{path} nemá url decku – založ deck z typu Slides a jeho adresu zapiš jako \"url\"")
+        sys.exit(
+            f'{path} nemá url decku – založ deck z typu Slides a jeho adresu zapiš jako "url"'
+        )
     if not record.get("created"):
         from datetime import datetime, timezone
 
         record["created"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        path.write_text(
+            json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
     return record, record["created"]
 
 
 def banner_line(s, cls):
-    return f'<p class="{cls}">{lines([("text", t) for t in s["banner"]])}</p>\n' if s["banner"] else ""
+    return (
+        f'<p class="{cls}">{lines([("text", t) for t in s["banner"]])}</p>\n'
+        if s["banner"]
+        else ""
+    )
 
 
 def card(blk, cls):
-    return f'<div class="{cls}">\n<h3 class="card-head">{text(blk["head"])}</h3>\n' + mixed(blk["items"], "body", "body") + "</div>\n"
+    return (
+        f'<div class="{cls}">\n<h3 class="card-head">{text(blk["head"])}</h3>\n'
+        + mixed(blk["items"], "body", "body")
+        + "</div>\n"
+    )
 
 
 def r_title(sid, s, ctx):
@@ -240,8 +270,18 @@ def r_title(sid, s, ctx):
 def r_section(sid, s, ctx):
     qr = next((a[3:] for a in s["args"] if a.startswith("qr=")), None)
     cls = "jt-sub is-narrow subtitle" if qr else "jt-sub subtitle"
-    ctx["sections"][f"c{len(ctx['sections']) + 1}"] = {"description": " ".join(s["title"]), "start": sid}
-    return opening(sid, s, "is-dark jt-divider", "h2", "section-title", sub(s, cls) + (qr_svg(qr) if qr else ""))
+    ctx["sections"][f"c{len(ctx['sections']) + 1}"] = {
+        "description": " ".join(s["title"]),
+        "start": sid,
+    }
+    return opening(
+        sid,
+        s,
+        "is-dark jt-divider",
+        "h2",
+        "section-title",
+        sub(s, cls) + (qr_svg(qr) if qr else ""),
+    )
 
 
 def r_claim(sid, s, ctx):
@@ -249,7 +289,14 @@ def r_claim(sid, s, ctx):
 
 
 def r_end(sid, s, ctx):
-    return opening(sid, s, "is-dark jt-closing", "h2", "display-end", sub(s, "jt-sub jt-links contact"))
+    return opening(
+        sid,
+        s,
+        "is-dark jt-closing",
+        "h2",
+        "display-end",
+        sub(s, "jt-sub jt-links contact"),
+    )
 
 
 def r_bullets(sid, s, ctx):
@@ -258,12 +305,29 @@ def r_bullets(sid, s, ctx):
 
 def r_cards(sid, s, ctx):
     a, b = blocks(s, 2, "cards")
-    return frame(sid, s, '<div class="jt-cards">\n' + card(a, "jt-card") + card(b, "jt-card is-dark") + "</div>\n")
+    return frame(
+        sid,
+        s,
+        '<div class="jt-cards">\n'
+        + card(a, "jt-card")
+        + card(b, "jt-card is-dark")
+        + "</div>\n",
+    )
 
 
 def r_grid(sid, s, ctx):
-    quotes = "".join(f'<div class="jt-quote"><p class="quote">{text(b["head"])}</p></div>\n' for b in blocks(s, 4, "grid"))
-    return frame(sid, s, '<div class="jt-quotes">\n' + quotes + "</div>\n" + banner_line(s, "jt-point point"))
+    quotes = "".join(
+        f'<div class="jt-quote"><p class="quote">{text(b["head"])}</p></div>\n'
+        for b in blocks(s, 4, "grid")
+    )
+    return frame(
+        sid,
+        s,
+        '<div class="jt-quotes">\n'
+        + quotes
+        + "</div>\n"
+        + banner_line(s, "jt-point point"),
+    )
 
 
 def r_numbers(sid, s, ctx):
@@ -271,7 +335,14 @@ def r_numbers(sid, s, ctx):
         f'<div><p class="number-big">{text(b["head"])}</p><p class="caption">{lines(b["items"])}</p></div>\n'
         for b in blocks(s, 2, "numbers")
     )
-    return frame(sid, s, '<div class="jt-numbers">\n' + nums + "</div>\n" + banner_line(s, "jt-banner banner"))
+    return frame(
+        sid,
+        s,
+        '<div class="jt-numbers">\n'
+        + nums
+        + "</div>\n"
+        + banner_line(s, "jt-banner banner"),
+    )
 
 
 def r_table(sid, s, ctx):
@@ -287,20 +358,38 @@ def r_image(sid, s, ctx):
 
 
 RENDER = {
-    "title": r_title, "section": r_section, "subsection": lambda sid, s, ctx: subsection(sid, s),
-    "invite": lambda sid, s, ctx: invite(sid, s), "claim": r_claim, "end": r_end, "bullets": r_bullets,
-    "cards": r_cards, "grid": r_grid, "numbers": r_numbers, "table": r_table, "image": r_image,
+    "title": r_title,
+    "section": r_section,
+    "subsection": lambda sid, s, ctx: subsection(sid, s),
+    "invite": lambda sid, s, ctx: invite(sid, s),
+    "claim": r_claim,
+    "end": r_end,
+    "bullets": r_bullets,
+    "cards": r_cards,
+    "grid": r_grid,
+    "numbers": r_numbers,
+    "table": r_table,
+    "image": r_image,
 }
 
 
 def convert(src, draft):
     """Slajdy zdroje v pořadí; typ mimo RENDER je kresba <typ>.py vedle zdroje."""
     record, created = deck_record(src.parent, draft)
-    ctx = {"base": src.parent, "assets": record.get("assets", {}), "draft": draft, "sections": {}, "upload": []}
+    ctx = {
+        "base": src.parent,
+        "assets": record.get("assets", {}),
+        "draft": draft,
+        "sections": {},
+        "upload": [],
+    }
     order, out = [], {}
     for n, s in enumerate(parse(src), 1):
         sid = f"s{n:02d}"
-        render = RENDER.get(s["type"], lambda sid, s, ctx: frame(sid, s, drawing(s, ctx["base"], s["type"])))
+        render = RENDER.get(
+            s["type"],
+            lambda sid, s, ctx: frame(sid, s, drawing(s, ctx["base"], s["type"])),
+        )
         html_ = render(sid, s, ctx)
         if html_ is not None:
             order.append(sid)
@@ -308,7 +397,7 @@ def convert(src, draft):
     upload, sections = ctx["upload"], ctx["sections"]
     if upload:
         sys.exit(
-            "Obrázky bez adresy v artifact.json – nahraj je do decku jako asset a adresu zapiš do \"assets\":\n- "
+            'Obrázky bez adresy v artifact.json – nahraj je do decku jako asset a adresu zapiš do "assets":\n- '
             + "\n- ".join(upload)
         )
     if not sections or sections[next(iter(sections))]["start"] != order[0]:
@@ -324,7 +413,13 @@ def main():
     args = parser.parse_args()
     order, slides_, sections, created = convert(args.source, args.draft)
     write_deck(
-        args.out, args.source.parent.name, order, slides_, sections, created=created, cover=order[0]
+        args.out,
+        args.source.parent.name,
+        order,
+        slides_,
+        sections,
+        created=created,
+        cover=order[0],
     )
     print(
         f"{len(order)} slajdů → {args.out / 'project'}"
