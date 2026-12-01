@@ -22,6 +22,7 @@ Uvnitř textu:
 - **Text v zpětných apostrofech** se sází písmem Roboto Mono. V tabulce se to neděje – apostrofy v ní zůstanou vidět.
 - **Pevnou mezeru** za krátkou předložkou, spojkou a číslem doplní generátor sám; do zdroje se nepíše.
 - **`DOHLEDAT:`** v poznámkách značí údaj, který ještě chybí nebo se musí ověřit. Generátor ho nehlídá, hledá se grepem.
+- **Poznámky mají dvě patra** podle `~/Context/Design/slides.md`, *Provoz a technika*: nahoře odrážky `> • <bod>`, pak dva řádky `>`, čára `> ────────────`, řádek `>` a podrobný text, mezi jeho odstavci vždy řádek `>`. Poznámka na jeden krátký řádek zůstává bez pater.
 
 ## Typy slajdů
 
