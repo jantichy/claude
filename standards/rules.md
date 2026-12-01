@@ -240,6 +240,10 @@ Opsat pravidlo podruhé, byť z poloviny, je vždycky špatně.
 
 Nápad nad rámec zadání navrhni, neschvaluj si ho sám. **„Pokračuj“ neznamená „najdi si práci“** – dojde-li fronta, na které pracuješ (nálezy, `todo.md`, `backlog.md`, plán), řekni to a zeptej se. **Pokyn k plynulosti ruší čekání na pobídku, ne povinnost ptát se na zásadní volby** – pokračuj bez mezizastávek a ptej se dál.
 
+### Termín nemění rozsah ani pořadí
+
+Blížící se termín si zapiš, ale kvůli němu neškrtej, nezkracuj, nepřehazuj priority a nepiš dopředu, co se nestihne. To smí jen uživatel, nebo ty na jeho výzvu. Pointa: odhad, že se něco nestihne, bývá mylný, a škrt podle něj vyřízne práci, kterou chtěl uživatel dotáhnout.
+
 ### Navrhuj kompletně, implementuj postupně
 
 Návrh dělej celý, včetně částí na později; implementaci řež agresivně. Nezabij si cestu zpátky (nech v návrhu místo pro odložené) a odložené pojmenuj.
@@ -266,7 +270,7 @@ Před mazáním, přepisem, zrušením nebo hromadnou změnou se podívej na akt
 
 ### Než založíš připomínku, podívej se, jestli už není
 
-Připomínku nebo úkol (Things, kalendář) navrhuj až po kontrole, že tam už není – i jako opakovaný úkol, na kterém termín zvenku vidět není. Duplicitní připomínka naučí přehlížet obě. Things se čte přes `osascript` (jména všech otevřených úkolů jedním voláním `name of (to dos whose status is open)`), jeho databáze je pro shell zamčená.
+Připomínku nebo úkol (Things, kalendář) navrhuj až po kontrole, že tam už není – i jako opakovaný úkol, na kterém termín zvenku vidět není. Duplicitní připomínka naučí přehlížet obě. **Totéž platí pro upomínku člověka:** než se někomu připomene nebo se ho na něco zeptáš znovu, projdi jeho příchozí odpovědi, ne jen koncepty a odeslanou poštu – zápis „neodpověděl“ ve frontě je snímek, ne fakt, a upomínka na zodpovězené vypadá, jako by se jeho odpověď nečetla. Things se čte přes `osascript` (jména všech otevřených úkolů jedním voláním `name of (to dos whose status is open)`), jeho databáze je pro shell zamčená.
 
 ### Nástroje instaluj správcem balíčků, v daném pořadí
 
