@@ -24,8 +24,29 @@ __all__ = [
 ]
 
 
+# Víceslovná jména značek, produktů a služeb se nedělí (~/Context/Text/typography.md, Mezery);
+# delší jméno stojí před kratším, které obsahuje, aby se vázalo celé. Chybí-li jméno, doplň ho sem.
+BRANDS = (
+    "Google Tag Manager",
+    "Google Analytics",
+    "Google Ads",
+    "Google Slides",
+    "Microsoft Ads",
+    "Meta Ads",
+    "Merchant Center",
+    "Search Console",
+    "Looker Studio",
+    "Tag Manager",
+    "Performance Max",
+    "Enhanced Conversions",
+    "Claude Code",
+)
+
+
 # Nezlomitelné mezery v textu slajdu (~/Context/Text/typography.md, Mezery); nb() nechává značky HTML beze změny.
 def nb_text(t):
+    for name in BRANDS:
+        t = t.replace(name, name.replace(" ", "\u00a0"))
     t = re.sub(
         r"(?<![\w])([kKsSvVzZoOuUaAiI]) ", "\\1\u00a0", t
     )  # jednopísmenné předložky a spojky
