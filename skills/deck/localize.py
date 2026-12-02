@@ -6,6 +6,8 @@
 # 2. Poznámky: export slije řádky poznámky do jednoho odstavce. Poznámky decků mají tvar
 #    „řeč řečníka / ——— / Zdroj: …“, takže se odstavec rozdělí znovu na oddělovači ———.
 #    Zalomení uvnitř řeči řečníka a za zdrojem se obnovit nedá, ve staženém souboru už není.
+#    Přímé stažení .pptx z claude.ai (ověřeno 2. 12. 2026) řádky nezahazuje: nese je jako CR LF uvnitř
+#    textu a PowerPoint je vykreslí jako zalomení, takže se tam opravuje jen jazyk.
 import os, re, sys, tempfile, zipfile
 
 LANG = 'cs-CZ'
