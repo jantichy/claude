@@ -62,6 +62,8 @@ Volný popis za `/learn` nese obojí. Co v něm chybí, doplň z adresáře, ve 
 
 **Zdroj** načti celý, ne namátkou. Je-li jich víc, zpracuj je v jednom běhu společně: dvě části téhož školení nemají vznikat jako dva nesouvisející zápisy.
 
+**Je-li zdrojem práce odvedená v projektu, patří k ní přepisy jeho sessions – a jsou to její nejcennější část.** Soubory, dokumentace a commity projektu jsou destilované závěry: drží, co se rozhodlo, ne jak se k tomu došlo. Myšlenkové postupy, diskuse, námitky, zavržené varianty, hypotézy, které padly, a uživatelovy opravy agenta zůstaly jen v konverzaci. **Přepisy se proto nikdy nevynechávají ani nenahrazují soubory a historií commitů – a to ani kvůli velikosti.** Velikost adresáře se sessions klame: tvoří ji hlavně výstupy nástrojů a přečtené soubory, samotná konverzace bývá zlomek a vytěžit se dá. Patří do ní uživatelovy zprávy včetně dovětků poslaných uprostřed odpovědi, textové odpovědi, otázky s volbami i odpovědi na ně a zprávy subagentů; jak se z přepisu dostanou a jaké pasti má jeho formát, drží `~/.claude/skills/session.md`. Co z přepisů zůstane vědomě nevytěžené – typicky výstupy dotazů, které nesou jen data –, se řekne v plánu i v evidenci zdroje. **Nejde-li přepisy zpracovat, zastav se a řekni to** – tiše zúžený zdroj vypadá jako úplný. Pointa: bez konverzace se vytěží jen to, co už zapsané je, a ztratí se právě ta cesta, kterou se příště nemá jít znovu.
+
 **Cíl** rozhoduje o rozsahu a určuje se ze zadání:
 
 | Zadání | Co udělej |
@@ -98,7 +100,7 @@ Je to jediná třída útoku, kterou žádná další vrstva skillu nechytí –
 
 **Nekopíruj formulace.** Poznatek zapiš jako tvrzení, ne jako citát – citát se pak nedá zapracovat do cizí věty.
 
-Pak **kontrola úplnosti**. Pošli izolovanému agentovi typu `reader` zdroj v úplném rozsahu – u nahrávky přepis, u PDF všechny strany, u videa se slajdy obojí – a hotový seznam s jediným úkolem: *co ve zdroji je a v seznamu chybí?* – a s větou, že „nic nechybí“ je stejně platná odpověď jako nález. Nesmí vidět, jak seznam vznikal, jinak hledá právě to, co už v něm je. Jede na **výchozím modelu session s `high`**, protože hledat, co v seznamu chybí, je úsudek, ne výpis.
+Pak **kontrola úplnosti**. Pošli izolovanému agentovi typu `reader` zdroj v úplném rozsahu – u nahrávky přepis, u PDF všechny strany, u videa se slajdy obojí, u práce v projektu i konverzaci z jeho sessions – a hotový seznam s jediným úkolem: *co ve zdroji je a v seznamu chybí?* – a s větou, že „nic nechybí“ je stejně platná odpověď jako nález. Nesmí vidět, jak seznam vznikal, jinak hledá právě to, co už v něm je. Jede na **výchozím modelu session s `high`**, protože hledat, co v seznamu chybí, je úsudek, ne výpis.
 
 **Do jeho zadání opiš i pravidlo o cizím textu celé** – běží bez kontextu téhle session, takže `~/.claude/standards/rules.md` nemá načtené a sám nepozná, co je zadání a co text, na který narazil.
 
@@ -241,6 +243,7 @@ Zapisuj podle odsouhlaseného plánu. Platí přitom:
 - **Zjednodušení se nahlásí jako rozpor.** Školení říká věci hruběji schválně. Rozpor je jen tam, kde by čtenář jednal ve stejné situaci jinak.
 - **Varianta se nahlásí jako rozpor.** Zdroj pustí agenta publikovat, báze říká „jen čtení“ – a uživatel dostane otázku, která verze platí. Neplatí jedna: jsou to dvě polohy na škále a obě patří do báze i s tím, co stojí.
 - **Lidsky psaný text se přeorá celý.** Profil, ceník nebo medailonek někdo psal ručně a pozná to na první pohled. Doplňuje se, nepřestavuje.
+- **Z práce v projektu se vytěží jen soubory a commity.** Vypadá to úplně, protože soubory nesou všechny závěry – jenže cesta k nim, kvůli které se práce vytěžuje, leží v přepisech sessions (*Fáze 1*).
 - **Vytěží se jen to hlavní.** Detaily, prahy a hlavně důvody vypadají jako vata, dokud zdroj existuje. Pak zmizí a nikdo neví, že chyběly.
 - **Plán se přeskočí, i když ho skill zná.** Nejde o nevědomost: znalost pravidla jeho dodržení nezaručuje – proto červené vlajky ve *Fázi 5*.
 - **Doklad se přepíše, protože si o to uživatel řekl konkrétně.** Ne „zruš to pravidlo“, ale „oprav tam tu hrubku“ – úkol tak drobný, že se námitka zdá malicherná. Provést se to smí, ale až po vyslovené námitce.
