@@ -14,7 +14,7 @@ Leží v `~/.claude/projects/<working-directory-slug>/<session-id>.jsonl`, kde s
 
 **Nesahej po naposledy modifikovaném `.jsonl` v tom adresáři.** Nad jedním projektem běžívají dvě session naráz a ta druhá do svého souboru zapisuje taky – heuristika pak ukáže na cizí konverzaci, kterou vytěžíš místo své vlastní. Zbude-li ti opravdu jen tahle cesta, **ověř obsah** proti tomu, co si z konverzace pamatuješ, dřív než z něj cokoliv vytěžíš.
 
-**Hledáš-li všechny sessions projektu, ne tu svoji**, ber každý `.jsonl` přímo ve slugu projektu i ve slugu každého jeho podadresáře – session spuštěná v podadresáři má vlastní slug (`…-OKsystem-Projekt` vedle `…-OKsystem-Projekt-Podprojekt`) –, kromě vlastní session. Přepisy subagentů leží zvlášť v `<session-id>/subagents/`; jejich zprávy rodičovské session jsou v rodičovském přepisu, takže se nečtou podruhé.
+**Hledáš-li všechny sessions projektu, ne tu svoji**, ber každý `.jsonl` přímo ve slugu projektu i ve slugu každého jeho podadresáře – session spuštěná v podadresáři má vlastní slug (`…-Klient-Projekt` vedle `…-Klient-Projekt-Podprojekt`) –, kromě vlastní session. Přepisy subagentů leží zvlášť v `<session-id>/subagents/`; jejich zprávy rodičovské session jsou v rodičovském přepisu, takže se nečtou podruhé.
 
 ## 2. Přečti ho od úplného začátku
 
@@ -40,13 +40,15 @@ jq -r 'select(.timestamp) | .timestamp' <transcript> | head -1
 
 **Podstata může ležet ve výstupech nástrojů, ne v textu odpovědi.** Uživatelovy prompty a textové bloky odpovědí jsou jen část konverzace: naměřená čísla, odpovědi cizích systémů a výsledky dotazů se vracejí jako **výsledky volání nástrojů**, uložené v záznamech `type: "user"` jako blok `tool_result`, kde jméno nástroje nese odpovídající `tool_use` v předchozí odpovědi. Session, která dělala datovou analýzu, má tedy podstatu tam.
 
-**Čti je selektivně podle jména nástroje.** Dělítko je, jestli výstup nese obsah, který nikde jinde není: `Bash`, MCP dotazy, **zprávy subagentů (`Agent`, `Task`) a stažené stránky (`WebFetch`, `WebSearch`)** ano – u session s panelem specialistů leží podstata právě ve zprávách agentů. `Read`, `Grep` a `Glob` ne: jejich výstupem je obsah souborů, který si přečteš přímo ze zdroje, a číst ho z transcriptu by u velkého souboru nafouklo vstup mnohonásobně.
+**Čti je selektivně podle jména nástroje.** Dělítko je, jestli výstup nese obsah, který nikde jinde není: `Bash`, MCP dotazy, **zprávy subagentů (`Agent`, `Task`; u agenta na pozadí jinudy, viz níž) a stažené stránky (`WebFetch`, `WebSearch`)** ano – u session s panelem specialistů leží podstata právě ve zprávách agentů. `Read`, `Grep` a `Glob` ne: jejich výstupem je obsah souborů, který si přečteš přímo ze zdroje, a číst ho z transcriptu by u velkého souboru nafouklo vstup mnohonásobně.
 
 ```sh
 jq -rs '(map(select(.type=="assistant") | .message.content[]? | select(.type=="tool_use") | select(.name|test("^(Bash|Agent|Task|WebFetch|WebSearch|mcp__)")) | .id) | unique) as $ids
   | map(select(.type=="user") | .message.content[]? | select(.type=="tool_result") | select(.tool_use_id as $i | $ids | index($i)) | .content)
   | .[] | if type=="string" then . else (.[]? | .text? // empty) end' <transcript>
 ```
+
+**Zpráva agenta puštěného na pozadí ve výsledku jeho volání není.** Volání `Agent` vrátí jen „Async agent launched“ a oznámení o dokončení (`<task-notification>`) jen odkaz na předání. Zpráva sama přijde jako samostatná zpráva `<agent-message from="…">` s `[Subagent hand-back]`, uložená jako `type: "user"` nebo `queue-operation` – a celá leží i v `<session-id>/subagents/agent-<id>.jsonl` jako volání `SubagentHandback`. Kdo čte jen výsledky `Agent`, přijde právě o audity, na kterých stojí závěry.
 
 **Velký výstup nástroje je v transcriptu uříznutý stejně jako v kontextu.** Nese jen náhled a vsuvku `Full output saved to: <cesta>`; plná verze leží v `tool-results/<id>.txt` vedle transcriptu. **Transcript tedy není nadmnožina kontextu ve všem** – navíc má jen to, co vyhodila kompaktace, kdežto tuhle díru mají oba stejnou. U session, která měřila nebo se ptala cizího systému, tam bývá celá podstata. `skills/end/scripts/extract.py inventory` ty cesty vypisuje.
 
@@ -57,6 +59,8 @@ jq -rs '(map(select(.type=="assistant") | .message.content[]? | select(.type=="t
 ```
 jq -r 'select(.type=="queue-operation" and .operation=="enqueue") | .content' <transcript>
 ```
+
+**Do téhož typu se ukládají i předané zprávy subagentů (`<agent-message`) a oznámení `<task-notification>`** – uživatelovy dovětky to nejsou, takže je z výstupu odfiltruj, nebo je čti jako zprávy agentů.
 
 **Táž past hrozí u `type: "attachment"`, a je horší, protože vypadá jako příloha.** Zpráva, kterou uživatel poslal jako zařazený příkaz, se ukládá jako `attachment` s `type: "queued_command"` a **textem v poli `.prompt`**, ne v `.content`.
 

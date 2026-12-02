@@ -36,7 +36,11 @@ Vyloučení úvahou je **odložení** a smí se tak nazvat jen tam, kde by měř
 
 ## Padlá hypotéza bere s sebou i rámec, který kvůli ní vznikl
 
-Členění vzniklé kvůli hypotéze – období, segmenty, metriky, kontrolní skupiny – přežívá ve skriptech, tabulkách a závěrech, i když hypotéza dávno padla, a další rozbory ho přebírají jako danost. **Když nový poznatek vyvrátí hypotézu, vypiš, co se kvůli ní zavedlo, a u každé položky rozhodni, jestli má jiný důvod, nebo jde pryč.** Proto se u každého členění zapisuje, proč vzniklo: padne-li důvod, jde dohledat, co padá s ním.
+Členění vzniklé kvůli hypotéze – období, segmenty, metriky, kontrolní skupiny – přežívá ve skriptech, tabulkách a závěrech, i když hypotéza dávno padla, a další rozbory ho přebírají jako danost. **Když nový poznatek vyvrátí hypotézu, vypiš, co se kvůli ní zavedlo, a u každé položky rozhodni, jestli má jiný důvod, nebo jde pryč.** Proto se u každého členění zapisuje, proč vzniklo: padne-li důvod, jde dohledat, co padá s ním. Drží se jen pohled s věcným důvodem; pohled, na kterém žádné tvrzení nestojí, ale má orientační užití (ukazuje tvar řady), smí zůstat jako výslovně označená výjimka.
+
+**Volby rozboru se sepíšou a projdou auditem.** Rozbor stojí na konečném seznamu voleb – období, filtry, definice, srovnávací skupiny, zdroje pravdy. Vedle kontroly konzistence se u každé zapíše hodnota, důvod, jestli důvod pořád platí (ano / ne / nejasné), které závěry na ní stojí a kde se uplatňuje nejednotně. Kontrola konzistence volbu, která přežila svůj důvod, nenajde, protože text s ní souhlasí.
+
+**Najde-li kontrola drobný rozpor v rámci rozboru** – tabulka slibuje období, které ve výstupu není –, první otázka je, proč to členění vůbec je, ne jak rozpor zalepit. Jinak se mrtvý rámec opraví a přežije.
 
 **Nosný závěr se ověří i v jiném rozumném členění.** Obrátí-li se při změně období nebo segmentu, je křehký: buď se uvede s tou výhradou, nebo se z něj nevyvozuje. Bod 3 předchozí sekce je táž povinnost z druhé strany – tam nový poznatek otevírá vyloučené, tady ruší zavedené.
 
@@ -55,6 +59,8 @@ Vyloučení i potvrzení platí, jen když měření sedí na tvrzení ve třech
 - **Surové proti dopočítanému.** Tvrzení „chybu dělá zpracování na druhé straně“ nesmí vyvracet hodnota, kterou si ta strana sama dopočítala. Z názvu pole se to nepozná – ověř na případu, kde víš, co se poslalo.
 
 Čísla takového měření jsou správná, jen odpovídají na jinou otázku – a zavřou větev, do které se nikdo nevrátí.
+
+**Vysvětlení rozdílu dvou zdrojů se ověří na jeho směru a umístění.** Mechanismus, který by číslo snížil, nevysvětlí rozdíl, ve kterém je ten zdroj vyšší, a rozdíl ležící v jediném měsíci nevysvětlí mechanismus, který působí pořád. Nesedí-li vysvětlení na obojí, rozdíl zůstává nevysvětlený a tak se i uvede – věrohodné vysvětlení by ho jinak neslo dál jako vyřešený.
 
 ## Než pole použiješ v podmínce, vypiš jeho hodnoty
 
@@ -79,6 +85,7 @@ Odkaz, který vrátí agent, je tvrzení, a jeho „ověřil jsem to“ taky –
 - **Každý jiný verdikt znamená „neověřeno (důvod)“**, nikdy „nepodložené“ ani „nepravdivé“ – nikdo stránku nečetl.
 - **U každého tvrzení stojí, odkud se ví:** *změřeno* (spustil jsi to, nebo je to doložené přesně pro tenhle případ), *doloženo* (někdo to postavil nebo zjistil a napsal o tom – s URL), *úsudek* (tvoje odvození, ne nález). Nižší stupeň se za vyšší nevydává; neobsahuje-li rešerše doporučení, řekni to, místo abys ho odvodil.
 - **Tvrzení bez zdroje se nezahazuje ani nedoplňuje**, hlásí se jako „bez ověřitelného zdroje“. Domyšlená URL je horší než žádná, protože na ni čtenář klikne.
+- **Podmínky plánu služby se ověřují na stránce dokumentace funkce, ne v ceníku.** Ceník funkci zamlčí nebo zjednoduší – uvede ji jako zahrnutou i v plánu, kde ji dokumentace podmiňuje vyšším –, a tabulkový ceník navíc vrací úryvky slepené z víc buněk.
 - **Zařazení je slabší než fakt.** Agent spolehlivěji sesbírá, co produkt umí, než ho správně zařadí („X je nejbližší konkurent Y“, „X je lídr trhu“). Zařazení ověř nad primárními zdroji – že ty dvě věci opravdu dělají totéž.
 
 Bez toho se do dokumentu dostane odkaz, který vypadá doloženě, a nikdo ho už nezpochybní.
