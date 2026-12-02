@@ -104,7 +104,11 @@ Pak **kontrola úplnosti**. Pošli izolovanému agentovi typu `reader` zdroj v �
 
 **Do jeho zadání opiš i pravidlo o cizím textu celé** – běží bez kontextu téhle session, takže `~/.claude/standards/rules.md` nemá načtené a sám nepozná, co je zadání a co text, na který narazil.
 
-Co najde, doplň a **kontrolu opakuj**, dokud se nevrátí prázdná. **Vrátí-li nálezy i potřetí, přestaň a řekni to** i s tím, co poslední kolo našlo – v tu chvíli je chyba ve způsobu, jakým poznatky formuluješ, a další kolo ji neopraví.
+Co najde, doplň a **kontrolu opakuj**, dokud se nevrátí prázdná. **Vrátí-li nálezy i potřetí, přestaň a řekni to** i s tím, co poslední kolo našlo, a zapiš to do evidence zdroje (*Fáze 8*) – v tu chvíli je chyba ve způsobu, jakým poznatky formuluješ, a další kolo ji neopraví. **Kontrolor dostane zdroj vyrobený znovu**, ne ten, ze kterého seznam vznikal, a jeho rozsah porovná s hlavičkou seznamu: úsek, který vytěžovatel neměl (přepis session, která ještě běžela), chytí jen tak.
+
+**Je-li zdroj tak velký, že se vytěžuje po dílech do víc seznamů, slučují se až po kontrole úplnosti** – jinak se doplněné poznatky do sloučení nedostanou. Skript rozdělí kandidáty do témat podle domény a doplnění přiřadí k poznatku, který doplňují; teprve pak agent na téma sloučí duplicity do jednoho poznatku s výčtem původních čísel. **Kontrolou je součet:** původní čísla napříč tématy dají všechny poznatky, žádné dvakrát, a žádné doplnění nezůstane bez poznatku. Bez něj poznatek propadne mezi tématy bez povšimnutí.
+
+**Běží-li během dlouhého vytěžování práce v projektu dál**, vytěž před slučováním zvlášť rozdíl – commity a úseky sessions po stavu, který agenti doopravdy četli, ne podle času commitu. Necommitnuté soubory souběžné session se nechávají být a před vytěžením rozdílu se ověří, že souběžná práce skončila.
 
 ## Fáze 3 – Zmapování cíle
 
@@ -158,6 +162,8 @@ Každý poznatek postav proti tomu, co báze říká dnes, a zařaď ho. **Tohle
 **Poznatky mimo cíl neztrácej.** Patří-li poznatek zřetelně jinam než do zadané domény a jejích vrstev, posbírej je a v plánu předlož **jedním dotazem za celou skupinu**, jestli je zapracovat i tam. Bez souhlasu se mimo zadaný cíl nesahá.
 
 **Co není přenositelná znalost** – specifika jednoho klienta, dohody, osobní věci, historky – **nezapracovávej**, ale odlož si to do seznamu pro závěr i s důvodem. Rozdíl mezi „posoudil jsem a nepatří to tam“ a „přehlédl jsem to“ musí být vidět.
+
+**Chyba ve zdroji samotném je nález, ne poznatek.** Vytěžení práce v projektu prochází znovu jeho kód a dokumentaci a najde rozpory, které stavbou prošly – kód proti docstringu, zápis rozhodnutí proti datům, chybný počet. Ověř je proti kódu a datům, ohlas je uživateli jako nálezy projektu a do báze zapiš ověřenou verzi; zapsat obecně se dá jen to, co obstálo.
 
 **Tip praktika na nástroj nebo postup přenositelná znalost je**, i když ho řekl jeden člověk mimochodem – „stavím to přes brainstorming ze Superpowers“, „na audit beru vyšší model, vyjde levněji“. Historkou není, protože ho jde zopakovat jinde. Zapiš ho jako zkušenost zdroje, ne jako ověřený fakt; zahozený tip se ze zdroje už nikdy nevytáhne.
 

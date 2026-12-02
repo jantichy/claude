@@ -113,7 +113,7 @@ Hranice slova není totéž jako začátek řetězce. `port` je uvnitř `portál
 
 Zeptej se přes `AskUserQuestion`, které tvary zahrnout, jsou-li sporné. Rozhodni sám tam, kde je to jednoznačné.
 
-**Vymez, kam se nesahá:** `.git/`, `node_modules/`, `dist/`, generované soubory, `docs/research/` a jiné archivy cizích podkladů, historické záznamy, které mají zůstat v původním znění.
+**Vymez, kam se nesahá:** `.git/`, `node_modules/`, `dist/`, generované soubory, `docs/research/` a jiné archivy cizích podkladů, historické záznamy, které mají zůstat v původním znění. **Cesta k přejmenovanému souboru nebo adresáři se ale přepisuje i v uzavřeném záznamu** (`done.md`, deník) – stará by ukazovala, kam na disku nic není, a historii jména drží git a `decisions.md`. V původním znění zůstává jen tam, kde text mluví o volbě slova, ne o cestě.
 
 ------
 
@@ -233,8 +233,8 @@ Místa, kde staré slovo zůstává, se před náhradou nahradí zástupným zna
 3. **Rozbité odkazy.** Ověř, že každý odkaz na přejmenovaný soubor, sekci nebo kotvu míří někam, co existuje.
    **Zvlášť hledej kotvu, ve které je mezera** – `grep` na `](…# … )`. Test nad odkazy ji totiž najít nemusí: rozpoznávač odkazu se na mezeře zlomí a takový text za odkaz vůbec nepovažuje, takže **mlčí stejně, jako když je všechno v pořádku**. Doloženo: 34 rozbitých odkazů, které sada testů propustila, a jedna kotva zbyla rozbitá i po první opravě – proto se tenhle `grep` pouští **po každé dávce**, ne jednou na konci.
 4. **Odvozené údaje.** Souhrnné počty, přehledové tabulky a seznamy na začátku dokumentů – viz `~/.claude/standards/rules.md`, *Propagace změny*, kde se přehlížejí nejčastěji.
-5. **Vnější místa.** Byl-li přejmenovaný celý projekt: remote, popis repozitáře, odkazy z ostatních repozitářů (odrážka *Všechny repozitáře* v `~/.claude/CLAUDE.md`).
-6. **Testy a build**, existují-li a jde-li to rychle.
+5. **Vnější místa.** Byl-li přejmenovaný celý projekt: remote, popis repozitáře, odkazy z ostatních repozitářů (odrážka *Všechny repozitáře* v `~/.claude/CLAUDE.md`). **A vždy rozpracované výstupy mimo repozitář**, které na změně stojí – neodeslaný koncept mailu, sdílený dokument. Grep je nenajde: uprav je, nebo uživateli řekni, které místo upraví jen on a co v něm přepsat, a zapiš to k úkolu, ať to při odeslání nezapadne.
+6. **Testy a build**, existují-li a jde-li to rychle. **Přejmenovaný soubor nebo adresář ověř spuštěním z nového místa** – skripty, nahrávání dat, `.gitignore`. Mění-li se jen velikost písmen, stará cesta na disku bez jejich rozlišení dál funguje a zbylý výskyt neodhalí spuštění, jen hledání v textu – kontrolní grep proto rozlišuje velikost písmen.
 
 **Vzor, kterým měříš úplnost, nesmí být zúžený kvůli výjimce.** Vylučuješ-li z náhrady zvláštní případ, **neřeš to zúžením vzoru, kterým pak měříš, co zbylo** – jinak přestane vidět celou třídu výskytů. Doloženo: vyloučení tečky za slovem kvůli jménu souboru `port.ts` způsobilo, že vzor neviděl **žádný `port` na konci věty**, takže jeden zbytek prošel přepisem i kontrolou. Výjimka se vylučuje **samostatnou podmínkou**, ne ohnutou hranicí slova.
 

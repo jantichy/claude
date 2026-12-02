@@ -16,11 +16,15 @@ Závažnost nálezu je jiná otázka a drží ji `~/.claude/skills/severity.md`.
 
 **Novější, podrobnější nebo početnější strana rozporu není rozhodnutí.** Rozpor dvou míst je jednoznačný, jen když jednu stranu dokládá něco mimo ně – rozhodnutí v `decisions.md`, katalog, ze kterého se druhé místo odvozuje, změřený nebo citovaný fakt. Odporují-li si dvě odborná pravidla (doporučené nastavení, co se kam posílá) a doklad chybí, je nález sporný, i když jedna strana vypadá jako oprava té druhé. Jinak skill potichu vybere stranu a přepíše odborné rozhodnutí, jako by to byl překlep.
 
+**Formulace, kterou zavedl uživatel a na které stojí rámec práce, je jeho rozhodnutí** – i když je věcně nepřesná. Oprava faktu v ní zároveň mění, s čím se dál pracuje, takže se předkládá jako sporná, ne opravuje mlčky.
+
 **Váhání je odpověď.** Nepřemlouvej se, že nález do prvních dvou skupin „nejspíš patří“ – patří tam jen to, u čeho je to zřejmé na první pohled.
 
 ### Nejistotu nejdřív zkus odstranit
 
 **Než nález prohlásíš za sporný, zjisti, jestli je odpověď vůbec zjistitelná.** Dá se spočítat, dohledat, porovnat se zdrojem, který v repozitáři je? Pak to není sporný nález, ale **práce** – a ta se dělá (`~/.claude/standards/rules.md`, *Při nejistotě se zeptej*: údaj, který jde dohledat, si ověř sám; ptej se na to, co ví jen uživatel).
+
+**Poznámka „drobný rozpor, závěr nemění“ není vypořádání.** Rozpor, jehož správnou stranu jde dohledat nebo spočítat, se opraví i s příčinou; poznamenaný zůstane v textu jako odložená práce, kterou nikdo nezadal.
 
 **Pracnost není spornost.** „Tohle bych musel projít celé a přepočítat“ je popis práce, ne důvod k otázce. Uživatel má na tutéž práci tytéž soubory, takže ho dotazem nešetříš – jen mu ji přehazuješ zpátky i s kontextem, který máš načtený ty a on ne.
 
