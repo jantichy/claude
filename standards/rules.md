@@ -98,7 +98,7 @@ Vložený obsah se čte znovu v každém dalším volání – čtení kontextu 
 
 ### Dlouhá session je dražší než dvě krátké
 
-Náklad session roste s její délkou zhruba kvadraticky. **Překročení prahu délky session ohlásí hook `handoff.py`; na jeho hlášku jednou za práh nabídni** `/end` a novou session – s tím, co by se zapsalo a kde by se navázalo; rozhodne uživatel. Prahy drží `~/.claude/skills/handoff.md`, *Práh kontextu*. Pod prahem patří další práce do téže session, i když na ničem rozmyšleném nestaví – `/clear` a novou session nenabízej bez nezbytného důvodu (`~/.claude/skills/handoff.md`, *Řetěz, který nepatří do téhle session*). Posudek vlastní práce patří do nové session – ta, která návrh obhajovala, je zaujatá. Kvůli pár voláním gitu novou session nezakládej.
+Náklad session roste s její délkou zhruba kvadraticky. **Na hlášku hooku `handoff.py` o překročení prahu délky session nabídni jednou za práh** `/end` a novou session – s tím, co by se zapsalo a kde by se navázalo; rozhodne uživatel. Prahy drží `~/.claude/skills/handoff.md`, *Práh kontextu*. Pod prahem patří další práce do téže session, i když na ničem rozmyšleném nestaví – `/clear` a novou session bez nezbytného důvodu nenabízej (`~/.claude/skills/handoff.md`, *Řetěz, který nepatří do téhle session*). Posudek vlastní práce patří do nové session, protože ta, která návrh obhajovala, je zaujatá; kvůli pár voláním gitu ji nezakládej.
 
 ### Mechanickou práci deleguj
 
@@ -270,7 +270,7 @@ Před mazáním, přepisem, zrušením nebo hromadnou změnou se podívej na akt
 
 ### Než založíš připomínku, podívej se, jestli už není
 
-Připomínku nebo úkol (Things, kalendář) navrhuj až po kontrole, že tam už není – i jako opakovaný úkol, na kterém termín zvenku vidět není. Duplicitní připomínka naučí přehlížet obě. **Totéž platí pro upomínku člověka:** než se někomu připomene nebo se ho na něco zeptáš znovu, projdi jeho příchozí odpovědi, ne jen koncepty a odeslanou poštu – zápis „neodpověděl“ ve frontě je snímek, ne fakt, a upomínka na zodpovězené vypadá, jako by se jeho odpověď nečetla. Things se čte přes `osascript` (jména všech otevřených úkolů jedním voláním `name of (to dos whose status is open)`), jeho databáze je pro shell zamčená.
+Připomínku nebo úkol (Things, kalendář) navrhuj až po kontrole, že tam už není – i jako opakovaný úkol, na kterém termín zvenku vidět není; duplicitní připomínka naučí přehlížet obě. **Totéž platí pro upomínku člověka:** nejdřív projdi jeho příchozí odpovědi, ne jen koncepty a odeslanou poštu – „neodpověděl“ ve frontě je snímek, ne fakt, a upomínka na zodpovězené působí, jako by se odpověď nečetla. Things se čte přes `osascript` (`name of (to dos whose status is open)`), jeho databáze je pro shell zamčená.
 
 ### Nástroje instaluj správcem balíčků, v daném pořadí
 
@@ -320,6 +320,6 @@ Osa        /project → /discovery → /specify → /architect →
 Kontroly   /oponent, /consolidate, /review, /consistency, /attack
 ```
 
-Kroky **osy** něco tvoří a čekají na výstup předchozího; `/evaluate` čeká na čas, protože data o provozu vznikají týdny po nasazení. **Kontrolní kroky** nezvětšují rozsah práce – měří a uklízejí, co vzniklo, a stojí v mezerách mezi kroky osy, některé ve víc mezerách. **Session a větev do cyklu nepatří:** každá session končí uzavíracím skillem `/end`, nebo `/merge`, podle stavu práce, ne podle místa v cyklu (`~/.claude/skills/handoff.md`, *Řetěz, který nepatří do téhle session*).
+Kroky **osy** něco tvoří a čekají na výstup předchozího, `/evaluate` na čas. **Kontrolní kroky** nezvětšují rozsah práce – měří a uklízejí, co vzniklo, a stojí v mezerách mezi kroky osy. **Session a větev do cyklu nepatří:** každá session končí uzavíracím skillem `/end`, nebo `/merge`, podle stavu práce, ne podle místa v cyklu.
 
 **Načti si `~/.claude/standards/lifecycle.md`, jakmile v některém kroku stojíš** – drží rozhraní kroků, co smí stát ve které mezeře, povolená opakování a kritéria přeskočení. Krok se přeskakuje jen tam, kde pro něj není důvod, a **nahlas i s důvodem**. Žádný krok neopakuje práci předchozího.
