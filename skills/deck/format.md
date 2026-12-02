@@ -23,6 +23,7 @@ Uvnitř textu:
 - **Pevnou mezeru** za krátkou předložkou, spojkou a číslem doplní generátor sám; do zdroje se nepíše.
 - **`DOHLEDAT:`** v poznámkách značí údaj, který ještě chybí nebo se musí ověřit. Generátor ho nehlídá, hledá se grepem.
 - **Poznámky mají dvě patra** podle `~/Context/Design/slides.md`, *Provoz a technika*: nahoře odrážky `> • <bod>`, pak dva řádky `>`, čára `> ────────────`, řádek `>` a podrobný text, mezi jeho odstavci vždy řádek `>`. Poznámka na jeden krátký řádek zůstává bez pater.
+- **Poznámky nenesou odkazy do podkladů** – žádný řádek „Zdroj:“ ani jinde cesta k souboru projektu, kapitola nebo odrážka (`../brief.md`, kapitola 4). Poznámky čte řečník během prezentace a cesta do repozitáře mu nic neřekne; odkud číslo je, drží podklady projektu, ne deck. Říct, z jakých dat číslo je („tabulka výsledků“, „historie změn Google Ads“), smí běžná věta poznámky, je-li to pro výklad potřeba.
 
 ## Typy slajdů
 
