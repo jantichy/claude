@@ -1,6 +1,6 @@
 # Jak se čte transcript aktuální session
 
-Mechanika hledání a čtení nahrané konverzace. Stojí mimo jednotlivé skilly, protože ji potřebuje víc než jeden – `/end` z ní vytěžuje dohody, `/skill` to, co se při ladění skillu vyladilo. Co se z transcriptu **vytěžuje**, drží každý z nich sám; tady je jen to, jak se k němu vůbec dostat.
+Mechanika hledání a čtení nahrané konverzace. Stojí mimo jednotlivé skilly, protože ji potřebuje víc než jeden – `/end` z ní vytěžuje dohody, `/skill` to, co se při ladění skillu vyladilo, `/learn` z přepisů všech sessions projektu cestu, která vedla k jeho závěrům. Co se z transcriptu **vytěžuje**, drží každý z nich sám; tady je jen to, jak se k němu vůbec dostat.
 
 **Nepracuj jen s tím, co máš právě v kontextu.** Prošla-li session kompaktací, je první polovina konverzace pryč – a přesně v ní bývá to, co hledáš.
 
@@ -13,6 +13,8 @@ Leží v `~/.claude/projects/<working-directory-slug>/<session-id>.jsonl`, kde s
 **Platí jedině cesta ke scratchpadu, ne libovolná cesta pod `/private/tmp` s podobným tvarem.** Vedle scratchpadu tam leží i adresář s výstupy subagentů (`…/<session-id>/tasks/…`) a ten nese **id session, se kterou proces startoval** – po `/clear` tedy id některé předchozí session téhož projektu, protože `/clear` mění id session, ale ne adresář úloh. Kdo id vezme odtamtud, sáhne po cizím transcriptu a nic mu to neřekne – oba soubory existují a oba se parsují.
 
 **Nesahej po naposledy modifikovaném `.jsonl` v tom adresáři.** Nad jedním projektem běžívají dvě session naráz a ta druhá do svého souboru zapisuje taky – heuristika pak ukáže na cizí konverzaci, kterou vytěžíš místo své vlastní. Zbude-li ti opravdu jen tahle cesta, **ověř obsah** proti tomu, co si z konverzace pamatuješ, dřív než z něj cokoliv vytěžíš.
+
+**Hledáš-li všechny sessions projektu, ne tu svoji**, ber každý `.jsonl` přímo ve slugu projektu i ve slugu každého jeho podadresáře – session spuštěná v podadresáři má vlastní slug (`…-OKsystem-Projekt` vedle `…-OKsystem-Projekt-Podprojekt`) –, kromě vlastní session. Přepisy subagentů leží zvlášť v `<session-id>/subagents/`; jejich zprávy rodičovské session jsou v rodičovském přepisu, takže se nečtou podruhé.
 
 ## 2. Přečti ho od úplného začátku
 
