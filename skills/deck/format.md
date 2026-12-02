@@ -24,6 +24,7 @@ Uvnitř textu:
 - **`DOHLEDAT:`** v poznámkách značí údaj, který ještě chybí nebo se musí ověřit. Generátor ho nehlídá, hledá se grepem.
 - **Poznámky mají dvě patra** podle `~/Context/Design/slides.md`, *Provoz a technika*: nahoře odrážky `> • <bod>`, pak dva řádky `>`, čára `> ────────────`, řádek `>` a podrobný text, mezi jeho odstavci vždy řádek `>`. Poznámka na jeden krátký řádek zůstává bez pater.
 - **Poznámky nenesou odkazy do podkladů** – žádný řádek „Zdroj:“ ani jinde cesta k souboru projektu, kapitola nebo odrážka (`../brief.md`, kapitola 4). Poznámky čte řečník během prezentace a cesta do repozitáře mu nic neřekne; odkud číslo je, drží podklady projektu, ne deck. Říct, z jakých dat číslo je („tabulka výsledků“, „historie změn Google Ads“), smí běžná věta poznámky, je-li to pro výklad potřeba.
+- **Poznámky, které jdou s deckem ven, obstojí bez řečníka.** Stažený `.pptx` nebo PDF s poznámkami čte publikum samo, takže před odesláním v nich nezůstane: pokyn pro řečníka, jak s publikem pracovat („nechte je odpovědět nahlas“), výtka konkrétnímu zásahu nebo člověku (místo ní poučení do budoucna), písemné přiznání právního rizika (místo něj dnešní stav) a značka `DOHLEDAT:`. Fakta, která publikum vidělo na slajdech, zůstávají, i když se někoho týkají. Promítaná verze se před čištěním označí (tag v gitu), ať jde dohledat, co publikum vidělo. Pointa: co řečník řekne nahlas s tónem, čte se napsané jako výtka nebo jako tah na publikum.
 
 ## Typy slajdů
 
