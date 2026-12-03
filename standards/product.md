@@ -39,7 +39,7 @@ Projekt bez kódu (znalostní, obsahový, obchodní) má smysluplně jen `requir
 | `demand.md` | Proč to vůbec stavět – kdo má ten problém, jak ho dnes řeší, co ho to stojí a čím je doložené, že ho chce řešit jinak | `/discovery` |
 | `competition.md` | Kdo je konkurence, co umí, za kolik – a jaká je proti nim naše pozice | `/discovery` |
 | `risks.md` | Co je na produktu rizikové a čím to v návrhu mitigujeme | `/discovery` |
-| `scenarios.md` | Co s produktem uživatel dělá, krok za krokem, taxativně | `/specify` |
+| `scenarios.md` | V jakých situacích uživatel k produktu přichází, čeho chce dosáhnout a jak to produkt řeší | `/specify` |
 | `glossary.md` | Jak se v téhle doméně čemu říká | `/specify` |
 | `pricing.md` | Tarify, limity, trial, upgrade, co se stane po expiraci | `/specify` |
 | `operation.md` | Co o produktu víme z provozu – jestli se používá, kde to lidé nedokončili, co si vyžádali | `/evaluate` |
@@ -60,9 +60,9 @@ Hranice proti `requirements.md` je táž jako u ostatních podkladů: sem **dokl
 
 Hranice proti sekci *Rizika* v `architecture.md`: sem patří **rizika produktu a trhu** (nikdo to nebude používat, konkurence to udělá dřív, data se nedají získat, legislativa se změní), do návrhu **technická rizika zvoleného řešení** (nezvládne to zátěž, ta knihovna může skončit).
 
-**`scenarios.md`** je **taxativní seznam toho, co uživatel s produktem dělá**, každý scénář krok za krokem od začátku do konce, včetně okrajových a chybových cest. Čte ho ten, kdo ověřuje, že produkt umí, co má, kdo píše nápovědu a odpovědi na časté dotazy, a testování na skutečných lidech.
+**`scenarios.md`** je **taxativní seznam uživatelských scénářů a jejich řešení.** Scénář je souvislý odstavec o situaci, ve které uživatel k produktu přichází: kdo to je, v jakém je kontextu, proč přichází, čeho chce dosáhnout, co k tomu potřebuje, co mu může bránit a kdy je hotovo. **Kroky ani obrazovky nepopisuje** – to už je řešení. Pod každým scénářem stojí jeho řešení: v zadání **use case**, tedy hlavní průběh a alternativní a chybové průběhy jako výměna mezi uživatelem a systémem, s návrhem rozhraní k němu přibude **user flow**. Změna řešení scénář nepřepisuje, jen se nové řešení proti němu ověří. Pojmy a co scénář obsahuje drží `~/Context/Web/ux.md` – **načti si ho, když scénáře píšeš nebo posuzuješ.** Vznikly-li scénáře z předpokladů týmu, ne z dat o uživatelích, jsou hypotézy (`ux.md`, *Z čeho scénář vzniká*) a `scenarios.md` to říká v úvodu. Čte ho ten, kdo ověřuje, že produkt umí, co má, kdo píše nápovědu a odpovědi na časté dotazy, a testování na skutečných lidech.
 
-**Má-li projekt `scenarios.md`, sekce *Hlavní scénáře* v `requirements.md` zaniká** a nahradí ji odkaz (*Single source of truth*). V požadavcích zůstává **proč a pro koho** – persony, user stories, varianty jako produktová rozhodnutí; ve scénářích **jak to člověk provede**. Odkazuje se sem odjinud: *Testovací strategie* v `architecture.md` měří pokrytí proti tomuhle seznamu, stejně jako `plan.md` a `/attack`.
+**Má-li projekt `scenarios.md`, sekce *Hlavní scénáře* v `requirements.md` zaniká** a nahradí ji odkaz (*Single source of truth*). V požadavcích zůstává **proč a pro koho** – persony, user stories, varianty jako produktová rozhodnutí; ve scénářích **v jaké situaci uživatel přichází a jak ji produkt řeší**. Odkazuje se sem odjinud: *Testovací strategie* v `architecture.md` měří pokrytí proti scénářům a průběhům jejich řešení, stejně jako `plan.md` a `/attack`.
 
 **`glossary.md`** dává *Jednomu termínu pro jednu věc* z `~/.claude/standards/rules.md` místo, kde ten termín stojí zapsaný. U každého pojmu: jak se jmenuje česky, jak v kódu, co znamená a **čím se liší od pojmu, se kterým se plete**. Zakládá se u projektu s netriviální doménou, kde se plete víc entit naráz. **Termíny platné napříč projekty sem nepatří** – ty drží `~/.claude/standards/ptydepe.md` a spravuje je `/ptydepe`.
 
