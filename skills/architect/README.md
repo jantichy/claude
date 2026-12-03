@@ -10,13 +10,13 @@
 >
 > Projít se nemusí celý – u drobné změny odpadá zadání i plán, u projektu bez kódu nasazení i vyhodnocení provozu.
 
-Zadání říká, **co** se staví a proč. Tenhle skill rozhodne **jak** – architekturu, data, stavy a přechody, rozhraní, napojení na cizí systémy a bezpečnost – a zapíše to tak, aby se podle toho dal napsat plán a pak kód. Větší záměr přitom nejdřív rozdělí na tematická kola a každé rozhodne do posledního detailu. Dokud není návrh hotový a schválený, nesmí vzniknout ani řádek kódu; to je tvrdé pravidlo, ne doporučení.
+Zadání říká, **co** se staví a proč. Tenhle skill rozhodne **jak** – architekturu, data, stavy a přechody, rozhraní, user flow k uživatelským scénářům, napojení na cizí systémy a bezpečnost – a zapíše to tak, aby se podle toho dal napsat plán a pak kód. Větší záměr přitom nejdřív rozdělí na tematická kola a každé rozhodne do posledního detailu. Dokud není návrh hotový a schválený, nesmí vzniknout ani řádek kódu; to je tvrdé pravidlo, ne doporučení.
 
 ## Co umí
 
 1. **Sám se zorientuje.** Nemá žádné režimy ani přepínače – napíšete `/architect` a skill ze stavu projektu pozná, co je na řadě: jestli se má teprve mapovat, jestli běží nějaké kolo, nebo jestli je čas kola sešít. Vždycky jednou větou oznámí, co bude dělat, **než sáhne na první soubor**, takže to stihnete opravit. Chcete-li to ovlivnit, napište mu to volnými slovy za příkaz.
 2. **Nejdřív se zeptá, jestli je vůbec co navrhovat.** Šest kritérií – nový podsystém, změna datového modelu, nové rozhraní, cizí systém, stavový prostor, víc rozumných cest. Neplatí-li ani jedno, řekne to a zastaví se, místo aby vyrobil dokument, který nikdo nečetl.
-3. **Návrh řešení** – zvolený přístup i zamítnuté varianty, architektura, transakce a souběh, datový model, stavy a přechody, datové toky, rozhraní, cizí systémy, chybové stavy, bezpečnostní model, technologie, testovací strategie a rizika.
+3. **Návrh řešení** – zvolený přístup i zamítnuté varianty, architektura, transakce a souběh, datový model, stavy a přechody, datové toky, rozhraní, user flow k uživatelským scénářům (kroky a obrazovky, kterými uživatel prochází k cíli), cizí systémy, chybové stavy, bezpečnostní model, technologie, testovací strategie a rizika.
 4. **Návrh je sada dokumentů, ne jeden nafouklý soubor.** Páteř drží stavbu, vedle ní vzniká dokument o datech, o operacích, o zásadách domény – ale jen tehdy, když odpovídá na otázku, na kterou žádný jiný neodpovídá. Ne proto, že je ten stávající dlouhý.
 5. **Větší záměr rozdělí na tematická kola.** Zmapuje ho na okruhy – třeba daně, upomínání, administraci, platební bránu – a každý zapíše jako samostatný úkol se vším, co k němu patří. Kola pak řešíte jedno po druhém, nebo – má-li projekt pracovní adresář pro každou větev zvlášť – klidně v pěti souběžných sessions. Každé po sobě nechá záznam, co rozhodlo a na co nesáhlo. Nakonec je skill sešije a teprve nad celkem navrhne řešení.
 6. **Ptá se postupně**, jednu otázku za druhou, ne dotazníkem na deset položek. A nic si nevymýšlí – technický název, parametr ani cenu, kterou nemá odkud znát.

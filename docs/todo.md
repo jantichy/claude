@@ -120,8 +120,9 @@
   - **Scénáře psané z předpokladů během vývoje jsou hypotézy.** Výjimkou je eventoid, kde je zadavatel sám dlouholetým uživatelem podobného systému; zapíše se to v eventoidu, ne tady.
   - **`/scenarios` zapisuje nález jako průběh do řešení scénáře, do kterého patří**; nový scénář jen z nové situace člověka, i s řešením.
   - **Pokrytí se měří po průbězích v řešení scénářů** (*Testovací strategie* ve vzoru `/architect`, `/breakdown`, `/attack`).
+  - **User flow doplňuje `/architect`** pod dotčený scénář, když navrhuje rozhraní (*Fáze 4*).
 
-  **Zbývá:** kdo a kam doplní user flow při návrhu rozhraní; spouštěč `ux.md` mimo `standards/product.md`; pak dorovnat projekty, které `scenarios.md` vedou.
+  **Zbývá:** spouštěč `ux.md` mimo `standards/product.md`; pak dorovnat projekty, které `scenarios.md` vedou.
 
 - [ ] ◐ **Vyladit skill `/diagram` po prvních ostrých bězích.** Vznikl 17. 9. 2026 vytěžením ze session nad rezervačním systémem a Honza ho založil s tím, že ho bude ladit později – je to zápis jedné session, ne vyzkoušený postup. **Co se při vzniku neověřilo:** plný běh až do publikace artefaktu (srovnávací i tlakový běh končily před publikací), vyvolání doslovným `/diagram` (měřilo se jen popisem situace, 24 z 24) a test na nosnou část skillu, který zatím není. **Kandidáti na ladění:** čtení schématu z migrací nebo ORM (dnes vědomě jen z dokumentace, viz `decisions.md`, *Skill `/diagram`*) a vytažení parseru nebo šablony stránky do vedlejších souborů skillu, až se ukáže, co je napříč projekty společné. **Co ostré běhy ukážou, patří do sekce *Časté chyby* skillu**; úkol je hotový, až skill projde plným během ve dvou projektech s rozdílně psanou dokumentací modelu. *Nosnou částí* se tu myslí pravidlo „nekreslit hranu, kterou dokumentace nejmenuje“ – to je kandidát na test.
 

@@ -98,7 +98,7 @@ Tři ze sedmi *Produktových podkladů*, které projekt vede volitelně – `dem
 - <když …, systém …>
 ```
 
-**Scénář je odstavec, ne postup** – kroky a odbočky patří do řešení pod ním, ne do scénáře. Co má odstavec pokrýt a čím se scénář liší od use case a user flow, drží `~/Context/Web/ux.md`; načti si ho, než scénáře začneš psát. V řešení se nešetří alternativními a chybovými průběhy – čte to i ten, kdo podle toho testuje nebo píše nápovědu. User flow s obrazovkami přibude pod scénář jako `### Řešení (user flow)` až s návrhem rozhraní. **Zaniká tím sekce *Hlavní scénáře* v `requirements.md`** a nahradí ji odkaz; v požadavcích zůstává **proč a pro koho**, tady **situace uživatelů a jak je produkt řeší**.
+**Scénář je odstavec, ne postup** – kroky a odbočky patří do řešení pod ním, ne do scénáře. Co má odstavec pokrýt a čím se scénář liší od use case a user flow, drží `~/Context/Web/ux.md`; načti si ho, než scénáře začneš psát. V řešení se nešetří alternativními a chybovými průběhy – čte to i ten, kdo podle toho testuje nebo píše nápovědu. User flow s obrazovkami doplní pod scénář jako `### Řešení (user flow)` až `/architect` s návrhem rozhraní. **Zaniká tím sekce *Hlavní scénáře* v `requirements.md`** a nahradí ji odkaz; v požadavcích zůstává **proč a pro koho**, tady **situace uživatelů a jak je produkt řeší**.
 
 **`docs/glossary.md`** – u každého pojmu český název, název v kódu, význam a **čím se liší od pojmu, se kterým se plete**. To poslední je hlavní obsah, ne doplněk. **Rozšiřuje se ještě při návrhu řešení** – entita, která v něm dostane jméno, ho má mít i tady.
 
