@@ -121,7 +121,9 @@ Zapisuje se do `SKILL.md`, tedy **jako Markdownová tabulka**, ne jako mezerami 
 
 **Tvar mu nezadávej** a jeho doporučení k tvaru ignoruj – ten je z normy.
 
-Nejde-li srovnávací běh udělat (skill je čistě mechanický, nebo prostředí není k dispozici), **řekni to a pokračuj** – vědomá mezera se přiznává, ne obchází.
+**Agent skill nesmí najít.** Přepínač `--disable-slash-commands` vypne jen vyvolání skillů, ne čtení souborů – agent si `SKILL.md` najde na disku nebo přes odkaz z domény a změří dodržení místo selhání. Srovnávací běh se proto pouští jedině s **dočasně schovaným adresářem skillu**, přesunutým mimo repozitář a vráceným i tehdy, když běh selže, nebo v prostředí, kde skill vůbec není.
+
+Nejde-li srovnávací běh udělat platně (skill je čistě mechanický, prostředí není k dispozici, nebo skill nejde schovat), **řekni to a pokračuj** a do závěru ho zapiš pod *Nezkontrolováno* – vědomá mezera se přiznává, ne obchází.
 
 ## Fáze 5 – Sepsání
 
