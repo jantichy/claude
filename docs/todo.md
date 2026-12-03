@@ -110,20 +110,6 @@
   - **Starší záznamy o jednotlivých skillech v `docs/decisions.md`** přestěhovat do jejich `decisions.md`, ať je rozvaha skillu opravdu na jednom místě.
   - **Rozpor v `docs/decisions.md`:** kapitola o `/learn` tvrdí, že tlakové scénáře neproběhly, `skills/learn/decisions.md` je ale dokládá.
 
-- [ ] ◐ **Přestavět scénáře v konfigurační vrstvě na uživatelské scénáře.** Uživatel 1. 10. 2026 označil vzor v `skills/specify/documents.md` (kdo, kdy a proč, předpoklady, kroky, konec, *Kde to může selhat*) za nesmysl a 3. 12. 2026 rozhodl celé to předefinovat, protože se ve vrstvě slilo víc pojmů dohromady.
-
-  **Rozhodnuto 3. 12. 2026:**
-  - **Pojmy** persona, uživatelský scénář, user story, use case, user flow, customer journey a wireframe vymezuje `~/Context/Web/ux.md`; vrstva na něj odkazuje a definice neopisuje.
-  - **Scénář je uživatelský scénář:** souvislý odstavec o situaci, motivaci a cíli uživatele, nezávislý na podobě produktu. „Každý scénář krok za krokem“ (`standards/product.md`) scénář není, je to use case nebo user flow.
-  - **`scenarios.md` drží pod každým scénářem jeho řešení** – v zadání use case (hlavní, alternativní a chybové průběhy bez obrazovek), user flow s obrazovkami přibude s návrhem rozhraní. Zapsané v `standards/product.md` a ve vzoru `skills/specify/documents.md`.
-  - **„Hlavní scénář“ jako průchod, kde nic neselže, je od 3. 12. 2026 *hlavní průběh*** (`standards/ptydepe.md`).
-  - **Scénáře psané z předpokladů během vývoje jsou hypotézy.** Výjimkou je eventoid, kde je zadavatel sám dlouholetým uživatelem podobného systému; zapíše se to v eventoidu, ne tady.
-  - **`/scenarios` zapisuje nález jako průběh do řešení scénáře, do kterého patří**; nový scénář jen z nové situace člověka, i s řešením.
-  - **Pokrytí se měří po průbězích v řešení scénářů** (*Testovací strategie* ve vzoru `/architect`, `/breakdown`, `/attack`).
-  - **User flow doplňuje `/architect`** pod dotčený scénář, když navrhuje rozhraní (*Fáze 4*).
-
-  **Zbývá:** spouštěč `ux.md` mimo `standards/product.md`; pak dorovnat projekty, které `scenarios.md` vedou.
-
 - [ ] ◐ **Vyladit skill `/diagram` po prvních ostrých bězích.** Vznikl 17. 9. 2026 vytěžením ze session nad rezervačním systémem a Honza ho založil s tím, že ho bude ladit později – je to zápis jedné session, ne vyzkoušený postup. **Co se při vzniku neověřilo:** plný běh až do publikace artefaktu (srovnávací i tlakový běh končily před publikací), vyvolání doslovným `/diagram` (měřilo se jen popisem situace, 24 z 24) a test na nosnou část skillu, který zatím není. **Kandidáti na ladění:** čtení schématu z migrací nebo ORM (dnes vědomě jen z dokumentace, viz `decisions.md`, *Skill `/diagram`*) a vytažení parseru nebo šablony stránky do vedlejších souborů skillu, až se ukáže, co je napříč projekty společné. **Co ostré běhy ukážou, patří do sekce *Časté chyby* skillu**; úkol je hotový, až skill projde plným během ve dvou projektech s rozdílně psanou dokumentací modelu. *Nosnou částí* se tu myslí pravidlo „nekreslit hranu, kterou dokumentace nejmenuje“ – to je kandidát na test.
 
 - [ ] ○ **Projít startovní tabulku workflow v `~/Context/Depot/depot.md`.** Startovní tabulku napsal 15. 9. 2026 Claude jako návrh – nejsou to Honzova pravidla. Čtyři řádky (nahrávka, materiál z akce, cizí dokument, vlastní poznámky) jsou odvozené z toho, co v `~/Depot` opravdu leží, a dají se brát za doložené; **řádek přijaté nákladové faktury přibyl 22. 9. 2026 a ostrým během ověřený je**. **Nedořešené zůstávají dva:**
