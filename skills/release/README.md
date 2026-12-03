@@ -20,7 +20,7 @@ Nasadí hotovou práci do produkce: projde kontroly předtím, ošetří migrace
 4. **Ověří, jestli práce vůbec prošla revizí** – nehádá to a neptá se, čte to ze záznamu a ukáže, co od té doby přibylo a co tedy nikdo neprověřil.
 5. **Migrace databáze řeší dopředu kompatibilně** – po krocích, mezi kterými funguje stará i nová verze kódu.
 6. **Jedna potvrzovací otázka nad kompletním přehledem** – co, kam, jaké kontroly prošly, jaké migrace, jak se vrátit zpátky a co se bude sledovat.
-7. **Ověření po nasazení na produkční adrese** – načtení, hlavní scénář celý včetně odeslání formuláře, data, chybové logy a u webu i to, jestli měření skutečně odesílá očekávané události.
+7. **Ověření po nasazení na produkční adrese** – načtení, hlavní průběh celý včetně odeslání formuláře, data, chybové logy a u webu i to, jestli měření skutečně odesílá očekávané události.
 8. **Sledovací okno s konkrétním koncem.** Nasazení nekončí ve chvíli, kdy aplikace odpoví.
 
 ## Proč zrovna tenhle

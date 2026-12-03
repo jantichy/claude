@@ -17,7 +17,7 @@ Testují se proto oba směry selhání:
   vzorku. Proto se počet zahozených **hlásí**, ne mlčí; starý jednorázový
   skript ho zahazoval tiše.
 
-Nad hlavním scénářem stojí **mutační test**: vyřadí uzavření hranice na cizím
+Nad hlavním průběhem stojí **mutační test**: vyřadí uzavření hranice na cizím
 skillu a ověří, že se cena běhu opravdu nafoukne. Bez něj by hlavní test
 zůstal zelený i tehdy, kdyby správné číslo vznikalo z jiného důvodu.
 
