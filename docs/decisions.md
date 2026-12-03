@@ -2750,3 +2750,17 @@ Soubory se zadáními pro subagenty se ve skillech `/audit`, `/consolidate`, `/p
 **Ověřovatel `reader` (Opus)** nenašel ztracené pravidlo, ale dvě vady: zákaz vymýšlet obsah dopředu se při přesunu do řádku tabulky zúžil na pět souborů z `docs/` a přestal platit pro `README.md` (opraveno – věta pod tabulkou), a nová odrážka „nahradí položkou dalšího kroku“ se četla proti „hotové přesuň hned do `done.md`“. **Uživatel rozhodl, že uzavřený krok jde do `done.md`** a položka dalšího kroku se zařadí podle naléhavosti; `~/Speaking`, který krok jen nahrazoval, se dorovnal.
 
 **Zamítnuto:** zvednout mez v `tests/test_size.py` – je to pojistka proti tomu, aby se soubor čtený při každém zápisu do `docs/` znovu nafoukl. Rozdělení podle čtenáře (sekce *Operativní projekt* do souboru čteného jen v operativním projektu) by uvolnilo víc, ale potřeba byla 700 znaků a nový soubor by si žádal spouštěč i test.
+
+### Scénář je uživatelský scénář a pod ním stojí jeho řešení
+
+**Rozhodnuto 3. 12. 2026, rozhodl uživatel.** `scenarios.md` se rozjel do kontrolního seznamu případů a krokových postupů („každý scénář krok za krokem“), čímž se ve vrstvě slilo víc pojmů dohromady. Uživatel je vymezil v `~/Context/Web/ux.md` – persona, uživatelský scénář, user story, use case, user flow, customer journey, wireframe – a scénář tam znamená **situaci, motivaci a cíl uživatele**, psanou jako odstavec a nezávislou na podobě produktu. Pointa: scénář psaný jako sekvence kliknutí předem vybere řešení, které se mělo teprve hledat.
+
+**Z toho plyne:**
+
+- **Pod scénářem stojí řešení:** v zadání use case s hlavním, alternativními a chybovými průběhy, bez obrazovek, protože při `/specify` rozhraní ještě navržené není. **Zamítnuto** psát rovnou user flow (předjímá návrh rozhraní) i nechat tvar na stavu projektu (v jednom souboru by se míchaly dva tvary a nepoznalo by se, které řešení je navržené).
+- **User flow doplňuje `/architect`**, když navrhuje rozhraní. **Zamítnuto:** user flow až s implementací (nikdy by se neposoudilo předem) a vědomá mezera do backlogu (user flow by nevznikalo vůbec).
+- **`/scenarios` zapisuje nález jako průběh** do řešení scénáře, do kterého patří; nový scénář jen z nové situace člověka. **Zamítnuto:** hledat jen nové scénáře (zapomenuté průběhy by neuhlídal nikdo, a kvůli nim skill vznikl) a nechat formát jen na projektech (skill by dál mluvil o scénářích tam, kde myslí průběhy).
+- **`ux.md` se mimo cyklus načítá přes spouštěč ve `~/Context/Web/web.md`.** **Zamítnuto** přidat ho do globálního `CLAUDE.md` – paušál je na mezi a webové projekty `web.md` importují tak jako tak.
+- **Eventoid se dorovná vlastním úkolem** v jeho `todo.md`; 872 položek jsou většinou průběhy a přestavba je práce na několik session. **Zamítnuto:** vědomá výjimka (jediný projekt by „scénářem“ myslel něco jiného) a přepsat jen úvod (nesedl by s položkami pod ním). Jeho scénáře vznikly z praxe zadavatele s podobným systémem, a proto se v něm neberou jako hypotézy.
+
+Termín *hlavní scénář* ve smyslu průchodu, kde nic neselže, se tím stal *hlavním průběhem*; rozvahu drží `skills/ptydepe/terms.md`.

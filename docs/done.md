@@ -321,6 +321,8 @@ Záznamy běhů `/review`, `/oponent`, `/consistency` a `/end` nad tímhle repoz
 - **2026-11-30** · `/end` · `3599426` · session `c0395b9e-8333-4005-9a18-8893f8658db9` · prompty 4/4 · 0 témat · mimo rozsah: žádné · meze: 1 snímek obrazovky, odložený výstup [58] neotevřen (binární výpis `cc-status`, obsah převyprávěn dalšími příkazy)
 - **2026-11-30** · `/end` · `43b9839` · session `ffe11954-53c5-47b0-b860-d271157093d0` · prompty 6/6 · 0 témat · mimo rozsah: žádné · meze: žádné
 
+- **2026-12-04** · `/end` · `4e5fc64` · session `71cc79a6-f852-45de-bdff-85bd7256683f` · prompty 14/14 · 0 témat (0 rozhodnuto, 0 bezpředmětných) · mimo rozsah: žádné · meze: žádné
+
 ## Odvedená práce
 
 - [x] **`/end` nabízí práci k udělání jako první volbu *Vyřešit teď*** (30. 11. 2026). Položka fronty rozhodnutí, která je dodělávkou nebo úpravou v jiném projektu či v `~/Context`, má na prvním místě volbu udělat to rovnou v zapracování, i mimo uklízený projekt; zápis do todo stojí až vedle. Zdůvodnění drží `skills/end/decisions.md`.
