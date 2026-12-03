@@ -46,7 +46,7 @@ Skill si najde schválené zadání, nechá si potvrdit rozsah, sepíše plán, 
 **Soubor:** docs/plan.md – 14 úkolů
 **Spec:** architecture.md
 **Rozsah:** MVP body 1–6
-**Pokrytí scénářů:** 9 z 9 scénářů má test
+**Pokrytí scénářů:** 24 z 24 průběhů v řešení 9 scénářů má test
 
 **Nepokryto vědomě**
 - export do PDF zůstává na další fázi
