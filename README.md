@@ -264,7 +264,7 @@ Přejmenuje pojem napříč projektem včetně **odvozených tvarů** a české 
 
 #### [`/scenarios`](skills/scenarios/) – situace, na které se v návrhu zapomnělo
 
-Projde konverzace nad projektem, které se od minule nevytěžily, a doplní z nich chybějící uživatelské scénáře. Řeší tichou vadu, která vzniká při každém kole návrhu: rozhodne se, jak se má systém v nějaké situaci chovat, zapíše se to do modelu – a scénář k té situaci nikdo nedopíše. Seznam situací pak vypadá úplně a není, takže se proti němu nedá ověřit, co nový návrh rozbil.
+Projde konverzace nad projektem, které se od minule nevytěžily, a doplní z nich, co chybí v uživatelských scénářích – většinou průběh v řešení už zapsaného scénáře, výjimečně scénář nový. Řeší tichou vadu, která vzniká při každém kole návrhu: rozhodne se, jak se má systém v nějaké situaci chovat, zapíše se to do modelu – a do scénářů to nikdo nedopíše. Seznam situací pak vypadá úplně a není, takže se proti němu nedá ověřit, co nový návrh rozbil.
 
 #### [`/worktree`](skills/worktree/) – každá rozdělaná větev ve vlastním adresáři
 
