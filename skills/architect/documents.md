@@ -85,10 +85,10 @@ Konkrétní volba a proč – proti omezením z requirements.md.
 ## Testovací strategie
 Co se testuje a na jaké úrovni. Co se mockuje – u aplikace s vlastní
 databází platí, že se mockuje ven, ne dovnitř (`~/Context/Coding/quality.md`),
-takže sem patří i to, čím se skutečná databáze v testech poskytne. U každého scénáře a *Varianty* řekni, čím bude
-pokrytý – akceptačním testem, jednotkovým, nebo vědomě ničím a proč.
-Scénáře ber z `scenarios.md`, vede-li ho projekt; jinak ze sekce *Hlavní
-scénáře* v requirements.md.
+takže sem patří i to, čím se skutečná databáze v testech poskytne. U každého průběhu v řešení scénářů a u každé *Varianty* řekni,
+čím bude pokrytý – akceptačním testem, jednotkovým, nebo vědomě ničím a proč.
+Scénáře a jejich řešení ber z `scenarios.md`, vede-li ho projekt; jinak ze sekce
+*Hlavní scénáře* v requirements.md a pokrytí počítej po scénářích.
 Dál prahy, které bude projekt držet (pokrytí, mutation score) a čím se měří.
 Výchozí hodnoty a nástroje viz `~/Context/Coding/quality.md`,
 *Kontroly, které nestojí tokeny*.

@@ -93,7 +93,7 @@ Navíc si zjisti tohle – a teprve pak se ptej na potvrzení:
 
    **Bez tohohle kroku byl filtr jednosměrný:** `/attack` do kapitoly zapisoval, ale nikdy ji nečetl, takže nález, který jsi jednou vědomě umlčel, se při každém dalším útoku objevil znovu jako nový – a subagenti o něm nevědí ani z `CLAUDE.md`, protože ten mají v kontextu jen v hlavní session.
 
-4. **Co má dělat** – `docs/scenarios.md`, vede-li ho projekt, jinak `docs/requirements.md`. Scénáře jsou vstup pro útok: útočí se na jejich okraje, ne doprostřed. Bez nich se útočí proti tomu, co je vidět v rozhraní. Ve `scenarios.md` je zvlášť cenná část *Kde to může selhat* – říká, kde se selhání čeká, takže útok patří o krok za ni.
+4. **Co má dělat** – `docs/scenarios.md`, vede-li ho projekt, jinak `docs/requirements.md`. Scénáře jsou vstup pro útok: útočí se na okraje jejich řešení, ne na hlavní průběh. Bez nich se útočí proti tomu, co je vidět v rozhraní. Ve `scenarios.md` jsou zvlášť cenné alternativní a chybové průběhy v řešení scénářů – říkají, kde se selhání čeká, takže útok patří o krok za ně.
 
 5. **Na čem to jede** – ověř, na jakou databázi a jaké externí služby je lokální instance napojená (`.env.example`, konfigurace, docker compose). Sáhne-li aplikace při útoku ven – odešle mail, zaplatí, zavolá cizí API – **řekni to uživateli předem** a domluvte se, jestli útok ty cesty vynechá, nebo se služba přepne na testovací režim.
 
