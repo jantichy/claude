@@ -119,7 +119,7 @@ Položka, která nese hned za názvem `od <datum>`, má smysl až od toho dne �
 
 | `waiting` | S položkou |
 |---|---|
-| `true` | **do nabídky nevstupuje** – jen ji zmiň v poznámkách i s datem, aby bylo vidět, že se na ni nezapomnělo |
+| `true` | **do nabídky nevstupuje** – jen ji zmiň v poznámkách i s datem, aby bylo vidět, že se na ni nezapomnělo. Tvar je úkol: „*<název položky>* – nabídne se od <datum>“, nikdy „<věc> je odložená do <datum>“ – to se čte jako tvrzení o věci samé, ne o úkolu |
 | `false` | den nastal, řadí se jako každá jiná |
 
 **Datum nepočítej sám a nepřepisuj ho.** Dnešní den zná skript a porovnal ho; položka, u které si termín přepočítáš z hlavy, se nabídne ve špatný den (`~/.claude/standards/rules.md`, *Hodnotu, kterou čte stroj, nepiš*).
