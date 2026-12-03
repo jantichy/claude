@@ -17,7 +17,7 @@ Testují se oba směry selhání, protože u vynucovací vrstvy je ten druhý ho
   a ukázky odkazů se zástupnými symboly. Nadpis uvnitř bloku kódu nadpis
   dokumentu není a odkaz uvnitř něj není odkaz.
 
-Nad hlavním scénářem stojí **mutační test**: vyřadí vynechávání bloků kódu
+Nad hlavním průběhem stojí **mutační test**: vyřadí vynechávání bloků kódu
 a ověří, že falešný poplach opravdu vznikne. Bez něj by hlavní test zůstal
 zelený i tehdy, kdyby ticho nad blokem kódu vznikalo z docela jiného důvodu.
 
