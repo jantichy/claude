@@ -92,7 +92,7 @@ Piš nebo uprav `Prezentace.md` podle `format.md` a pravidel `~/Context/Design/s
 
 **Kresba** – schéma, které se z typů slajdů poskládat nedá – vzniká jako `<typ>.py` vedle zdroje podle `format.md`, *Kresba jedné prezentace*. Napřed zkus vestavěný typ; kresba je kód, který se s každou úpravou šablony musí ověřit znovu.
 
-**U každého slajdu s odrážkami, kartami nebo tabulkou zvaž, jestli by věc líp neukázala kresba** – postup a jeho rozcestí, stav před a po, stavba z vrstev, hranice mezi tím, co smí stroj a co člověk, skutečné poměry a rozměry. Slajd jen s textem má být výjimka (`~/Context/Design/slides.md`, *Vizuál místo textu*), a proto se o kresbách rozhoduje už při psaní zdroje, ne až na upozornění řečníka. **Kresba ale jen tehdy, když nese sdělení nadpisu** – obrázek, který nic neukazuje a je tam jen proto, aby slajd nebyl prázdný, nepatří nikam. Vzor pro deck na claude.ai: `diagram.py` u akce *Online marketing s Claude Code (APEK)* v `~/Speaking`, jeden modul s variantami volanými argumentem.
+**U každého slajdu s odrážkami, kartami nebo tabulkou zvaž, jestli by věc líp neukázala kresba** – postup a jeho rozcestí, stav před a po, stavba z vrstev, hranice mezi tím, co smí stroj a co člověk, skutečné poměry a rozměry. Slajd jen s textem má být výjimka (`~/Context/Design/slides.md`, *Vizuál místo textu*), a proto se o kresbách rozhoduje už při psaní zdroje, ne až na upozornění řečníka. **Kresba ale jen tehdy, když nese sdělení nadpisu** – obrázek, který nic neukazuje a je tam jen proto, aby slajd nebyl prázdný, nepatří nikam. Vzor pro deck na claude.ai: `diagram.py` u prvního běhu školení *Online marketing s Claude Code* v `~/Speaking`, jeden modul s variantami volanými argumentem.
 
 ## Fáze 4 – Sestavení a náhled
 
@@ -123,7 +123,7 @@ Vypíše cestu k `<adresář>.pptx`. Commit se řídí pravidly projektu.
 
 ## Deck na claude.ai
 
-Druhý výstup z téhož zdroje: místo `.pptx` (*Fáze 4* a *5*) deck typu Slides na design systému „Jan Tichý“. Staví se, když o něj uživatel požádá nebo když ho popis akce jmenuje jako originál. *Fáze 0* až *3* platí beze změny, ze závislostí stačí `uv` a Google Chrome. Proč a co se ověřilo, drží `~/Clients/OKsystem/OKškolení/Výkonnostní kampaně/experiment.md`.
+Druhý výstup z téhož zdroje: místo `.pptx` (*Fáze 4* a *5*) deck typu Slides na design systému „Jan Tichý“. Staví se, když o něj uživatel požádá nebo když ho popis akce jmenuje jako originál. *Fáze 0* až *3* platí beze změny, ze závislostí stačí `uv` a Google Chrome. Chování platformy, na kterém postup stojí, drží `~/Context/Design/claude-slides.md`.
 
 **Vedle zdroje leží `artifact.json`** – `url` decku, `created` (čas založení, který index nese po celý život; převodník ho zapíše sám) a `assets` (`{"<cesta ze src=>": "/_blob/<id>"}`). Výstup převodu je strom `project/…` ve scratchpadu, do gitu nepatří – postaví se kdykoliv znovu ze zdroje.
 

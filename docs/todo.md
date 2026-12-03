@@ -10,7 +10,6 @@
 
 ## Potom
 
-- [ ] **Veřejný repozitář jmenuje klienta** (2026-12-02, nález z `/learn` analytické zakázky): `skills/deck/SKILL.md` › *Deck na claude.ai* a `skills/deck/decisions.md` jmenují klientskou složku a projekt; proti `.claude/CLAUDE.md` › *Výjimky z obecných pravidel*. Text přepsat obecně; historie už je pushnutá. Ukázka slugu v `skills/session.md` je opravená (commit `22575f2`). Navíc `skills/deck/SKILL.md` nese datum dokladu „2. 12. 2026“, které shazuje `test_runtime_files_carry_no_history` – patří do `skills/deck/decisions.md`.
 - [ ] **Spouštěč domény Design v `CLAUDE.md` jmenuje jen `slides.md`** (2026-12-02): v `~/Context/Design/` přibyly `charts.md` (kreslím graf nebo vizualizaci dat) a `claude-slides.md` (stavím nebo exportuji deck na claude.ai). Doplnit spouštěč – je v paušálu, takže až s `/slim`.
 
 - [ ] **`/deck`, *Deck na claude.ai*, krok 6: odmítnutí „You haven't viewed the latest version“ i po čtení slajdů.** 1. 12. 2026 (session `511983fc`, Speaking) server dvakrát odmítl publikaci 18 slajdů, přestože session předtím načetla index i všechny publikované slajdy přes `read` s `paths` a verze se mezitím nezměnila; prošlo to až po `read` celého artefaktu bez `path`. Doplnit do kroku 6, že před publikací v nové session patří i `read` s holým `url`, a ověřit, jestli to platí vždy, nebo jen když čtení s `paths` některé soubory nevypsalo inline.
