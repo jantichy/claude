@@ -34,7 +34,8 @@ Sekundární persony odděl a řekni, čím jsou omezené.
 Popis produktu ze strany uživatele.
 
 ## Hlavní scénáře
-Co člověk s produktem reálně dělá, od začátku do konce. Čitelně, jako příběh.
+V jakých situacích uživatel k produktu přichází a čeho chce dosáhnout – každý scénář
+jedním odstavcem, bez kroků a obrazovek (`~/Context/Web/ux.md`, *Uživatelský scénář*).
 Hlavní scénáře nahoře, okrajové pod čarou – ale popsané.
 **Vede-li projekt `scenarios.md`, tahle sekce zaniká** a nahradí ji odkaz na něj.
 
@@ -78,24 +79,26 @@ Co ještě není rozhodnuté a co to blokuje.
 
 Tři ze sedmi *Produktových podkladů*, které projekt vede volitelně – `demand.md`, `competition.md` a `risks.md` píše `/discovery`, `operation.md` až `/evaluate` po nasazení; šablonu tady nemají. Kdy se píšou a podle čeho se pozná, že je projekt vede, říká `SKILL.md`; **co který dokument je a k čemu slouží, drží `~/.claude/standards/product.md`, *Produktové podklady***. Tady je jen tvar a to, co platí při psaní.
 
-**`docs/scenarios.md`** – jeden scénář na tenhle tvar, včetně okrajových a chybových cest:
+**`docs/scenarios.md`** – úvod a pod ním každý scénář i s řešením v tomhle tvaru:
 
 ```markdown
-## <Číslo a jméno scénáře>
+# Scénáře
 
-**Kdo:** <persona z requirements.md>
-**Kdy a proč:** <spouštěč – co se stalo, že to člověk dělá>
-**Předpoklady:** <co musí platit, aby mohl začít>
+<Z čeho scénáře vznikly – data o uživatelích, zkušenost zadavatele, nebo předpoklady týmu (pak jsou to hypotézy).>
 
-1. <krok – co udělá uživatel>
-2. <krok – co na to systém>
-...
+## <Číslo> – <jméno scénáře>
 
-**Konec:** <jak pozná, že je hotovo>
-**Kde to může selhat:** <odbočky a chybové cesty, každá s tím, co se stane>
+<Odstavec: kdo přichází, v jaké situaci, proč, čeho chce dosáhnout, co k tomu potřebuje, co mu může bránit a kdy je hotovo.>
+
+### Řešení (use case)
+
+**Hlavní průběh:** <uživatel … → systém …>
+
+**Alternativní a chybové průběhy:**
+- <když …, systém …>
 ```
 
-**Píše se jako postup, ne jako příběh**, a nešetří se okrajovými cestami – čte to i ten, kdo podle toho testuje nebo píše nápovědu. **Zaniká tím sekce *Hlavní scénáře* v `requirements.md`** a nahradí ji odkaz; v požadavcích zůstává **proč a pro koho**, tady **jak to člověk provede**.
+**Scénář je odstavec, ne postup** – kroky a odbočky patří do řešení pod ním, ne do scénáře. Co má odstavec pokrýt a čím se scénář liší od use case a user flow, drží `~/Context/Web/ux.md`; načti si ho, než scénáře začneš psát. V řešení se nešetří alternativními a chybovými průběhy – čte to i ten, kdo podle toho testuje nebo píše nápovědu. User flow s obrazovkami přibude pod scénář jako `### Řešení (user flow)` až s návrhem rozhraní. **Zaniká tím sekce *Hlavní scénáře* v `requirements.md`** a nahradí ji odkaz; v požadavcích zůstává **proč a pro koho**, tady **situace uživatelů a jak je produkt řeší**.
 
 **`docs/glossary.md`** – u každého pojmu český název, název v kódu, význam a **čím se liší od pojmu, se kterým se plete**. To poslední je hlavní obsah, ne doplněk. **Rozšiřuje se ještě při návrhu řešení** – entita, která v něm dostane jméno, ho má mít i tady.
 
