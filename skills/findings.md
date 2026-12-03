@@ -153,12 +153,13 @@ Za věcnými variantami stojí vždy tytéž dvě volby, v tomhle pořadí a s t
 
 **Zapracovávají subagenti po tematických dávkách**, jeden po druhém, každý v pomocném git worktree s vlastní větví odbočenou z větve session. Hlavní session jen řídí a od agenta dostane krátký souhrn, takže její kontext roste po řádcích – na tom stojí, že dlouhé zapracování vydrží bez uživatele. **Pomocný worktree je potřeba i bez souběhu:** agent běží na pozadí, odpověď hlavní session mezitím končí a průběžná kontrola (`Stop` hook) by nad společným stromem chytla jeho rozdělané soubory a vrátila je hlavní session jako chybu k opravě. Po doběhnutí dávky:
 
-1. větev agenta přimerguj do větve session (pořadí je sekvenční, takže fast-forward), pushni podle autocommitu a pomocný worktree i větev smaž. **Jinou větev nemerguj** – do hlavní větve se dál merguje jen na pokyn uživatele;
+1. větev agenta přimerguj do větve session fast-forwardem (`git merge --ff-only`), pushni podle autocommitu a pomocný worktree i větev smaž. **Jinou větev nemerguj** – do hlavní větve se dál merguje jen na pokyn uživatele;
+   **Sekvenční pořadí fast-forward nezaručuje** – do větve session mohla mezitím commitnout souběžná session. Před mergem ověř `git merge-base --is-ancestor <větev session> <větev agenta>`, a neplatí-li, přeskládej větev agenta v jejím worktree (`git -C <worktree> rebase <větev session>`). **Worktree a větev maž až po úspěšném mergi, samostatným příkazem**, ne řetězem za ním: smazaný worktree s nepřimergovanou větví nechá větev, kterou smaže jen `git branch -D`, a to zastaví `git-guard.py`;
    **Po přimergování pusť kontrakt příkazů nad větví session sám** a čísla do souhrnu (počet testů, výsledek kontrol) ber z jeho výstupu, ne ze zprávy agenta – ta je převyprávění, ne doklad;
 2. zapracované položky smaž ze zápisu `## Rozhodnuto k zapracování`;
 3. zbylé dávky a otázky dalšího kola projdi proti změněným souborům a objevům agenta – co je bezpředmětné, vyřaď, co změnilo předpoklad, odlož do dalšího kola s vysvětlením.
 
-Narazí-li merge přesto na konflikt, dávka se nezapracuje a jde do dalšího kola i s popisem konfliktu.
+Narazí-li rebase nebo merge přesto na konflikt, dávka se nezapracuje a jde do dalšího kola i s popisem konfliktu.
 
 **Hlavní session zapracovává sama** ve dvou případech: když ověření opravy potřebuje běžící instanci aplikace a pomocnému worktree se nedá přidělit vlastní port (`/attack` mimo worktree layout nebo bez řádku `PORT=` v `main/.env.local`, `~/.claude/standards/worktree.md`; jinak si agent instanci zvedne sám, viz `/attack`), a **v repozitáři mimo worktree layout, který má netrackovaný lokální stav** (`.env*`, `node_modules/`) – hook `~/.claude/githooks/post-checkout` ho převezme jen v kontejneru, takže kontrola v pomocném worktree by padala na prostředí. Kolo i zápis platí stejně, jen se dávky dělají v hlavní session jedna po druhé.
 
