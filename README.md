@@ -140,7 +140,7 @@ Vyptá se mě na záměr a udělá z něj `requirements.md` – dokument, který
 
 #### [`/architect`](skills/architect/) – rozhodnout, jak se to postaví
 
-Ze schválených požadavků udělá návrh řešení – architekturu, data, stavy a přechody, rozhraní, cizí systémy, bezpečnostní model. **Není to jeden dokument, ale sada**, a nový přibývá jen tehdy, když odpovídá na otázku, na kterou žádný jiný neodpovídá. Větší záměr rozdělí na tematická kola, která jdou řešit i souběžně v samostatných větvích, a návrh nad celkem sešije až z jejich výsledku. Nemá režimy – ze stavu projektu sám pozná, co je na řadě, a než sáhne na první soubor, jednou větou to oznámí.
+Ze schválených požadavků udělá návrh řešení – architekturu, data, stavy a přechody, rozhraní, user flow k uživatelským scénářům, cizí systémy, bezpečnostní model. **Není to jeden dokument, ale sada**, a nový přibývá jen tehdy, když odpovídá na otázku, na kterou žádný jiný neodpovídá. Větší záměr rozdělí na tematická kola, která jdou řešit i souběžně v samostatných větvích, a návrh nad celkem sešije až z jejich výsledku. Nemá režimy – ze stavu projektu sám pozná, co je na řadě, a než sáhne na první soubor, jednou větou to oznámí.
 
 #### [`/breakdown`](skills/breakdown/) – ze zadání implementační plán
 

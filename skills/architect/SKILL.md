@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Skill se použije, když uživatel zadá "/architect" (volitelně se jménem kola nebo tématu), nebo chce ze schválených požadavků udělat návrh řešení – jak se to postaví: architekturu, datový model, stavy a přechody, rozhraní, cizí systémy a bezpečnostní model –, případně pokračovat dalším kolem rozpracovaného návrhu. Sám se zorientuje podle stavu projektu a oznámí jednou větou, co bude dělat. Větší záměr rozdělí na tematická kola, vede je jedno po druhém i souběžně v samostatných větvích a nakonec je sešije do jednoho návrhu. Na rozdíl od /specify, který popisuje, co se staví a proč, tenhle skill rozhoduje jak – omezení jsou pro něj vstup, volba je jeho výstup. Nic neprogramuje a implementační plán nepíše.
+description: Skill se použije, když uživatel zadá "/architect" (volitelně se jménem kola nebo tématu), nebo chce ze schválených požadavků udělat návrh řešení – jak se to postaví: architekturu, datový model, stavy a přechody, API, user flow k uživatelským scénářům, cizí systémy a bezpečnostní model –, případně pokračovat dalším kolem rozpracovaného návrhu. Sám se zorientuje podle stavu projektu a oznámí jednou větou, co bude dělat. Větší záměr rozdělí na tematická kola, vede je jedno po druhém i souběžně v samostatných větvích a nakonec je sešije do jednoho návrhu. Na rozdíl od /specify, který popisuje, co se staví a proč, tenhle skill rozhoduje jak – omezení jsou pro něj vstup, volba je jeho výstup. Nic neprogramuje a implementační plán nepíše.
 argument-hint: [kolo nebo téma]
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion, Skill]
 ---
@@ -156,7 +156,7 @@ Odjede **jedno kolo** návrhu: vezme blok ze sekce *Kola návrhu* v `docs/todo.m
 Veď rozhovor otázku po otázce, dokud v tématu nezbývá otevřená otázka. Zapisuj průběžně:
 
 - **Tematický dokument** `docs/<topic>.md` drží celý okruh. Produktovou a technickou část v něm odděluj toutéž hranicí jako mezi požadavky a návrhem (`~/.claude/standards/product.md`, *`requirements.md`, `architecture.md`, `plan.md`*): omezení a volba se nemíchají, jen stojí u sebe.
-- **Do sdílených dokumentů** – `requirements.md`, glosář, scénáře, `model.md` – zapiš jen to, co z tématu plyne pro celek, a odkaž se na tematický dokument. Psaní celého tématu rovnou do nich je zamítnuté, protože souběžné větve by se srazily v týchž kapitolách. **`architecture.md` nepiš**, vzniká ve *Fázi 4*.
+- **Do sdílených dokumentů** – `requirements.md`, glosář, scénáře (u kola, které navrhuje rozhraní, user flow podle *Fáze 4*), `model.md` – zapiš jen to, co z tématu plyne pro celek, a odkaž se na tematický dokument. Psaní celého tématu rovnou do nich je zamítnuté, protože souběžné větve by se srazily v týchž kapitolách. **`architecture.md` nepiš**, vzniká ve *Fázi 4*.
 - **Kapitola v `decisions.md` se píše bez čísla**, i když ho kapitoly v projektu mají, a odkazy na ni se píšou jménem. Číslo dostane až ve *Fázi 3* – souběžná kola by si jinak vzala totéž.
 - **Nová otevřená otázka mimo téma** se odkládá na **jmenované kolo**, ne na „později“: zapiš ji do jeho bloku. Nemá-li kam, vzniká nové kolo – dopiš jeho blok do mapy a řekni to.
 
@@ -204,6 +204,8 @@ Zapiš do **`docs/architecture.md`** a podle potřeby do dalších dokumentů n�
 Pak návrh sám, nad celkem i u jednoho zátahu:
 
 **Kontrola proti požadavkům:** projdi scénáře (ze `scenarios.md`, nebo ze sekce *Hlavní scénáře*), *Varianty* a *Nefunkční požadavky* a u každého ukaž, co v návrhu ho pokrývá. Nepokryté je nález, ne detail. Vede-li projekt `risks.md`, projdi i **mitigace**: riziko s vyplněným *Promítnutím do produktu* musí mít v návrhu protějšek, jinak se mitigace nestala.
+
+**User flow patří pod scénář.** Navrhuje-li se uživatelské rozhraní – nad celkem i v kole, které se ho týká –, doplň pod každý dotčený scénář v `scenarios.md` `### Řešení (user flow)`: kroky a obrazovky, kterými uživatel prochází k cíli. Use case nad ním se nepřepisuje; user flow ho musí pokrýt i s alternativními a chybovými průběhy a co nepokryje, je nález. Pojmy drží `~/Context/Web/ux.md`. Nevede-li projekt `scenarios.md`, user flow patří do tematického dokumentu, nebo do `architecture.md`.
 
 **Objem, na který se staví, se zapíše dřív než první mechanismus.** Vezmi ho z *Nefunkčních požadavků*; nestojí-li tam, zeptej se a zapiš ho do sekce *Objem, na který se staví*. Bez něj obhájí každý strop, guard a hlídač sám sebe – a `/oponent` i `/consolidate` objem čtou právě odtud.
 
