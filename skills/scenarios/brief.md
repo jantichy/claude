@@ -1,4 +1,4 @@
-# Zadání pro agenta: vytěž z jedné session všechny uživatelské scénáře
+# Zadání pro agenta: vytěž z jedné session všechny situace pro scénáře
 
 Šablona zadání, které dostává každý agent ve *Fázi 3*. Místa v lomených závorkách doplní
 hlavní session z projektu; bez nich je zadání nepoužitelné, protože agent nemá kontext.
@@ -6,7 +6,7 @@ hlavní session z projektu; bez nich je zadání nepoužitelné, protože agent 
 ## Obsah
 
 - [Kontext projektu](#kontext-projektu)
-- [Co je „uživatelský scénář“](#co-je-uživatelský-scénář)
+- [Co hledáš](#co-hledáš)
 - [Tvůj úkol](#tvůj-úkol)
 - [Formát výstupu](#formát-výstupu)
 - [Jak transcript čti](#jak-transcript-čti)
@@ -21,12 +21,19 @@ hlavní session z projektu; bez nich je zadání nepoužitelné, protože agent 
 
 Aktéři, kteří v konverzacích vystupují: `<výčet rolí a cizích systémů>`.
 
-## Co je „uživatelský scénář“
+## Co hledáš
 
-Situace, kterou systém musí unést, popsaná z pohledu **člověka**, který u toho sedí: co chce
-udělat, co se mu stane, co se pokazí. Ne datový model, ne názvosloví, ne rozhodnutí o
-architektuře, ne úkol na přejmenování. Rozhodující otázka: **umím u toho pojmenovat člověka
-a jeho potřebu?** Když ne, není to scénář.
+Projekt vede **uživatelské scénáře**: situace, ve kterých člověk k produktu přichází, s jeho
+motivací a cílem. Pod každým stojí **řešení** – jak systém postupuje, včetně alternativních
+a chybových průběhů. Hledáš obojí, co v konverzaci zaznělo:
+
+- **chvíli uvnitř scénáře**, kdy se rozhodlo, jak se má systém zachovat („co když platba
+  nedorazí“, „co když zákazník změní účastníka“) – to je nejčastější nález,
+- **novou situaci člověka** s vlastní motivací a cílem, kterou žádný scénář nepopisuje.
+
+Ne datový model, ne názvosloví, ne rozhodnutí o architektuře, ne úkol na přejmenování.
+Rozhodující otázka: **umím u toho pojmenovat člověka a to, co v té chvíli potřebuje?** Když
+ne, nález to není. Ke kterému scénáři nález patří, rozhodne zadavatel; ty ho jen vypiš.
 
 Příklady skutečných scénářů z projektu:
 

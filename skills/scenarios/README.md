@@ -1,6 +1,6 @@
 # /scenarios – vytáhne z dřívějších konverzací scénáře, které se zapomněly zapsat
 
-Když se nad projektem denně přemýšlí v Claudovi, rozhodne se v konverzacích spousta věcí o tom, jak se má systém v konkrétních situacích chovat. Většina z nich skončí v datovém modelu nebo v katalogu operací – ale seznam situací, proti kterému se ten model ověřuje, je nikdo nedopíše. Ten seznam pak vypadá úplně a není. Tenhle skill projde uzavřené konverzace a chybějící situace do něj doplní.
+Když se nad projektem denně přemýšlí v Claudovi, rozhodne se v konverzacích spousta věcí o tom, jak se má systém v konkrétních situacích chovat. Většina z nich skončí v datovém modelu nebo v katalogu operací – ale do seznamu uživatelských scénářů, proti kterému se ten model ověřuje, je nikdo nedopíše. Ten seznam pak vypadá úplně a není. Tenhle skill projde uzavřené konverzace a chybějící situace do něj doplní – většinou jako další průběh v řešení scénáře, do kterého patří, výjimečně jako nový scénář.
 
 ## Co umí
 
@@ -13,7 +13,7 @@ Když se nad projektem denně přemýšlí v Claudovi, rozhodne se v konverzací
 
 ## Proč zrovna tenhle
 
-- **Hledá to, co chybí, ne to, co je.** Nekontroluje zapsané scénáře proti skutečnosti – hledá situace, ke kterým se nikdy žádný scénář nenapsal.
+- **Hledá to, co chybí, ne to, co je.** Nekontroluje zapsané scénáře proti skutečnosti – hledá situace, které se do scénářů a jejich řešení nikdy nezapsaly.
 - **Nespoléhá na to, co má zrovna v paměti.** Čte konverzace ze souborů, takže se dostane i k tomu, co z kontextu dávno vypadlo.
 - **Rozděluje práci tak, aby se chyba poznala levně.** Pomocník má za úkol nevynechat nic; posoudit, jestli je nález nový a jestli je to vůbec situace člověka, zůstává na jednom místě, kde se to dá ověřit proti dokumentaci.
 - **Nevymýšlí.** Bez doslovného doložení se situace nevypisuje a co v konverzaci nezaznělo, se nedoplňuje.
@@ -25,7 +25,7 @@ Když se nad projektem denně přemýšlí v Claudovi, rozhodne se v konverzací
 /scenarios
 ```
 
-Vypíše, kolik konverzací se bude vytěžovat, projde je, ukáže seznam toho, co chybí, a po zápisu řekne, o kolik scénářů seznam narostl.
+Vypíše, kolik konverzací se bude vytěžovat, projde je, ukáže seznam toho, co chybí, a po zápisu řekne, kolik průběhů a nových scénářů přibylo.
 
 ## Co nedělá
 
