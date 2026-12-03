@@ -13,3 +13,9 @@ Soubor drží rozvahu a doklady skillu `/skill`; za běhu skillu se nečte.
 ### Měřicí běh s kladným výčtem nástrojů, ne se zákazem
 
 **Rozhodnuto 30. 10. 2026.** Při měření vyvolání `/download` se měřený skill spustil doopravdy a do skutečné fronty stahování přibyla vymyšlená adresa. **Zamítnuto – `--disallowedTools Bash Edit Write`:** vyjmenované nástroje sice drží i proti `allowed-tools` skillu, jenže model sám hledá „jiný nástroj“, kterým zápis udělat, a zbytek sady i MCP servery mu zůstávají. Ověřeno dočasným skillem, který zapisuje přes Bash: bez omezení zapsal, s `--tools Skill,Read --strict-mcp-config` vyvolání proběhlo a soubor nevznikl.
+
+### Srovnávací běh jen se schovaným skillem
+
+**Rozhodnuto 24. 11. 2026, zapsáno do *Fáze 4* 3. 12. 2026.** Srovnávací běh má změřit, jak agent selže bez skillu, ale třikrát změřil dodržení: u `/merge` a `/evaluate` (21. 9. 2026) si agent nový skill našel na disku a jel podle něj, u `/deck` (24. 11. 2026) si `SKILL.md` přečetl přes odkaz z domény, ačkoli běžel s `claude -p --disable-slash-commands` – přepínač vypne jen vyvolání skillů, čtení souborů ne. Podmínka proto zní: běh jedině se schovaným adresářem skillu nebo v prostředí bez něj, jinak se přizná jako neproveditelný.
+
+**Zamítnuto – nechat to jako nápad v `backlog.md`:** proti stálo, že jde o omezení kvůli prostředí a dá se číst jako výmluva k vynechání fáze. Oslabily to tři neplatné běhy ze stejné příčiny; podmínka fázi nevynechává, ale říká, jak ji udělat platně.
