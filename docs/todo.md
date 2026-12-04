@@ -10,6 +10,8 @@
 
 ## Potom
 
+- [ ] **`/scenarios`, *Zápis*: pozůstatek starého tvaru scénářů** (2026-12-04): věta „nový scénář do té kapitoly a části (běžné situace proti okrajovým případům), kam patří“ předpokládá dělení na běžné a okrajové, které uživatelské scénáře nemají – Eventoid po přestavbě (§343 tamtéž) má scénáře číslované a seskupené podle osoby, bez částí. Přepsat na „nový scénář na místo, kam patří podle úvodu `scenarios.md`, i s odstavcem a řešením“; před úpravou načíst `skills/skills.md`.
+
 - [ ] **Spouštěč domény Design v `CLAUDE.md` jmenuje jen `slides.md`** (2026-12-02): v `~/Context/Design/` přibyly `charts.md` (kreslím graf nebo vizualizaci dat) a `claude-slides.md` (stavím nebo exportuji deck na claude.ai). Doplnit spouštěč – je v paušálu, takže až s `/slim`.
 
 - [ ] **`/deck`, *Deck na claude.ai*, krok 6: odmítnutí „You haven't viewed the latest version“ i po čtení slajdů.** 1. 12. 2026 (session `511983fc`, Speaking) server dvakrát odmítl publikaci 18 slajdů, přestože session předtím načetla index i všechny publikované slajdy přes `read` s `paths` a verze se mezitím nezměnila; prošlo to až po `read` celého artefaktu bez `path`. Doplnit do kroku 6, že před publikací v nové session patří i `read` s holým `url`, a ověřit, jestli to platí vždy, nebo jen když čtení s `paths` některé soubory nevypsalo inline.
