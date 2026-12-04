@@ -101,7 +101,7 @@ Každému předej: cestu k zadání, cestu k seznamu zapsaných scénářů, **s
 
 ## Fáze 5 – Zápis
 
-**Zapisuj podle formátu, který drží úvod `scenarios.md`.** Průběh jde do řešení svého scénáře mezi alternativní a chybové průběhy, nový scénář do té kapitoly a části (běžné situace proti okrajovým případům), kam patří, i s odstavcem a řešením.
+**Zapisuj podle formátu, který drží úvod `scenarios.md`.** Průběh jde do řešení svého scénáře mezi alternativní a chybové průběhy, nový scénář na místo, kam podle téhož úvodu patří, i s odstavcem a řešením – uspořádání scénářů si každý projekt drží sám, takže skill žádné nepředpokládá.
 
 - **Nezakládej kapitolu bez ptaní.** Nová kapitola je zásah do struktury dokumentu, ne doplnění položky.
 - **Situaci, kterou systém nepokrývá, zapiš i tak** – a doplň ji do závěrečné kapitoly *Co pokryté není*, ať se dá dohledat z obou stran.
