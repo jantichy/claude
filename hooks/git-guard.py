@@ -18,10 +18,15 @@ ani commit se slovem „--force“ ve zprávě nesmí spadnout. **Výjimkou je `
 kde se krátké přepínače slepují (`-fx`, `-xdf`) a rozhoduje tedy písmeno uvnitř;
 tam se navíc neptáme na `-f`, ale na to, jestli je běh suchý.
 
+Jedno pravidlo nehlídá historii, ale jinou kontrolu: `git push --no-verify`
+by obešel `githooks/pre-push`, který zastaví jméno klienta mířící do veřejného
+repozitáře, a model by po něm sáhl právě ve chvíli, kdy ho hook zastaví.
+
 Vrací 2 a důvod na stderr, což je pro PreToolUse zastavení nástroje.
 """
 
 import json
+from pathlib import Path
 import re
 import shlex
 import subprocess
@@ -65,7 +70,14 @@ GLOBAL_WITH_VALUE = {
     "--work-tree",
     "--namespace",
     "--exec-path",
+    "--config-env",
 }
+
+#: Hlášení pro všechny cesty, jak vypnout `githooks/pre-push`.
+NO_PRE_PUSH = "obešel by kontrolu jmen klientů v githooks/pre-push"
+
+# Přiřazení proměnné prostředí před příkazem (`FOO=1 git push`).
+ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 
 
 def split_words(command):
@@ -173,6 +185,34 @@ def combo_verdict(sub, args):
     return None
 
 
+def disables_pre_push(words, env):
+    """Vypíná push `githooks/pre-push`?
+
+    Hook se nehlídá kvůli historii, ale proto, že zastaví jméno klienta mířící
+    do veřejného repozitáře – a model by po zastavení sáhl po obchvatu. Git
+    přijme i jednoznačnou zkratku (`--no-verif`), a hook vypne stejně jako
+    `--no-verify` přepsaný `core.hooksPath` (`-c`, `--config-env`) nebo
+    konfigurace z proměnných `GIT_CONFIG_*`.
+    """
+    rest = strip_global(words)
+    if not rest:
+        return False
+    head = words[: len(words) - len(rest)]
+    if rest[0] == "config":
+        # Trvalé vypnutí: zápis i smazání klíče, čtení (`--get`, `get`) projde.
+        reads = {"--get", "--get-all", "--get-regexp", "get", "-l", "--list", "list"}
+        return any(a.lower() == "core.hookspath" for a in rest[1:]) and not reads & set(rest[1:])
+    if rest[0] != "push":
+        expanded = expand_alias(rest[0])
+        return bool(expanded) and expanded[0] == "push" and disables_pre_push(head + expanded + rest[1:], env)
+    if any(len(a) > len("--no-") and "--no-verify".startswith(a) for a in rest[1:]):
+        return True
+    # Jiný HOME nebo XDG_CONFIG_HOME nenačte globální konfiguraci s core.hooksPath.
+    if any(e.split("=", 1)[0].upper().startswith(("GIT_CONFIG", "HOME", "XDG_CONFIG_HOME")) for e in env):
+        return True
+    return any("core.hookspath" in w.lower() for w in head)
+
+
 def verdict(words, depth=0):
     """Vrátí důvod zastavení, nebo None.
 
@@ -197,6 +237,27 @@ def verdict(words, depth=0):
     return table_verdict(sub, args) or combo_verdict(sub, args)
 
 
+def launcher(part):
+    """Odstraní spouštěč (`sudo`, `env -i`, `nohup`…) a přiřazení proměnných před příkazem.
+
+    Vrátí (přiřazení, zbytek). Přepínače spouštěče (`env -i`, `sudo -u x`) se
+    přeskakují, jinak by úsek nezačínal slovem `git` a nekontroloval se vůbec.
+    """
+    env = []
+    launchers = {"sudo", "command", "env", "time", "nohup"}
+    in_launcher = False
+    while part:
+        w = part[0]
+        if w in launchers:
+            in_launcher = True
+        elif ASSIGNMENT.match(w):
+            env.append(w)
+        elif not (in_launcher and w.startswith("-")):
+            break
+        part = part[1:]
+    return env, part
+
+
 def main():
     try:
         event = json.load(sys.stdin)
@@ -212,12 +273,16 @@ def main():
     except ValueError:
         return PASS
 
+    exported = []
     for part in segments(words):
-        while part and part[0] in {"sudo", "command", "env", "time", "nohup"}:
-            part = part[1:]
-        if not part or part[0] != "git":
+        if part[0] == "export":
+            exported += [w for w in part[1:] if ASSIGNMENT.match(w)]
             continue
-        reason = verdict(part[1:])
+        env, part = launcher(part)
+        if not part or Path(part[0]).name != "git":
+            continue
+        env += exported
+        reason = NO_PRE_PUSH if disables_pre_push(part[1:], env) else verdict(part[1:])
         if reason:
             sys.stderr.write(
                 f"Zastaveno hookem `git-guard.py`: {reason}.\n"

@@ -1154,6 +1154,119 @@ class GitGuard(unittest.TestCase):
         )
         self.assertEqual(0, done.returncode)
 
+    def test_push_no_verify_is_blocked(self):
+        """`--no-verify` by obešel `githooks/pre-push`, tedy kontrolu jmen
+        klientů – a model by po něm sáhl právě ve chvíli, kdy ho kontrola zastaví."""
+        for command in [
+            "git push --no-verify",
+            "git push origin main --no-verify",
+            "git -C x push --no-verify",
+            "git status && git push --no-verify",
+            "git add a.txt; git push origin main --no-verify",
+            "git commit -qm x&&git push --no-verify",
+        ]:
+            with self.subTest(command=command):
+                self.assertBlocked(command)
+
+    def test_push_no_verify_rule_does_not_spread(self):
+        """Druhý směr: pravidlo míří jen na push. `--no-verify` u commitu
+        pravidlo neřeší a v hledaném textu není přepínačem vůbec."""
+        for command in [
+            "git push",
+            "git push origin main",
+            "git commit --no-verify -m x",
+            "git log --grep=--no-verify",
+            "git commit -m 'nepoužívej git push --no-verify'",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
+    def test_other_ways_around_pre_push_are_blocked(self):
+        """Git přijímá jednoznačnou zkratku dlouhého přepínače (`--no-verif`
+        hook přeskočí, ověřeno na git 2.53) a `core.hooksPath` jde přepsat
+        z příkazové řádky – obojí pre-push vypne stejně jako `--no-verify`."""
+        for command in [
+            "git push --no-verif",
+            "git push origin main --no-veri",
+            "git -c core.hooksPath=/dev/null push",
+            "git -c core.hooksPath= push origin main",
+        ]:
+            with self.subTest(command=command):
+                self.assertBlocked(command)
+
+    def test_env_assignment_does_not_hide_command(self):
+        """Přiřazení proměnné před příkazem nesmí schovat `git` za sebou,
+        a `GIT_CONFIG_*` před pushem umí vypnout pre-push stejně jako `-c`."""
+        for command in [
+            "FOO=1 git push --force",
+            "A=1 B=2 git reset --hard",
+            "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath "
+            "GIT_CONFIG_VALUE_0=/dev/null git push",
+            "GIT_CONFIG_GLOBAL=/dev/null git push",
+            "git --config-env core.hooksPath=X push",
+            "env GIT_CONFIG_GLOBAL=/dev/null git push",
+        ]:
+            with self.subTest(command=command):
+                self.assertBlocked(command)
+
+    def test_env_assignment_alone_passes(self):
+        """Druhý směr: proměnná před neškodným příkazem nic nevypíná."""
+        for command in [
+            "FOO=1 git status",
+            "GIT_CONFIG_GLOBAL=/tmp/x git status",
+            "FOO=1 git push",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
+    def test_pre_push_disabled_outside_push_word(self):
+        """Pre-push jde vypnout i jinde než v samotném slově `push`:
+        exportem v předchozím příkazu, trvalým `git config core.hooksPath`,
+        nebo jiným `HOME`, ze kterého se globální `core.hooksPath` nenačte."""
+        for command in [
+            "export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath "
+            "GIT_CONFIG_VALUE_0=/dev/null; git push",
+            "git config core.hooksPath /dev/null && git push",
+            "HOME=/tmp git push",
+        ]:
+            with self.subTest(command=command):
+                self.assertBlocked(command)
+
+    def test_alias_with_no_verify_is_blocked(self):
+        """Alias se rozbaluje kvůli `--force`; `--no-verify` v něm musí
+        zastavit stejně."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(
+                os.environ, HOME=tmp, GIT_CONFIG_GLOBAL=str(Path(tmp) / ".gitconfig")
+            )
+            subprocess.run(
+                ["git", "config", "--global", "alias.zz", "push --no-verify"],
+                env=env,
+                check=True,
+                capture_output=True,
+            )
+            event = json.dumps(
+                {"tool_name": "Bash", "tool_input": {"command": "git zz"}}
+            )
+            done = subprocess.run(
+                [sys.executable, str(self.GUARD)],
+                input=event,
+                capture_output=True,
+                text=True,
+                check=False,
+                env=env,
+            )
+            self.assertEqual(2, done.returncode, "alias s --no-verify prošel")
+
+    def test_git_behind_launcher_or_path_is_checked(self):
+        """`env` s přepínačem a git volaný celou cestou nesmí kontrolu minout."""
+        for command in [
+            "env -i git push --force",
+            "/usr/bin/git push --force",
+        ]:
+            with self.subTest(command=command):
+                self.assertBlocked(command)
+
     def test_guard_is_registered(self):
         """Hook, který není v `settings.json`, nehlídá nic."""
         settings = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))

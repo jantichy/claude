@@ -44,6 +44,28 @@ Tahle vrstva nic nehlídá, ale **sama je výjimkou z kontroly**: deny `Edit(//*
 | Hook běží nad každým repozitářem na stroji a mohl by zasáhnout mimo layout | Spustí se jen při nulovém předchozím HEAD (založení worktree) a jen tehdy, když je společný git adresář `<kontejner>/.bare` a vedle leží `main/`; existující soubor ve větvi nepřepíše | hlídáno, `tests/test_hooks.py` |
 | Vlastní `core.hooksPath` v projektu | Nic – hook se nespustí a větev vznikne bez `.env` | **accepted**: projekt s vlastními hooky si je volí sám; `worktree.md` říká, že chybějící převzetí se ohlásí, ne obchází ručně. |
 
+## Jména klientů v pushi do veřejného repozitáře (`githooks/pre-push`)
+
+Hook při pushi na GitHub zjistí, jestli je repozitář veřejný, a projde odcházející commity – přidané řádky, cesty souborů a popisy. Najde-li jméno klienta, push zastaví. Jména bere za běhu ze soukromých zdrojů mimo repozitář, logiku drží `hooks/clients.py`. Brání omylu, ne úmyslu: kdo jméno schválně zkomolí, projde.
+
+| Čím se obejde | Co to chytí | Stav |
+|---|---|---|
+| `git push --no-verify` z Claude, i zkrácený (`--no-verif`) | `git-guard.py` takový push zastaví | hlídáno, `tests/test_hooks.py` |
+| Vypnout hook z Claude přepsaným `core.hooksPath` (`git -c core.hooksPath=… push`, `--config-env`), proměnnými `GIT_CONFIG_*`, `HOME` nebo `XDG_CONFIG_HOME` před příkazem či v `export` dřív v témže příkazu, aliasem s `--no-verify` | `git-guard.py` takový push zastaví | hlídáno, `tests/test_hooks.py` |
+| Vypnout hook z Claude trvale – `git config core.hooksPath …` nebo `--unset` | `git-guard.py` zápis i smazání klíče zastaví, čtení pustí | hlídáno, `tests/test_hooks.py`. Cenou je, že nasazení globálních hooků z `README.md` (`git config --global core.hooksPath …`) musí spustit člověk. |
+| Jméno tam, kde ho diff nemá – prázdný, binární nebo jen přejmenovaný soubor, cesta s diakritikou, řádek přidaný až merge commitem, jméno refu, zpráva anotovaného tagu, e-mail autora | Cesty se čtou ze seznamu souborů, ne z diffu, merge kombinovaným diffem, refy a tagy zvlášť | hlídáno, `tests/test_clients.py` |
+| Commit se jménem pushnutý nejdřív do soukromého remote a pak novou větví do veřejného | U nové větve se vylučují jen commity, které má **cílový** remote | hlídáno, `tests/test_clients.py` |
+| Rozbitá odpověď sítě nebo soubor v jiném kódování než UTF-8 shodí kontrolu, a ta zastaví každý push | Chyba sítě znamená „nejde ověřit“, výstup gitu se dekóduje shovívavě | hlídáno, `tests/test_clients.py` |
+| `git push --no-verify` z terminálu | Nic | **accepted**: je to cesta pro falešný poplach, o kterém rozhodne člověk; trvale se falešný poplach řeší výjimkou v soukromém seznamu. |
+| Vypnout hook z terminálu, skriptem nebo vlastním `core.hooksPath` v projektu | Nic | **accepted**: je to vědomé obcházení, ne omyl, a hook proti vlastnímu úmyslu nechrání. Vlastní `core.hooksPath` v projektu je navíc zamýšlený: projekt smí mít vlastní hooky. |
+| Dotaz na veřejnost repozitáře selže (výpadek, časový limit) | Kontroluje se, jako by repozitář veřejný byl | hlídáno, `tests/test_clients.py` |
+| Jméno, které ve zdrojích není – nový klient bez složky v `~/Clients`, jméno člověka, doména, značka | Nic | **accepted**: kontrola je jen tak úplná jako zdroje jmen. Značky, podprojekty a domény se doplňují do soukromého seznamu ručně. |
+| Zkomolené jméno, koncovka delší než tři písmena, jméno uprostřed slova (`myClient`), doména v e-mailu, který se v textu nevypisuje | Nic | **accepted**: delší koncovka nebo hledání uprostřed slova by přineslo víc falešných poplachů, než kolik úniků chytí. |
+| Jméno uvnitř binárního souboru (obrázek, PDF, tabulka) | Nic – obsah binárního souboru se nečte, jen jeho cesta | **accepted**: binární podklady do tohoto repozitáře nepatří z jiných důvodů. |
+| Push z jiného stroje bez `~/Clients` a `~/Context` | Nic – kontrola nemá jména | **accepted**: na jiném stroji se do tohohle repozitáře nepracuje. |
+| Veřejný remote mimo GitHub | Nic – bere se jako soukromý | **accepted**: veřejné repozitáře jsou jen na GitHubu. |
+| Soukromý repozitář se zveřejní i s historií | Nic – nic se nepushuje | **accepted**: hook vidí jen push. Zveřejnění je ruční krok v nastavení GitHubu a historii před ním je třeba projít ručně. |
+
 ## CI (`.github/workflows/contract.yml`, volaný z `verify.yml` a z projektů)
 
 | Čím se obejde | Co to chytí | Stav |
@@ -67,6 +89,9 @@ Tahle vrstva nic nehlídá, ale **sama je výjimkou z kontroly**: deny `Edit(//*
 | Shellový alias (`!sh -c '…'`) | Nerozebírá se, ale **zastaví se** – u shellu nejde poznat, co spustí | hlídáno |
 | Schovat příkaz do skriptu, který se spustí (`./deploy.sh`) | Nic – hook vidí jen text příkazu | **accepted**: skript je kód a čte ho člověk při psaní i revizi; hook brání ukliknutí, ne útoku. |
 | Napsat příkaz přes proměnnou (`F=--force; git push $F`) | Nic – expanzi dělá shell až po hooku | **accepted**: je to vědomé obcházení, ne omyl, a hook proti vlastnímu úmyslu nechrání. |
+| `git push --no-verify` jako obchvat `githooks/pre-push`, i zkrácený, a vypnutí hooků přes `core.hooksPath` nebo `GIT_CONFIG_*` | Zastaví se jako přepsání historie, s vlastním důvodem | hlídáno, `tests/test_hooks.py` |
+| Proměnná prostředí před příkazem (`FOO=1 git push --force`), spouštěč s přepínačem (`env -i git …`), celá cesta ke gitu (`/usr/bin/git …`) | Přiřazení i přepínače spouštěče se přeskočí a za git se bere každé slovo, jehož poslední část cesty je `git` | hlídáno, doplněno 6. 12. 2026 – do té doby se takový příkaz nekontroloval vůbec |
+| Spouštěč s přepínačem, který bere hodnotu (`sudo -u uživatel git …`, `env -u VAR git …`) | Nic – hodnota se vezme za příkaz a úsek se přeskočí | **accepted**: model takový tvar nepotřebuje, je to vědomé obcházení. |
 | `CLAUDE_NO_VERIFY` a spol. | Nic – hook na ně nesahá a běží vždy | – |
 | Spustit to člověk z terminálu přes `!` | Nic | **accepted**, je to zamýšlená cesta: rozhodnutí přepsat historii patří člověku. |
 

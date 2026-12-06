@@ -1,0 +1,24 @@
+#!/bin/sh
+# Zastaví push do veřejného repozitáře na GitHubu, který nese jméno klienta.
+#
+# Push do veřejného repozitáře vzít zpátky nejde – historie zůstane ve forcích
+# i ve veřejném záznamu událostí GitHubu. Pravidlo v textu to neudrží, protože
+# ho čte tentýž model, který zápis píše. Logiku drží `hooks/clients.py`,
+# rozhodnutí `docs/decisions.md`, *Push do veřejného repozitáře hlídá jména
+# klientů*.
+
+# Git posílá hooku seznam odcházejících refů na standardní vstup. Potřebuje ho
+# lokální hook i kontrola, proto se načte jednou a předá oběma.
+input="$(cat)"
+
+# Delegace na lokální hook repozitáře – globální core.hooksPath ho jinak vypne.
+# Důvody a tvar cesty jsou tytéž jako v `githooks/commit-msg`.
+git_dir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null \
+	|| git rev-parse --git-dir 2>/dev/null)"
+local_hook="$git_dir/hooks/pre-push"
+if [ -x "$local_hook" ] && [ "$local_hook" != "$0" ]; then
+	printf '%s\n' "$input" | "$local_hook" "$@" || exit $?
+fi
+
+hook_dir="$(cd "$(dirname "$0")" && pwd)"
+printf '%s\n' "$input" | exec python3 -I "$hook_dir/../hooks/clients.py" "$@"
