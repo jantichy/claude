@@ -17,7 +17,7 @@ Claude Code načítá na začátku každé session váš `CLAUDE.md` a všechno,
 ## Proč zrovna tenhle
 
 - **Čísla, ne dojmy.** Každá úspora v návrhu je spočítaná z textu, který opravdu zmizí, a na konci porovnaná se skutečností.
-- **Přesun jen tam, kde se text pak opravdu načte.** Pravidlo odsunuté příliš daleko od toho, co se čte pokaždé, se v praxi přestane dodržovat – skill to hlídá.
+- **Přesun jen tam, kde se text pak opravdu načte.** Pravidlo odsunuté příliš daleko od toho, co se čte pokaždé, se v praxi přestane dodržovat – skill to hlídá a po zásahu kontrolou ověří, že ke každému souboru vede cesta a žádný neleží příliš hluboko.
 - **Nic nezmizí potichu.** Co je jen vata, škrtne sám; co mění význam, předloží po jednom k rozhodnutí. Na konci nezávislý čtenář porovná starou a novou verzi a hledá pravidlo, které se ztratilo.
 - **Řeší příčinu, ne jen následek** – navrhne i pojistku, aby soubory znovu nenarostly.
 

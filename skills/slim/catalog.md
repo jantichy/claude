@@ -22,7 +22,7 @@ Paušál je to, co se načte do každé session bez ptaní – soubory, které C
 - **Zůstává, co se uplatní v každé odpovědi** nebo co model potřebuje, aniž ví, že to potřebuje – prevence. Tabulka zakázaných termínů pryč nesmí, protože model neví, že sahá po nezavedeném slově; smí ale ztenčit na „místo X piš Y, platí na Z“.
 - **Pryč smí, co se uplatní jen při určité činnosti** – zakládání projektu, zápis do `docs/`, pouštění agentů, měření, návrh modelu –, ale jen když **tu činnost opravdu něco spustí**: skill si soubor přečte v přípravě, test ho vynucuje, nebo v paušálu zůstane jednořádkový spouštěč („než pustíš agenta, načti si `delegation.md`“). Odkaz bez mechanismu je přání.
 - **`paths` v hlavičce rule je další cesta z paušálu**, ale jen pro text vázaný na druh souboru: rule s `paths` se načte, teprve když Claude čte, zapisuje nebo edituje soubor odpovídající vzoru (`**/*.ts`, `src/api/**`). Činnost, kterou cesta souboru neprozradí – krok cyklu, puštění agenta, rozhodnutí –, tím nespustíš. `tree` takové rules vypíše zvlášť jako podmíněné a do součtu je nedá.
-- **Nejvýš jeden krok od místa, které se čte pokaždé.** Soubor, na který odkazuje soubor načítaný odkazem, se v praxi nenačte. Spouštěč proto stojí v paušálu nebo v souboru, který si čte každý skill (`~/.claude/skills/preflight.md`).
+- **Spouštěč stojí tam, kde se opravdu přečte pokaždé, když je pravidla potřeba** – v paušálu, v bloku `## Kdy si co načíst` souboru, který se v té situaci čte, nebo v souboru, který si čte každý skill (`~/.claude/skills/preflight.md`). Jak hluboko smí cíl ležet a jak se kroky počítají, drží `~/.claude/standards/loading.md`, *Hlavní strom a hloubka*.
 - **Kde je cena nedodržení vysoká a spouštěč nejistý, pravidlo zůstává** (typicky git: `add -A`, heredoc, řetězení za blokovatelný příkaz) – jen zkrácené.
 - **Čte-li soubor jediný skill, patří k němu**; čte-li ho víc skillů, do sdíleného místa (`~/.claude/`, `~/.claude/skills/`), ne dovnitř cizího skillu.
 - **Veřejné × soukromé:** obecné pravidlo patří do veřejného `~/.claude/`, know-how a klientský obsah do `~/Context/`. Přesun nesmí zveřejnit, co veřejné být nemá.
@@ -36,12 +36,12 @@ Paušál je to, co se načte do každé session bez ptaní – soubory, které C
 
 ## Rozdělení podle čtenáře
 
-U každé sekce: **v kolika situacích, kdy se soubor čte, se doopravdy uplatní?** Uplatní-li se jen v části z nich – u některých typů projektů, u jednoho nebo několika skillů –, je kandidátem na přesun do **podmíněně čteného dítěte**: nového souboru, existujícího souboru, který čte jen ta skupina, nebo do skillu, který to jediný dělá.
+U každé sekce se ptej podle principu `~/.claude/standards/loading.md`, *Soubor nese jen to, co platí ve všech situacích, kdy se čte*. Co se uplatní jen v části situací – u některých typů projektů, u jednoho nebo několika skillů –, je kandidátem na přesun do **podmíněně čteného dítěte**.
 
 - **Kam:** jediný skill → do jeho adresáře; víc skillů → sdílený soubor (`~/.claude/standards/`, `~/.claude/skills/`); skupina projektů → soubor, který si načítají jen ony. Existující soubor, který ten čtenář už čte, má přednost před novým.
 - **Cíl se musí číst ve všech situacích, kde pravidlo platí.** Ověř spouštěč cíle, ne jeho jméno: soubor v doméně `Coding/` se může načítat i u dokumentačních projektů (a naopak). Nesedí-li to, pravidlo zůstává, nebo jde jinam.
-- **Nový soubor potřebuje čtyři věci**, jinak je to přání: **spouštěč** v místě, které se čte pokaždé, když je potřeba (paušál nebo `preflight.md`); **test**, že spouštěč nezmizí (vzor `test_preflight_requires_loading_unimported_files`); **úvod**, který říká, kdo ho načítá a kdy; **řádek v rozřazovací sekci** („co sem nepatří“) zdrojového souboru i repozitáře, jinak se příští pravidlo vrátí do rodiče. Plus odstavec v `README.md`, má-li repozitář jeho soupis.
-- **V rodiči zůstane řádek**, kde to stojí a kdy se to čte – ne kopie.
+- **Nový soubor dostane, co žádá `~/.claude/standards/loading.md`, *Nový podmíněný soubor*** – jinak je to přání. Že k němu vede cesta a nestojí příliš hluboko, hlídá `loading.py check` (*Fáze 6*).
+- **V rodiči zůstane spouštěč** – položka v jeho bloku `## Kdy si co načíst` (`loading.md`, *Blok spouštěčů*), ne kopie.
 
 ## Redukce na jádro
 
