@@ -17,7 +17,7 @@ Co se uplatní jen v části situací, kdy se soubor čte, jde o úroveň níž 
 
 **Kořen** je `~/.claude/CLAUDE.md`. **Hlavní strom** vede z kořene na standardy (`~/.claude/standards/`) a hlavní soubory domén (`~/Context/<Doména>/<doména>.md`) a z hlavního souboru domény na soubory téže domény.
 
-**Hloubka je nejvýš dva kroky od kořene**, počítáno v krocích načtení, ne v adresářích: `~/Context/Analytics/diagnostics/audit.md` je druhý krok, protože na něj `analytics.md` odkazuje přímo. Hlubší soubor dostane přímý odkaz z úrovně, která se čte, nebo se doména přestaví. Pointa: každý krok je další spouštěč, který model musí rozpoznat, takže spolehlivost s hloubkou klesá.
+**Hloubka je nejvýš dva kroky od kořene**, počítáno v krocích načtení, ne v adresářích: `~/Context/Analytics/diagnostics/audit.md` je druhý krok, protože na něj `analytics.md` odkazuje přímo. Hlubší soubor dostane přímý odkaz z úrovně, která se čte, nebo se doména přestaví. Pointa: každý krok je další spouštěč, který model musí rozpoznat, takže spolehlivost s hloubkou klesá. **Import se nepočítá jako krok:** hloubka 0 je všechno, co se načítá vždy – kořen i soubory, které natvrdo importuje (`rules.md`, `ptydepe.md`), stejně jako by tam stál obsah složky, kterou nástroj načítá sám.
 
 **Balíček se počítá jako jeden uzel.** Balíček je adresář, jehož hlavní soubor se jmenuje jako on: ucelené podtéma domény s vlastním rozcestníkem – postup (`Marketing/methods/kotler/kotler.md`) i podoblast (`Analytics/analysis/analysis.md`). Jeho části mají hloubku hlavního souboru: kdo do podtématu vstoupil, toho jeho rozcestník vede dál. Adresář, jehož hlavní soubor se jmenuje jinak, balíčkem není a jeho soubory stojí v bloku rodiče.
 

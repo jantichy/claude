@@ -323,6 +323,7 @@ Záznamy běhů `/review`, `/oponent`, `/consistency` a `/end` nad tímhle repoz
 
 - **2026-12-04** · `/end` · `4e5fc64` · session `71cc79a6-f852-45de-bdff-85bd7256683f` · prompty 14/14 · 0 témat (0 rozhodnuto, 0 bezpředmětných) · mimo rozsah: žádné · meze: žádné
 - **2026-12-06** · `/end` · `57e0faf` · session `d82d3deb-7f0a-438a-9fd0-09e773f8cba8` · prompty 12/12 · 0 témat · přerušeno: `/learn` do třetího školení (kaskáda načítání) zapsaný jako přerušený běh v `docs/todo.md`, poznatky v `docs/research/cascade.md` · mimo rozsah: spouštěče odvozené agenty při převodu domén – úkol v `docs/todo.md` · meze: žádné
+- **2026-12-06** · `/end` · `eaf53ca` · session `d84dea07-238c-4ab7-84aa-dcfffd3ff8dc` · prompty 21/21 · 1 téma (1 rozhodnuto, 0 bezpředmětných) · mimo rozsah: necommitnutá změna spouštěče `Training/` v kořenovém `CLAUDE.md` a rozdělaná práce v `~/Context` (`Training/courses.md`, `CLAUDE.md`, `README.md`, `AI/tools/claude-code.md`) patří souběžné session – ponechány · meze: žádné
 
 ## Odvedená práce
 
