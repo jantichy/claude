@@ -57,6 +57,8 @@ CLAIM_SIZE = 36  # velikost tvrzení: mezi nadpisem slajdu (27) a mezislajdu (44
 CLAIM_TITLE = (0.42, 0.6, 9.15, 2.55)  # plocha tvrzení, text sedí na její spodní hraně
 CLAIM_LINE_Y = 3.3  # linka pod tvrzením
 CLAIM_SUB = (0.42, 3.5, 9.15, 1.2)  # podtitulek pod linkou
+BULLETS_POINT = (0.42, 4.55, 9.15, 0.7)  # pointa `=` pod odrážkami, u spodního okraje
+BULLETS_POINT_SIZE = 20  # pointa: o stupeň nad tělem (18), tučně
 CLAIM_SUB_SIZE, CLAIM_SUB_COLOR = 18, "#3B404C"  # jako tělo slajdu s odrážkami
 
 SECTION_SUB_Y = 3.5  # podtitulek mezislajdu pod linkou (ta je na 3,33″)
@@ -398,6 +400,19 @@ def slide_bullets(prs, samples, s, base):
     set_text(
         body, s["body"], {"bullet": paragraphs(body)[0], "text": paragraphs(body)[0]}
     )
+    if s["banner"]:
+        x, y, w, h = BULLETS_POINT
+        box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+        write(
+            box,
+            [nbsp(part.strip()) for t in s["banner"] for part in t.split("|")],
+            BULLETS_POINT_SIZE,
+            True,
+            NAVY,
+            align="START",
+            valign="TOP",
+            inset=0.1,
+        )
     return slide
 
 

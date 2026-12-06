@@ -300,7 +300,9 @@ def r_end(sid, s, ctx):
 
 
 def r_bullets(sid, s, ctx):
-    return frame(sid, s, mixed(s["body"], "list", "list"))
+    return frame(
+        sid, s, mixed(s["body"], "list", "list") + banner_line(s, "jt-point card-head")
+    )
 
 
 def r_cards(sid, s, ctx):
