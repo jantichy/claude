@@ -2,7 +2,7 @@
 
 Vytěžený zdroj pro přerušený běh `/learn` (`docs/todo.md`, *Přerušený běh*). Po zapracování do `~/Context` se soubor smaže; znalost pak žije tam a rozhodnutí v `docs/decisions.md`.
 
-Zdroj: `~/.claude/standards/loading.md`, `~/.claude/docs/decisions.md` › *Kaskáda načítání…* (s oběma revizemi), konverzace session (zprávy uživatele, otázky s volbami, zprávy agentů).
+Zdroj: `~/.claude/standards/loading.md`, `~/.claude/docs/decisions.md` › *Kaskáda načítání…* (s oběma revizemi), konverzace session `d82d3deb` do spuštění `/learn` (zprávy uživatele včetně dovětků, textové odpovědi, otázky s volbami a odpovědi, zprávy agentů). Kontrola úplnosti: 1. kolo +17 poznatků, 2. kolo +8 (58–65), 3. kolo +10 (66–75) – nálezy vrátilo i třetí kolo, kontrola se podle `/learn` dál neopakuje.
 
 1. Instrukční soubory se do session dostanou dvojím způsobem: import (`@cesta`) se rozbalí vždy; odkaz se spouštěčem („načti si X, když …“) se nenačte sám, model si ho přečte, když rozpozná situaci.
 2. Import stojí kontext v každé session svého importéra; odkaz stojí kontext jen tam, kde se uplatní, ale spoléhá na to, že model situaci pozná.
@@ -61,3 +61,21 @@ Zdroj: `~/.claude/standards/loading.md`, `~/.claude/docs/decisions.md` › *Kask
 55. Další vady mechanického převodu: odkaz na složku rozepsaný na každý soubor se čte jako pokyn načíst všechny; převod přidal pořadí čtení, které v originále nebylo; společný spouštěč složky rozpuštěný do položek dostal spojku „a …“ a zúžil se; plošná úvodní věta bloku rozšíří načítání všech položek; popisy podsouborů se při převodu tabulky zkrátily na štítky.
 56. Test vynucovací vrstvy nepíše její autor, protože autor zkusí jen selhání, se kterými sám počítal.
 57. Soubory čtené skillem podle jména (klient, výjezd) jsou spíš data než znalost; nevede k nim pevný odkaz, proto je položka jmenuje vzorem se zástupným symbolem.
+58. Test, že konkrétní spouštěč nezmizí (dřív devět kontrol „`web.md` načítá `gallery.md`“ hledajících větu „Načti si“ se jménem souboru), nahradila po přesunu do bloku obecná kontrola celé báze skriptem – konkrétní testy by po přeskládání padly všechny a hlídaly by jen vyjmenované hrany. (Doplňuje 36.)
+59. Spouštěč musí stát tam, kde se pokaždé opravdu přečte: v souboru načítaném do každé session, v bloku `## Kdy si co načíst`, nebo – u skillu – v jeho přípravě (`preflight.md`). (Doplňuje 18, 49.)
+60. Blok spouštěčů zvětšuje i hlavní soubor domény a naráží na jeho vlastní mez velikosti, ne jen na mez paušálu: `web.md` po vložení bloku přerostl mez (24 185 znaků při 24 000), popisy položek se musely zkrátit. (Doplňuje 53.)
+61. Do souboru, který si projekty importují natvrdo (checklist `web.md`), patří z podsouboru jen jeho položka v bloku, ne obsah – jinak by import tahal obsah podsouborů do každé session projektu. (Doplňuje 6, 19.)
+62. Balíček se definuje podle jména adresáře proto, že ho tak pozná skript a dá se hlídat strojem. (Doplňuje 14, 45.)
+63. Okrajový případ: hlavní soubor ve tvaru balíčku, který vede i mimo balíček (`Analytics/ai/ai.md` – rozcestník k AI pasážím jinde v doméně); rozhodnutí ve zdroji nestojí, je to další projev ceny revize 2. (Doplňuje 45, 46.)
+64. Postup testu vynucovací vrstvy: autor testů se skriptu nedotkl, nalezené chyby zapsal jako očekávané selhání s komentářem (ne jako vymyšlené výjimky) a integrační test nechal padat, dokud se skutečné nálezy nevyřeší; po opravě skriptu se značky odstranily. (Doplňuje 37, 56.)
+65. Integrační test konfigurační vrstvy běží se soukromou bází přesměrovanou na prázdný dočasný adresář, aby výsledek seděl lokálně i v CI, kde báze není. (Doplňuje 47.)
+66. Výchozí stav před standardizací: hlavní soubory domén neměly jednotný tvar (spouštěče rozeseté v textu, vlastní rozcestníky, dělení podle situací); pravidlo „rozsáhlá doména má vlastní rozcestník“ neříkalo, od jaké velikosti ani jak rozcestník vypadá. (K 5, 7, 32.)
+67. Přímé odkazy z kořene na soubory druhé úrovně existovaly živelně dřív, než dostaly jméno a pravidlo – pravidlo pojmenovalo praxi. (K 21.)
+68. Úvod podsouboru, který odkazuje na místo spouštěče u rodiče, se musí při přesunu spouštěčů přepsat, jinak ukazuje na sekci, kde spouštěč už není. (K 30.)
+69. Úvod podsouboru smí popisovat, kdy se soubor čte (pokyn o souboru samotném spouštěčem mimo blok není), ale pokyn „načti si“ se jménem **jiného** souboru z něj musí pryč – spouštěčem je položka v bloku rodiče. (K 26, 37.)
+70. Odkaz do jiné domény uvnitř pravidla („znění se ověřuje podle `Legal/legal.md`“) není pokyn „načti si“ a smí zůstat v textu, když tutéž situaci kryje kořen u té domény. (K 26.)
+71. Tabulka hranic mezi doménami (co kam patří) je obsah, ne spouštěč – při převodu zůstala beze změny; agent z ní přesto převzal situace do spouštěčů. (K 40.)
+72. Další vady převodu: agent rozšiřoval i existující podmínky převzetím textu z úvodu podsouboru nebo z kořene, někdy i o rozsah, který soubor nezná; pokračování cesty platné pro dvě situace se zúžilo na jednu; slovo v podmínce se nahradilo užším. (K 38, 39, 55.)
+73. Ověřovatel stará × nová verze hlásí i vědomé změny hlavní session, takže se jeho nálezy musí roztřídit; ztracená podmínka se opravuje obnovením původního znění, ne novou formulací. (K 38.)
+74. Strukturní kontrola skriptem prošla nad převedenou doménou bez nálezu, a čtenář v téže doméně přesto našel sedm ztrát nebo změn významu – skript změnu významu podmínky neodhalí. (K 36, 38.)
+75. Rozsah práce rozhodl uživatel proti doporučení: všechno v jedné session (pravidla, skript, testy, převod všech domén, graf) místo základu se vzorovou doménou a zbytku v dalších session. Cena: převod se rozeslal agentům po doménách a session přerostla 400 tisíc tokenů, `/learn` se musel přerušit.
