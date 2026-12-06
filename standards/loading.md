@@ -40,7 +40,7 @@ Co se uplatní jen v části situací, kdy se soubor čte, jde o úroveň níž 
 
 - **Spouštěč jmenuje situace, ne témata** – „když stavíš nebo reviduješ galerii“, ne „galerie“. Situaci model rozpozná podle toho, co právě dělá; téma by musel odvodit.
 - **Spouštěč rodiče pokrývá situace všech jeho potomků**, i potomků potomků. Chybí-li v něm situace, ve které se má načíst podsoubor, nenačte se rodič, a tedy ani podsoubor. Vyjmenovávej jen situace, které obecné slovo spouštěče samo nezahrne: galerie je „práce na webovém rozhraní“, viditelnost značky v odpovědích AI asistentů není.
-- **Tvar položky:** `` `soubor` `` – co drží – načti si ho, když …. Uvnitř domény krátká cesta (`gallery.md`), do jiné domény nebo repozitáře plná (`~/Context/Text/typography.md`). Soubory čtené podle jména, které vznikají za běhu (klient, výjezd), jmenuje položka vzorem se zástupným symbolem: `` `invoicing/<klient>.md` ``.
+- **Tvar položky:** `` `soubor` `` – co drží – načti si ho, když …. Uvnitř domény krátká cesta (`gallery.md`), do jiné domény nebo repozitáře plná (`~/Context/Text/typography.md`). Soubory čtené podle jména, které vznikají za běhu (klient, výjezd), jmenuje položka vzorem se zástupným symbolem: `` `invoicing/<klient>.md` ``. **Odkaz na adresář** (`english/`) znamená jeho hlavní soubor (`Analytics/` → `analytics.md`); nemá-li ho, všechny jeho soubory – ale jen v položce s pokynem „načti si“. Holá zmínka adresáře v rozcestníku („znalost leží v `~/Context/`“) načtení neřídí, jinak by z kořene vedla hrana na každý soubor jmenovaného adresáře a zakryla sirotky.
 
 ## Blok spouštěčů
 
