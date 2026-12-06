@@ -24,6 +24,7 @@ import segno
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.oxml.ns import qn
+from slides import BIND_WORDS  # noqa: E402 – leží vedle, uv dává adresář skriptu na cestu
 from pptx.dml.color import RGBColor
 from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.util import Inches, Pt
@@ -76,12 +77,9 @@ CARD_CHARS, CARD_LINE, CARD_GAP, CARD_HEAD, CARD_PAD = 26, 0.36, 0.09, 0.45, 0.4
 CARD_MIN, CARD_MAX = 1.6, 3.15
 CARD_TEXT_INSET = 0.275  # o kolik je textové pole nižší než karta
 
-# krátké předložky a spojky a číslo před slovem nesmí zůstat na konci řádku
-# (Honzova volba pro vlastní výstupy, ~/Context/Text/typography.md, Mezery)
-SHORT = "k s v z o u a i na do od po za ze ve se ke ku pro při pod nad bez než ale ani aby či jak že"
-NBSP = re.compile(
-    r"(?<![\w\xa0])(" + "|".join(SHORT.split()) + r"|\d+) ", re.IGNORECASE
-)
+# krátké předložky a spojky, vztažné zájmeno a číslo před slovem nesmí zůstat na konci řádku
+# (Honzova volba pro vlastní výstupy, ~/Context/Text/typography.md, Mezery); seznam slov drží slides.py
+NBSP = re.compile(r"(?<![\w\xa0])(" + BIND_WORDS + r"|\d+) ", re.IGNORECASE)
 
 
 def nbsp(text):
