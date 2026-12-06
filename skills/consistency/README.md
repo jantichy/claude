@@ -18,11 +18,12 @@ Projde projekt a najde všechno, co si v něm navzájem odporuje, opakuje se, je
 2. **`/consistency full`** – projde celý projekt bez ohledu na to, co se měnilo. Vyplatí se jednou za čas a před nasazením, ne po každé funkci. U velkého projektu se předem zeptá, jestli opravdu.
 3. **Hledá v pěti rovinách** – od kritických věcí, které můžou rozbít funkčnost (rozjeté typy, konfigurace s různými hodnotami, chybějící proměnné prostředí, rozhraní deklarované jinak, než se používá), přes technický dluh (duplicitní logika, různé postupy k témuž problému, mrtvý kód, dokumentace popisující něco, co neexistuje) až po nálezy nízké závažnosti (nejednotné pojmenování, jedna entita pod třemi jmény v různých vrstvách).
 4. **Zvlášť kontroluje skupiny souborů, které mají mít stejnou stavbu** – adresáře, kde každý soubor reprezentuje jednu instanci téhož konceptu. Chybějící sekce v jednom z nich se jinak nenajde.
-5. **Hlídá i to, co stárne** – poznámky „doplnit později“ starší než půl roku, komentáře s termínem v minulosti, přepínače funkcí, které mají všude stejnou hodnotu, nedokončené migrace.
-6. **Seskupuje nálezy podle příčiny.** Jedno přejmenování, které zasáhlo padesát souborů, je jedna položka, ne padesát.
-7. **Mrtvé odkazy a kotvy v textech hledá nástrojem, ne čtením** – dostane je tedy úplné a zdarma, kdežto při čtení se odkaz na přejmenovanou sekci přehlédne snadno, protože vypadá správně.
-8. **Pamatuje si, co jste rozhodli neopravovat** – a příště se na to už neptá, dokud se ten kód nezmění.
-9. **Nedojde-li seznam do konce, nabídne přerušení.** Roste-li konverzace do velikosti, ve které už se pracuje pomalu a nepřesně, řekne to a zbývající položky i s tím, co je u nich potřeba rozhodnout, uloží do seznamu úkolů – další session pak pokračuje přesně tam, kde jste skončili, a s čistou hlavou.
+5. **U pravidel a znalostí, které si Claude načítá podle situace, hlídá, že se k nim opravdu dostane** – že situace, ve které se má načíst podřízený soubor, je pokrytá i tam, kde se načítá ten nadřízený. Jinak se podřízený soubor tiše nenačte nikdy.
+6. **Hlídá i to, co stárne** – poznámky „doplnit později“ starší než půl roku, komentáře s termínem v minulosti, přepínače funkcí, které mají všude stejnou hodnotu, nedokončené migrace.
+7. **Seskupuje nálezy podle příčiny.** Jedno přejmenování, které zasáhlo padesát souborů, je jedna položka, ne padesát.
+8. **Mrtvé odkazy a kotvy v textech hledá nástrojem, ne čtením** – dostane je tedy úplné a zdarma, kdežto při čtení se odkaz na přejmenovanou sekci přehlédne snadno, protože vypadá správně.
+9. **Pamatuje si, co jste rozhodli neopravovat** – a příště se na to už neptá, dokud se ten kód nezmění.
+10. **Nedojde-li seznam do konce, nabídne přerušení.** Roste-li konverzace do velikosti, ve které už se pracuje pomalu a nepřesně, řekne to a zbývající položky i s tím, co je u nich potřeba rozhodnout, uloží do seznamu úkolů – další session pak pokračuje přesně tam, kde jste skončili, a s čistou hlavou.
 
 ## Proč zrovna tenhle
 

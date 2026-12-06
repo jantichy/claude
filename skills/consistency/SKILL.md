@@ -169,6 +169,18 @@ Pro každou takovou skupinu:
 
 Závažnost: obvykle STŘEDNÍ – výjimkou je případ, kdy chybějící sekce způsobuje neúplnost dat (pak KRITICKÉ).
 
+SPOUŠTĚČE V KASKÁDĚ NAČÍTÁNÍ (kontroluj vždy samostatně – jen u souborů v rozsahu, které mají sekci `## Kdy si co načíst`, a u `~/.claude/CLAUDE.md`; jinde přeskoč):
+Blok `## Kdy si co načíst` vyjmenovává soubory, které si čtenář načte podmíněně, a u každého spouštěč – situaci, ve které si ho načíst. V `~/.claude/CLAUDE.md` je blokem celý soubor. Pravidlo (`~/.claude/standards/loading.md`, *Spouštěč*): spouštěč souboru musí pokrývat situace všech jeho potomků, i potomků potomků. Chybí-li v něm situace, ve které se má načíst podsoubor, nenačte se ani rodič, a tedy ani podsoubor.
+
+Pro každou položku bloku:
+1. Otevři soubor, na který vede. Nemá-li vlastní blok `## Kdy si co načíst`, položku přeskoč.
+2. Ke každé situaci z položek jeho bloku ověř, že spadá pod spouštěč, kterým se ten soubor načítá – buď ji obecné slovo spouštěče samo zahrne (stavba galerie je „práce na webovém rozhraní“), nebo je ve spouštěči vyjmenovaná.
+3. Hlas situaci, kterou spouštěč nepokrývá, s citací obou spouštěčů. Nehlas ji, vede-li na podsoubor přímý odkaz z úrovně výš (z kořene, nebo z jiného souboru, který se v té situaci čte) – to je dovolená cesta.
+
+Nekontroluj, jestli k souboru vede cesta, jak hluboko leží a jestli spouštěč stojí v bloku – to měří `loading.py check`.
+
+Závažnost: STŘEDNÍ – podsoubor se v nepokryté situaci nenačte a jeho pravidla se tiše neuplatní.
+
 GROUPING (povinné):
 - Pokud má víc nálezů stejný root cause (jedno přejmenování → desítky souborů, jeden chybný typ → mnoho dotčených míst), seskup je do jedné položky s podproblémy a v poli `related_root` u následků uveď title root položky.
 - Pokud má jeden problém >20 výskytů, neuváděj jednotlivé řádky – uveď pattern, počet výskytů, příklad 3 lokací a navrhni hromadnou změnu (codemod / find-replace). Označ tagem `batch`.

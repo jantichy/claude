@@ -8,6 +8,10 @@
 
 **Hotové věci se sem nevracejí** – jakmile je úkol hotový, přesune se do `done.md`.
 
+## Parkované v session
+
+- **Po dokončení kaskády načítání pustit `/learn` do třetího školení o Claude (struktura disku).** Zahrnout všechno z rozhodnutí *Kaskáda načítání* v `docs/decisions.md`: princip (soubor nese jen to, co platí ve všech situacích, kdy se čte), zanoření a limit dvou kroků, druhy hran, blok spouštěčů nahoře, pokrytí situací potomků spouštěčem rodiče, a odkaz na `standards/loading.md` na GitHubu (https://github.com/jantichy/claude/blob/main/standards/loading.md). Pokyn uživatele z 6. 12. 2026.
+
 ## Potom
 
 - [ ] **`/deck`, *Deck na claude.ai*, krok 6: odmítnutí „You haven't viewed the latest version“ i po čtení slajdů.** 1. 12. 2026 (session `511983fc`, Speaking) server dvakrát odmítl publikaci 18 slajdů, přestože session předtím načetla index i všechny publikované slajdy přes `read` s `paths` a verze se mezitím nezměnila; prošlo to až po `read` celého artefaktu bez `path`. Doplnit do kroku 6, že před publikací v nové session patří i `read` s holým `url`, a ověřit, jestli to platí vždy, nebo jen když čtení s `paths` některé soubory nevypsalo inline.
