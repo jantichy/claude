@@ -2,6 +2,12 @@
 
 Co smí stát v dokumentech, ze kterých se staví produkt – zadání, návrh řešení, plán a produktové podklady. Doplňuje `~/.claude/standards/structure.md`, který drží standardní soubory každého projektu. **Odkaz, ne import:** načítá ho skill, který tyhle dokumenty zakládá nebo do nich zapisuje (`/project`, `/discovery`, `/specify`, `/architect`, `/breakdown`, `/evaluate`); spouštěč drží `structure.md`, *Které soubory vůbec vzniknou*.
 
+## Kdy si co načíst
+
+**Z jiných domén:**
+
+- `~/Context/Web/ux.md` – pojmy od persony po uživatelský scénář: co scénář obsahuje, čím není a jak se z něj dojde k řešení – načti si ho, když scénáře píšeš nebo posuzuješ
+
 ## `requirements.md`, `architecture.md`, `plan.md`
 
 **Zadání a plán.** Nevznikají u každého projektu a nezakládá je `/project` – přibudou, až se v projektu něco staví:
@@ -60,7 +66,7 @@ Hranice proti `requirements.md` je táž jako u ostatních podkladů: sem **dokl
 
 Hranice proti sekci *Rizika* v `architecture.md`: sem patří **rizika produktu a trhu** (nikdo to nebude používat, konkurence to udělá dřív, data se nedají získat, legislativa se změní), do návrhu **technická rizika zvoleného řešení** (nezvládne to zátěž, ta knihovna může skončit).
 
-**`scenarios.md`** je **taxativní seznam uživatelských scénářů a jejich řešení.** Scénář je souvislý odstavec o situaci, ve které uživatel k produktu přichází; **kroky ani obrazovky nepopisuje** – to už je řešení. Pod každým scénářem stojí jeho řešení: v zadání **use case**, tedy hlavní průběh a alternativní a chybové průběhy jako výměna mezi uživatelem a systémem, s návrhem rozhraní k němu `/architect` doplní **user flow**. Změna řešení scénář nepřepisuje, jen se nové řešení proti němu ověří. Pojmy, co scénář obsahuje a jak se z něj dojde k řešení, drží `~/Context/Web/ux.md` – **načti si ho, když scénáře píšeš nebo posuzuješ.** Vznikly-li scénáře z předpokladů týmu, ne z dat o uživatelích, jsou hypotézy (`ux.md`, *Z čeho scénář vzniká*) a `scenarios.md` to říká v úvodu. Čte ho ten, kdo ověřuje, že produkt umí, co má, kdo píše nápovědu a odpovědi na časté dotazy, a testování na skutečných lidech.
+**`scenarios.md`** je **taxativní seznam uživatelských scénářů a jejich řešení.** Scénář je souvislý odstavec o situaci, ve které uživatel k produktu přichází; **kroky ani obrazovky nepopisuje** – to už je řešení. Pod každým scénářem stojí jeho řešení: v zadání **use case**, tedy hlavní průběh a alternativní a chybové průběhy jako výměna mezi uživatelem a systémem, s návrhem rozhraní k němu `/architect` doplní **user flow**. Změna řešení scénář nepřepisuje, jen se nové řešení proti němu ověří. Pojmy, co scénář obsahuje a jak se z něj dojde k řešení, drží `~/Context/Web/ux.md`. Vznikly-li scénáře z předpokladů týmu, ne z dat o uživatelích, jsou hypotézy (`ux.md`, *Z čeho scénář vzniká*) a `scenarios.md` to říká v úvodu. Čte ho ten, kdo ověřuje, že produkt umí, co má, kdo píše nápovědu a odpovědi na časté dotazy, a testování na skutečných lidech.
 
 **Má-li projekt `scenarios.md`, sekce *Hlavní scénáře* v `requirements.md` zaniká** a nahradí ji odkaz (*Single source of truth*). V požadavcích zůstává **proč a pro koho** – persony, user stories, varianty jako produktová rozhodnutí; ve scénářích **v jaké situaci uživatel přichází a jak ji produkt řeší**. Odkazuje se sem odjinud: *Testovací strategie* v `architecture.md` měří pokrytí proti scénářům a průběhům jejich řešení, stejně jako `plan.md` a `/attack`.
 
