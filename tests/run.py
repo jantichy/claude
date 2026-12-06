@@ -8,6 +8,12 @@ Každý modul se pouští přes `discover -p`, ne jako `tests.<modul>`: importy 
 platí stejně jako u `python3 -m unittest discover -s tests`, které jde dál pustit
 ručně. Výstup se vypisuje jen u modulu, který neprošel.
 
+Skripty skillů adresují sousedy přes `~/.claude/…` (cesta z `__file__` je
+zakázaná, viz `test_skills.py`). Leží-li testovaný strom jinde – v CI, ve
+zkušebním klonu –, dostanou moduly dočasný HOME, ve kterém `.claude` ukazuje
+na testovaný strom; jinak by testy prověřovaly nainstalovanou konfiguraci,
+nebo na runneru nic. Lokálně v `~/.claude` se nemění nic.
+
 Spouští se: python3 tests/run.py
 """
 
@@ -15,16 +21,28 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def run(module):
+def test_env(tmp):
+    """Prostředí modulů: HOME přesměrovaný, jen když `~/.claude` není ROOT."""
+    if (Path.home() / ".claude").resolve() == ROOT:
+        return None
+    home = Path(tmp) / "home"
+    home.mkdir()
+    (home / ".claude").symlink_to(ROOT)
+    return dict(os.environ, HOME=str(home))
+
+
+def run(module, env=None):
     r = subprocess.run(
         [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", module],
         cwd=ROOT,
+        env=env,
         capture_output=True,
         text=True,
         check=False,
@@ -37,8 +55,9 @@ def main():
     if not modules:
         print("V tests/ není žádný test_*.py – nespustil jsem nic.")
         return 1
-    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as pool:
-        results = list(pool.map(run, modules))
+    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as pool:
+        env = test_env(tmp)
+        results = list(pool.map(lambda m: run(m, env), modules))
     failed = [r for r in results if r[1] != 0]
     for module, code, output in failed:
         print(f"--- {module} (exit {code}) ---\n{output}")
