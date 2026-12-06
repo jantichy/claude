@@ -9,7 +9,7 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion]
 
 ## Co skill dělá
 
-Napíše nebo upraví prezentaci přednášky, školení, webináře či akce v `~/Speaking` a dotáhne ji do hotového decku na claude.ai, vedle něj `.pptx` jako zálohu z téhož zdroje. Zdrojem pravdy je `Prezentace.md` vedle popisu přednášky, školení, webináře nebo akce: skill ho napíše z jejich popisu, didaktiky tématu a látky z domén, převede ho na deck na claude.ai (*Deck na claude.ai*) a sestaví z něj PowerPoint nad autorovou šablonou, vykreslí náhledy a zkontroluje je proti pravidlům slajdů. Co na náhledu nesedí, opraví ve zdroji a sestaví znovu.
+Napíše nebo upraví prezentaci přednášky, školení, webináře či akce v `~/Speaking` a dotáhne ji do hotového decku na claude.ai; `.pptx` a PDF z něj jdou přes Google Slides. Zdrojem pravdy je `Prezentace.md` vedle popisu přednášky, školení, webináře nebo akce: skill ho napíše z jejich popisu, didaktiky tématu a látky z domén, převede ho na deck na claude.ai (*Deck na claude.ai*), vykreslí náhledy a zkontroluje je proti pravidlům slajdů. Co na náhledu nesedí, opraví ve zdroji a sestaví znovu.
 
 Režimy nemá. Jestli se prezentace píše nově, nebo upravuje, pozná podle toho, jestli `Prezentace.md` už existuje.
 
@@ -113,7 +113,7 @@ Prohlédni přehled `sheet.png`, pak jednotlivé slajdy `p-*.png` tam, kde je na
 
 Nález oprav ve `Prezentace.md` a vrať se do *Fáze 4*. Kontrola končí, až poslední kolo nenajde nic.
 
-Pak sestav výsledek vedle zdroje:
+Pak sestav výsledek vedle zdroje – **jen u prezentace, která ještě nemá deck na claude.ai** (bez `artifact.json` vedle zdroje); převedená prezentace žádný `.pptx` z `build.py` nemá, ani jako zálohu (*Deck na claude.ai*):
 
 ```bash
 uv run ~/.claude/skills/deck/build.py "<adresář>/Prezentace.md"
@@ -123,7 +123,7 @@ Vypíše cestu k `<adresář>.pptx`. Commit se řídí pravidly projektu.
 
 ## Deck na claude.ai
 
-Výchozí výstup z téhož zdroje: deck typu Slides na design systému „Jan Tichý“, originál prezentace, který se ladí a promítá na claude.ai (`decisions.md` skillu, *Deck na claude.ai je výchozí výstup*). `.pptx` z *Fáze 4* a *5* se staví vedle jako záloha. Prezentace, jejíž popis akce jmenuje jako originál PowerPoint nebo Google Slides, deck nedostane, dokud se o převodu nerozhodne. Kresba `<typ>.py` nese oba výstupy z jednoho kreslení – `render()` pro `.pptx` a `html()` pro deck se stejnými souřadnicemi, `python-pptx` importovaný jen tam, kde je (vzor: `schema.py` webináře *Bezpečnost dat v AI a v Claude* v `~/Speaking`). *Fáze 0* až *3* platí beze změny, ze závislostí stačí `uv` a Google Chrome. Chování platformy, na kterém postup stojí, drží `~/Context/Design/claude-slides.md`.
+Výchozí výstup z téhož zdroje: deck typu Slides na design systému „Jan Tichý“, originál prezentace, který se ladí a promítá na claude.ai (`decisions.md` skillu, *Deck na claude.ai je výchozí výstup*). **Je jediným výstupem:** `.pptx` z *Fáze 4* a *5* se u převedené prezentace nestaví ani jako záloha a `.pptx` nebo PDF vzniká jen přes Send to Google Slides (krok 7) – stará cesta se po přechodu ruší (`~/Context/Design/slides.md`, *Deck se staví jedinou cestou*). Kontrolu náhledů *Fáze 5* tu dělá krok 4. Prezentace, jejíž popis akce jmenuje jako originál PowerPoint nebo Google Slides, deck nedostane, dokud se o převodu nerozhodne. Kresba `<typ>.py` nese oba výstupy z jednoho kreslení – `render()` pro `.pptx` a `html()` pro deck se stejnými souřadnicemi, `python-pptx` importovaný jen tam, kde je (vzor: `schema.py` webináře *Bezpečnost dat v AI a v Claude* v `~/Speaking`). *Fáze 0* až *3* platí beze změny, ze závislostí stačí `uv` a Google Chrome. Chování platformy, na kterém postup stojí, drží `~/Context/Design/claude-slides.md`.
 
 **Vedle zdroje leží `artifact.json`** – `url` decku, `created` (čas založení, který index nese po celý život; převodník ho zapíše sám) a `assets` (`{"<cesta ze src=>": "/_blob/<id>"}`). Výstup převodu je strom `project/…` ve scratchpadu, do gitu nepatří – postaví se kdykoliv znovu ze zdroje.
 
