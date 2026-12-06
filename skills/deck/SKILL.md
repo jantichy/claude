@@ -34,7 +34,7 @@ Režimy nemá. Jestli se prezentace píše nově, nebo upravuje, pozná podle to
 | Soubory design systému a startovního decku na claude.ai | `design.py` v adresáři skillu | ze zdroje `~/Context/Brand/design/` vyrobí `deck.css`, `bundle.css` a náhledy komponent k publikaci |
 | Deck na claude.ai ze zdroje | `artifact.py` v adresáři skillu | převede `Prezentace.md` na slajdy se značením startovního decku a index `deck.json` (*Deck na claude.ai*) |
 | Značení slajdů a zápis decku | `slides.py` v adresáři skillu | funkce slajdů, grafů, nezlomitelných mezer a `write_deck()` sdílí převodník i ručně psaný generátor decku – změna stavby typu se dělá jednou pro všechny decky |
-| Kontrola přetečení decku na claude.ai | `check.py` v adresáři skillu | složí náhled z rozvržení a písem v gitu a v Chromu bez okna najde přetečení plátna, text širší než box a nadpis přes dva řádky |
+| Kontrola přetečení decku na claude.ai | `check.py` v adresáři skillu | složí náhled z rozvržení a písem v gitu a v Chromu bez okna najde přetečení plátna, text širší než box a nadpis přes dva řádky a `div` s víc než 24 připnutými prvky, který typ Slides skryje (i po zploštění nevyplněných vrstev) |
 | Úprava staženého `.pptx` z decku | `localize.py` v adresáři skillu | jazyk `cs-CZ` a odstavce poznámek řečníka tam, kde je export slil; přímé stažení z claude.ai je při posledním ověření zachovávalo (doklad v hlavičce `localize.py`) |
 
 `document-skills:pptx` se nepoužije: neklonuje vzorové slajdy šablony a nezná její písma.
