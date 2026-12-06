@@ -66,9 +66,20 @@ CHECK_JS = """async () => {
         const lh = parseFloat(getComputedStyle(el).lineHeight); 
       }
     }
-    // typ Slides skryje div s víc než 24 připnutými prvky (~/Context/Design/claude-slides.md, Co formát nevykreslí)
+    // typ Slides skryje div s víc než 24 připnutými prvky a připnutý div bez výplně a bez obsahu
+    // v toku zploští do nadřazeného (~/Context/Design/claude-slides.md, Co formát nevykreslí)
+    const isPinned = k => getComputedStyle(k).position === 'absolute';
+    const flattened = k => {
+      if (k.tagName !== 'DIV' || !isPinned(k)) return false;
+      const cs = getComputedStyle(k);
+      const painted = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(cs.borderTopWidth) > 0;
+      return !painted && [...k.children].every(isPinned);
+    };
+    const pinnedCount = d => [...d.children].filter(isPinned)
+      .reduce((n, k) => n + (flattened(k) ? pinnedCount(k) : 1), 0);
     for (const d of s.querySelectorAll('div')) {
-      const pinned = [...d.children].filter(k => getComputedStyle(k).position === 'absolute').length;
+      if (flattened(d)) continue;
+      const pinned = pinnedCount(d);
       if (pinned > 24) issues.push(`DIV.${d.className} má ${pinned} připnutých prvků, Slides ho nad 24 skryje`);
     }
     // počet řádků nadpisu
