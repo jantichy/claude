@@ -8,6 +8,7 @@ SEP = "———"  # oddělovač řeči řečníka od zdroje v poznámkách slaj
 
 __all__ = [
     "SEP",
+    "BIND_WORDS",
     "nb",
     "nb_text",
     "notes",
@@ -43,13 +44,22 @@ BRANDS = (
 )
 
 
+# Slova, která nesmí zůstat na konci řádku a váží se k následujícímu (Honzova volba pro vlastní výstupy,
+# ~/Context/Text/typography.md, Mezery): předložky a spojky o jednom až třech písmenech a vztažné zájmeno,
+# které uvozuje vedlejší větu. Jediný seznam pro oba výstupy – build.py ho bere odsud.
+SHORT = "k s v z o u a i na do od po za ze ve se ke ku pro při pod nad bez než ale ani aby či jak že"
+RELATIVE = (
+    "který která které kterého kterému kterým kterou kterých kterými kteří jenž jež což"
+)
+BIND_WORDS = "|".join((SHORT + " " + RELATIVE).split())
+BIND = re.compile(r"(?<![\w\u00a0])(" + BIND_WORDS + r") ", re.IGNORECASE)
+
+
 # Nezlomitelné mezery v textu slajdu (~/Context/Text/typography.md, Mezery); nb() nechává značky HTML beze změny.
 def nb_text(t):
     for name in BRANDS:
         t = t.replace(name, name.replace(" ", "\u00a0"))
-    t = re.sub(
-        r"(?<![\w])([kKsSvVzZoOuUaAiI]) ", "\\1\u00a0", t
-    )  # jednopísmenné předložky a spojky
+    t = BIND.sub("\\1\u00a0", t)  # krátké předložky, spojky a vztažná zájmena
     t = re.sub(r"(\d) (?=\d{3}(?!\d))", "\\1\u00a0", t)  # řády
     t = re.sub(r"(\d\.) (?=\d)", "\\1\u00a0", t)  # data 2. 4. 2026
     t = re.sub(
@@ -197,10 +207,14 @@ def pair_abs(a, b, scale, la, lb):
 # Hlavičku indexu (formát, písma, záznam design systému) bere ze zdroje startovního decku v gitu přes design.py,
 # vlastní jsou jen titul, pořadí, oddíly, obálka a čas založení decku (created, RFC 3339). Kopie deck.css, tokenů a písem se při publikaci berou
 # ze serveru (brand book, Jak vzniká nový deck), do <root> se nezapisují.
-def write_deck(root, title, order, slides, sections, *, created, cover="title", source=None):
+def write_deck(
+    root, title, order, slides, sections, *, created, cover="title", source=None
+):
     from design import deck_json  # leží vedle, cestu sem už generátor přidal
 
-    src = pathlib.Path(source) if source else pathlib.Path.home() / "Context/Brand/design"
+    src = (
+        pathlib.Path(source) if source else pathlib.Path.home() / "Context/Brand/design"
+    )
     tokens = json.loads((src / "tokens.json").read_text(encoding="utf-8"))
     head = json.loads((src / "starter/deck.json").read_text(encoding="utf-8"))
     missing = [i for i in order if i not in slides]
@@ -208,14 +222,25 @@ def write_deck(root, title, order, slides, sections, *, created, cover="title", 
         raise SystemExit("pořadí jmenuje slajdy, které nejsou: " + ", ".join(missing))
     starts = [s["start"] for s in sections.values() if s["start"] not in order]
     if starts or cover not in order:
-        raise SystemExit("oddíl nebo obálka začíná slajdem mimo pořadí: " + ", ".join(starts + ([cover] if cover not in order else [])))
+        raise SystemExit(
+            "oddíl nebo obálka začíná slajdem mimo pořadí: "
+            + ", ".join(starts + ([cover] if cover not in order else []))
+        )
     # Čas založení decku drží deck po celý život (instrukce typu Slides): bere ho volající, nikdy „teď“ při přegenerování.
-    head.update(createdOnFiles={"v": 1, "at": created}, title=title, order=list(order), sections=sections, cover=cover)
+    head.update(
+        createdOnFiles={"v": 1, "at": created},
+        title=title,
+        order=list(order),
+        sections=sections,
+        cover=cover,
+    )
     out = pathlib.Path(root) / "project"
     (out / "slides").mkdir(parents=True, exist_ok=True)
     for sid in order:
         (out / "slides" / f"{sid}.html").write_text(slides[sid], encoding="utf-8")
-    for f in (out / "slides").glob("*.html"):  # slajd, který už v pořadí není, z výstupu zmizí
+    for f in (out / "slides").glob(
+        "*.html"
+    ):  # slajd, který už v pořadí není, z výstupu zmizí
         if f.stem not in order:
             f.unlink()
     (out / "deck.json").write_text(deck_json(head, tokens), encoding="utf-8")
