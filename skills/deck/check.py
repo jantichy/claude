@@ -66,6 +66,11 @@ CHECK_JS = """async () => {
         const lh = parseFloat(getComputedStyle(el).lineHeight); 
       }
     }
+    // typ Slides skryje div s víc než 24 připnutými prvky (~/Context/Design/claude-slides.md, Co formát nevykreslí)
+    for (const d of s.querySelectorAll('div')) {
+      const pinned = [...d.children].filter(k => getComputedStyle(k).position === 'absolute').length;
+      if (pinned > 24) issues.push(`DIV.${d.className} má ${pinned} připnutých prvků, Slides ho nad 24 skryje`);
+    }
     // počet řádků nadpisu
     const h = s.querySelector('.jt-head h1, .jt-head h2');
     const lines = h ? Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)) : 0;
