@@ -36,7 +36,7 @@ Povinný je jen **`CLAUDE.md`**. Zbytek:
 |---|---|
 | `README.md` | při `/project`, protože obsah má hned – název a popisek projektu |
 | `todo.md`, `backlog.md`, `done.md`, `decisions.md`, `rules.md` | **prvním zápisem** – kdo má co zapsat a soubor chybí, založí ho podle režimu rovnou s tím zápisem; `/project` se na ně neptá |
-| `requirements.md`, `architecture.md`, `plan.md`, tematické dokumenty kol, produktové podklady | až prací – co v nich smí stát, drží **`~/.claude/standards/product.md`**; načti si ho, než do některého z nich zapíšeš |
+| `requirements.md`, `architecture.md`, `plan.md`, tematické dokumenty kol, produktové podklady | až prací – co v nich smí stát, drží **`~/.claude/standards/product.md`** |
 | `research/` | až je co uložit |
 | testy | s první kontrolou – kam patří, drží `~/Context/Coding/quality.md`, *Vrstvy kontroly a co do které patří* |
 

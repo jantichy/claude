@@ -25,7 +25,8 @@ znamenají všechny `.md` v tom adresáři.
 **Balíček** je adresář, jehož hlavní soubor se jmenuje jako on
 (`methods/kotler/kotler.md`). Hrana z hlavního souboru balíčku na soubor
 uvnitř balíčku má nulovou cenu; hlavní soubor balíčku se čte celý, protože
-jeho odkazy na části jsou obsah postupu, ne spouštěče, a blok nepotřebuje.
+odkazy na části nese i jeho text (u postupu jsou obsahem, ne spouštěči),
+a blok nepotřebuje.
 
 Hloubka je nejkratší cesta od kteréhokoliv vstupu (kořen, skill, předaný
 vstup); import má cenu nula, ostatní hrana jedna.
@@ -51,6 +52,7 @@ Návratový kód: 0 čisto, 1 nálezy, 2 chyba volání.
 """
 
 import argparse
+import os
 import re
 import sys
 from collections import deque
@@ -62,7 +64,13 @@ HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*$")
 FENCE = re.compile(r"^\s*(```|~~~)")
 CODE = re.compile(r"`([^`\n]+)`")
 LINK = re.compile(r"\]\(([^)\s#]+\.md)(?:#[^)]*)?\)")
-IMPORT = re.compile(r"(?:^|\s)@(~/[^\s`]+\.md)")
+IMPORT = re.compile(r"(?:^|\s)@([^\s`@]+\.md)")
+# Cesta, se kterou se počítá jako s hranou: bez mezer, končí `.md` nebo `/`.
+# Jinak by i `git commit -m <zpráva>` udělal ze zástupného symbolu adresář.
+PATH_REF = re.compile(r"[^\s]+(?:\.md|/)")
+# Cesta hned za „načti si“: v backticku nebo jako markdownový odkaz.
+PATH_AFTER = re.compile(r"`[^`\s]+\.md`|\[[^\]]*\]\([^)\s]+\.md")
+PATH_ANY = re.compile(r"`[^`\s]+\.md`|\]\([^)\s]+\.md")
 TRIGGER = re.compile(r"načti\s+si", re.IGNORECASE)
 PLACEHOLDER = re.compile(r"<[^>]+>")
 
@@ -140,6 +148,8 @@ class Cascade:
 
     def resolve(self, source, ref):
         """Cesta z backticku → seznam existujících souborů `.md` (prázdný, nevede-li nikam)."""
+        if not PATH_REF.fullmatch(ref):
+            return []
         if ref.startswith("~/"):
             bases = [self.tilde(ref)]
         elif ref.startswith(("/", "http")):
@@ -166,11 +176,14 @@ class Cascade:
                 found += [t for t in self.resolve(source, ref.strip()) if t != source]
         return found
 
-    def imports(self, text):
+    def imports(self, source, text):
+        """Importy `@~/…` i relativní `@cesta.md` (od adresáře souboru)."""
         out = []
         for _, line in lines_outside_fences(text):
             for ref in IMPORT.findall(line):
-                target = self.tilde(ref)
+                target = (
+                    self.tilde(ref) if ref.startswith("~/") else source.parent / ref
+                )
                 if target.is_file():
                     out.append(target.resolve())
         return out
@@ -181,7 +194,7 @@ class Cascade:
             text = source.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             return []
-        out = [(t, "import") for t in self.imports(text)]
+        out = [(t, "import") for t in self.imports(source, text)]
         if whole or is_package_main(source):
             lines = list(lines_outside_fences(text))
         else:
@@ -190,14 +203,30 @@ class Cascade:
         return out
 
 
+def exact_file(path):
+    """Existence se shodou velikosti písmen – macOS jinak najde `Dom/Dom.md` místo `dom.md`."""
+    try:
+        return path.name in os.listdir(path.parent)
+    except OSError:
+        return False
+
+
 def is_package_main(path):
     return path.stem == path.parent.name
 
 
-def in_package_of(main, target):
-    return (
-        is_package_main(main) and target.is_relative_to(main.parent) and target != main
-    )
+def package_root(path):
+    """Nejbližší adresář nad souborem, který je balíčkem (`X/X.md`), nebo None."""
+    for parent in path.parents:
+        if exact_file(parent / f"{parent.name}.md"):
+            return parent
+    return None
+
+
+def in_package_of(source, target):
+    """Hrana uvnitř jednoho balíčku – z hlavního souboru i mezi částmi – má cenu nula."""
+    root = package_root(source)
+    return root is not None and target.is_relative_to(root) and target != source
 
 
 def walk(cascade, entries, skill_dirs):
@@ -241,17 +270,27 @@ def checked_files(folders):
                 yield path.resolve()
 
 
-def stray_triggers(path, text):
+def stray_triggers(text):
+    """Řádky s pokynem „načti si“ na cestu mimo blok.
+
+    Pokynem na cestu je „načti si `x.md`“ (cesta hned za ním) a „`x.md` … načti si
+    ho“ (cesta před ním na témže řádku, tedy v témže odstavci). Úvod „načti si ho,
+    když …; spouštěč stojí v `y.md`“ mluví o souboru samotném a nálezem není.
+    """
     start, block = block_lines(text)
     inside = {n for n, _ in block}
     for number, line in lines_outside_fences(text):
         if number in inside or number == start:
             continue
-        if CODE.search(line) and TRIGGER.search(CODE.sub("", line)) and ".md" in line:
-            yield number
+        masked = CODE.sub(lambda m: "§" * len(m.group(0)), line)
+        for match in TRIGGER.finditer(masked):
+            before, after = line[: match.start()], line[match.end() :].lstrip()
+            if PATH_ANY.search(before) or PATH_AFTER.match(after):
+                yield number
+                break
 
 
-def check(cascade, depth, folders):
+def check(cascade, depth, folders, whole):
     findings = []
     for path in checked_files(folders):
         shown = cascade.shown(path)
@@ -262,8 +301,10 @@ def check(cascade, depth, folders):
         elif depth[path] > MAX_DEPTH:
             findings.append(f"{shown}: hloubka {depth[path]}, mez je {MAX_DEPTH}")
         text = path.read_text(encoding="utf-8")
-        if not is_package_main(path):
-            for number in stray_triggers(path, text):
+        # Kořen a co importuje, jsou celé rozcestník; hlavní soubor balíčku nese
+        # odkazy na části v textu.
+        if path not in whole and not is_package_main(path):
+            for number in stray_triggers(text):
                 findings.append(
                     f"{shown}:{number}: pokyn „načti si“ mimo blok `## {BLOCK}`"
                 )
@@ -302,7 +343,7 @@ def graph(cascade, depth, edges, roots, skill_dirs, packages):
         if packages:
             for parent in path.parents:
                 main = parent / f"{parent.name}.md"
-                if main.is_file() and main != path and path.is_relative_to(parent):
+                if exact_file(main) and main != path and path.is_relative_to(parent):
                     return main.resolve()
         return path
 
@@ -389,7 +430,7 @@ def main(argv=None):
     if args.mode == "graph":
         print(graph(cascade, depth, edges, roots, skill_dirs, args.packages))
         return 0
-    findings = check(cascade, depth, folders)
+    findings = check(cascade, depth, folders, whole)
     for finding in findings:
         print(finding)
     return 1 if findings else 0

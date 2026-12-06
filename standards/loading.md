@@ -19,7 +19,7 @@ Co se uplatní jen v části situací, kdy se soubor čte, jde o úroveň níž 
 
 **Hloubka je nejvýš dva kroky od kořene**, počítáno v krocích načtení, ne v adresářích: `~/Context/Analytics/diagnostics/audit.md` je druhý krok, protože na něj `analytics.md` odkazuje přímo. Hlubší soubor dostane přímý odkaz z úrovně, která se čte, nebo se doména přestaví. Pointa: každý krok je další spouštěč, který model musí rozpoznat, takže spolehlivost s hloubkou klesá.
 
-**Balíček se počítá jako jeden uzel.** Balíček je adresář, jehož hlavní soubor se jmenuje jako on (`methods/kotler/kotler.md`): obsah jednoho postupu. Jeho části mají hloubku hlavního souboru, protože krok uvnitř balíčku nevyžaduje rozpoznat novou situaci – kdo balíček otevřel, toho jeho rozcestník vede. Do balíčku nepatří nic, co se čte v jiné situaci než postup sám.
+**Balíček se počítá jako jeden uzel.** Balíček je adresář, jehož hlavní soubor se jmenuje jako on: ucelené podtéma domény s vlastním rozcestníkem – postup (`Marketing/methods/kotler/kotler.md`) i podoblast (`Analytics/analysis/analysis.md`). Jeho části mají hloubku hlavního souboru: kdo do podtématu vstoupil, toho jeho rozcestník vede dál. Adresář, jehož hlavní soubor se jmenuje jinak, balíčkem není a jeho soubory stojí v bloku rodiče.
 
 **Skill je vstupní bod.** Běžící skill je pro svůj běh obdobou kořene: soubor, který si skill načítá, je od něj krok jedna, a limit dvou kroků platí od skillu stejně jako od kořene.
 
@@ -46,7 +46,7 @@ Co se uplatní jen v části situací, kdy se soubor čte, jde o úroveň níž 
 
 **Soubor, ze kterého vede podmíněný odkaz, má hned pod úvodem sekci `## Kdy si co načíst`** – výčet položek ve tvaru výš, přímé odkazy do jiných domén pod tučným řádkem **Z jiných domén:** na konci bloku. Je to **jediné místo spouštěče**: v textu smí stát odkaz na sekci podsouboru („drží `server.md`, *Tvar adresy*“), ale bez podmínky načtení. Pointa: hrany se čtou z jednoho místa, takže graf i kontrola hloubky jsou spolehlivé a soubor sám ukazuje, co z něj vede kam.
 
-**V kořeni je blokem celý soubor**, protože je celý rozcestník; jeho sekce *Závazná pravidla* a *Doménové znalosti* mají týž tvar položky. Rozcestník balíčku (`kotler.md`) blok nepotřebuje – jeho odkazy na části jsou obsah postupu, ne spouštěče.
+**V kořeni je blokem celý soubor**, protože je celý rozcestník; jeho sekce *Závazná pravidla* a *Doménové znalosti* mají týž tvar položky. Hlavní soubor balíčku (`kotler.md`, `analysis.md`) čte kontrola celý, takže jeho odkazy na části nemusí stát v bloku – u postupu jsou obsahem, ne spouštěči.
 
 ## Nový podmíněný soubor
 
