@@ -14,7 +14,7 @@ Rozvaha a doklady ke skillu `/invoicing`; za běhu skillu se nečte.
 
 **Rozhodnuto 8. 9. 2026.** Odesílací nástroje Gmailu (`send_message`, `reply`, `forward`, obojí `trash_*`) jsou od toho dne v `deny` v `~/.claude/settings.json`; do té doby slib, že skill mail neodešle, držel jen text skillu.
 
-`allowed-tools` hranicí být nemůže. Podle dokumentace Claude Code to pole nástroje neomezuje, jen předschvaluje: *„It does not restrict which tools are available: every tool remains callable.“* Skill hlavičku s ním kdysi měl a commit `622fa4f` (5. 9. 2026) ji zrušil s odůvodněním, že „zakazovala Gmail MCP“ – jenže nic nezakazovala, skill se pak jen na `create_draft` doptával. Commit `c4108d4` (30. 10. 2026) do ní MCP nástroje vrátil jen proto, aby se skill na koncepty a čtení pošty a sdílených dokumentů neptal.
+`allowed-tools` hranicí být nemůže. Podle dokumentace Claude Code to pole nástroje neomezuje, jen předschvaluje: *„It does not restrict which tools are available: every tool remains callable.“* Skill hlavičku s ním kdysi měl a commit `955e7ae` (5. 9. 2026) ji zrušil s odůvodněním, že „zakazovala Gmail MCP“ – jenže nic nezakazovala, skill se pak jen na `create_draft` doptával. Commit `1efd508` (30. 10. 2026) do ní MCP nástroje vrátil jen proto, aby se skill na koncepty a čtení pošty a sdílených dokumentů neptal.
 
 ### Co ukázal druhý běh `recover` nad týmž klientem
 

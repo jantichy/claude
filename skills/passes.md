@@ -14,11 +14,11 @@ Tvar a pravidla řádku, který si kontrolní kroky životního cyklu zapisují 
 **Kritérium je „má to svého čtenáře“, ne „je to krok cyklu“** – jinak sekce zbytní a přestane se číst. **Rozšiřovat výčet mlčky se nesmí** – skill, který do sekce začne zapisovat, se do něj nejdřív dopíše.
 
 ```
-- **2026-09-02** · `/review` · `ff0f765` · změny na větvi (14 souborů) · 12 nálezů (3 opraveno, 7 odloženo, 2 won't fix)
+- **2026-09-02** · `/review` · `2dfceed` · změny na větvi (14 souborů) · 12 nálezů (3 opraveno, 7 odloženo, 2 won't fix)
 ```
 
 Datum vyrob `date +%F`, hash `git rev-parse --short HEAD` – obojí příkazem, ne z kontextu (`~/.claude/standards/rules.md`, *Hodnotu, kterou čte stroj, nepiš – nech ji vyrobit příkazem*).
 
-**Běžel-li krok nad jiným repozitářem, než ve kterém záznam leží, uveď u hashe i zdroj:** `` `~/.claude@574dade` `` – typicky když repozitář bez vlastního `done.md` odkládá záznamy do sousedního. **Holý hash z cizího repozitáře je horší než žádný:** příští běh ho hledá ve špatném stromu a `git log <hash>..HEAD` tam selže, nebo tiše vrátí něco jiného.
+**Běžel-li krok nad jiným repozitářem, než ve kterém záznam leží, uveď u hashe i zdroj:** `` `~/.claude@028bee1` `` – typicky když repozitář bez vlastního `done.md` odkládá záznamy do sousedního. **Holý hash z cizího repozitáře je horší než žádný:** příští běh ho hledá ve špatném stromu a `git log <hash>..HEAD` tam selže, nebo tiše vrátí něco jiného.
 
 **Průchod není odložený úkol**, takže stojí ve vlastní sekci vedle `## Odvedená práce`, ne mezi hotovými položkami.
