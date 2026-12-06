@@ -262,7 +262,17 @@ class Paths(Fixture):
         )
         self.assertClean()
 
-    def test_trailing_slash_includes_folder_files(self):
+    def test_trailing_slash_with_instruction_includes_folder_files(self):
+        self.files(
+            {
+                "ctx/Dom/dom.md": DOMAIN + "- `trips/` – výjezdy, načti si je\n",
+                "ctx/Dom/trips/alfa.md": "# Alfa\n",
+                "ctx/Dom/trips/beta.md": "# Beta\n",
+            }
+        )
+        self.assertClean()
+
+    def test_trailing_slash_without_instruction_gives_no_edge(self):
         self.files(
             {
                 "ctx/Dom/dom.md": DOMAIN + "- `trips/` – výjezdy\n",
@@ -270,7 +280,120 @@ class Paths(Fixture):
                 "ctx/Dom/trips/beta.md": "# Beta\n",
             }
         )
+        self.assertFinding("trips/alfa.md")
+        self.assertFinding("trips/beta.md")
+
+    def test_directory_with_main_file_links_only_main(self):
+        self.files(
+            {
+                "ctx/Dom/dom.md": DOMAIN + "- `Sub/` – načti si podsložku\n",
+                "ctx/Dom/Sub/Sub.md": "# Sub\n",
+                "ctx/Dom/Sub/other.md": "# Other\n",
+            }
+        )
+        lines = self.findings()
+        self.assertTrue(any("Sub/other.md" in x for x in lines), lines)
+        self.assertFalse(any("Sub/Sub.md" in x for x in lines), lines)
+
+    def test_directory_main_file_lowercase_domain_name(self):
+        self.files(
+            {
+                "ctx/Dom/dom.md": DOMAIN + "- `Analytics/` – načti si\n",
+                "ctx/Dom/Analytics/analytics.md": "# A\n",
+                "ctx/Dom/Analytics/extra.md": "# E\n",
+            }
+        )
+        lines = self.findings()
+        self.assertTrue(any("Analytics/extra.md" in x for x in lines), lines)
+        self.assertFalse(any("Analytics/analytics.md" in x for x in lines), lines)
+
+    def test_bare_directory_mention_in_entry_gives_no_edge(self):
+        self.write(
+            ROOT_FILE,
+            "# Kořen\n\n- `~/Context/Dom/dom.md`\n\nZnalost leží v `~/Context/Dom/trips/`.\n",
+        )
+        self.files(
+            {
+                "ctx/Dom/dom.md": DOMAIN,
+                "ctx/Dom/trips/alfa.md": "# Alfa\n",
+            }
+        )
+        self.assertFinding("trips/alfa.md")
+
+    def test_directory_mention_with_instruction_in_entry_gives_edge(self):
+        self.write(
+            ROOT_FILE,
+            "# Kořen\n\n- `~/Context/Dom/dom.md`\n\nNačti si `~/Context/Dom/trips/`.\n",
+        )
+        self.files(
+            {
+                "ctx/Dom/dom.md": DOMAIN,
+                "ctx/Dom/trips/alfa.md": "# Alfa\n",
+            }
+        )
         self.assertClean()
+
+    def test_package_main_naming_own_directory_links_all_parts(self):
+        self.files(
+            {
+                "ctx/Dom/dom.md": DOMAIN + "- `doc/doc.md` – balíček\n",
+                "ctx/Dom/doc/doc.md": "# Doc\n\nŠablony v `doc/`.\n",
+                "ctx/Dom/doc/a.md": "# A\n",
+                "ctx/Dom/doc/b.md": "# B\n",
+            }
+        )
+        self.assertClean()
+
+    def test_package_main_without_own_directory_mention_leaves_parts_orphan(self):
+        self.files(
+            {
+                "ctx/Dom/dom.md": DOMAIN + "- `doc/doc.md` – balíček\n",
+                "ctx/Dom/doc/doc.md": "# Doc\n\nŽádný odkaz.\n",
+                "ctx/Dom/doc/a.md": "# A\n",
+            }
+        )
+        self.assertFinding("doc/a.md")
+
+    def test_non_main_file_naming_directory_does_not_link_parts(self):
+        self.files(
+            {
+                "ctx/Dom/dom.md": DOMAIN + "- `doc/doc.md` – balíček\n- `doc/a.md`\n",
+                "ctx/Dom/doc/doc.md": "# Doc\n",
+                "ctx/Dom/doc/a.md": "# A\n\nViz `doc/`.\n",
+                "ctx/Dom/doc/b.md": "# B\n",
+            }
+        )
+        self.assertFinding("doc/b.md")
+
+    def test_placeholder_does_not_depend_on_main_file(self):
+        self.files(
+            {
+                "ctx/Dom/dom.md": DOMAIN + "- `inv/<klient>.md` – klient\n",
+                "ctx/Dom/inv/inv.md": "# Inv\n",
+                "ctx/Dom/inv/alfa.md": "# Alfa\n",
+            }
+        )
+        self.assertClean()
+
+    def test_project_claude_dir_relative_path_is_from_project_root(self):
+        self.write(
+            "proj/.claude/CLAUDE.md", "# Projekt\n\n- `standards/x.md` – pravidla\n"
+        )
+        self.write("proj/standards/x.md", "# X\n")
+        self.assertClean(
+            folders=("proj/standards",), entries=("proj/.claude/CLAUDE.md",)
+        )
+
+    def test_project_claude_dir_relative_path_not_from_claude_dir(self):
+        self.write("proj/.claude/CLAUDE.md", "# Projekt\n\n- `standards/x.md`\n")
+        self.write("proj/standards/x.md", "# X\n")
+        self.write("proj/.claude/standards/x.md", "# Jiný\n")
+        lines = self.findings(
+            folders=("proj/standards", "proj/.claude/standards"),
+            entries=("proj/.claude/CLAUDE.md",),
+        )
+        self.assertTrue(any(".claude/standards/x.md" in x for x in lines), lines)
+        self.assertEqual(len(lines), 1, lines)
 
     def test_markdown_link_is_edge(self):
         self.files(
