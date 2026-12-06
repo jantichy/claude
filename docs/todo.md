@@ -8,25 +8,6 @@
 
 **Hotové věci se sem nevracejí** – jakmile je úkol hotový, přesune se do `done.md`.
 
-## Přerušený běh
-
-### /learn do třetího školení (kaskáda načítání) – přerušeno 2026-12-06
-
-Rozdělaná práce, která se dokončuje **jako první**: větev `main`, pracovní adresář `~/.claude`, cíl zápisu `~/Context` (zapnutý autocommit, zápis se commituje a pushuje). Nic jí nepředchází.
-
-**Co přerušilo a co se udělalo.** Session postavila kaskádu načítání (`standards/loading.md`, `skills/loading.py`, převod domén v `~/Context`; rozhodnutí v `docs/decisions.md`, *Kaskáda načítání: soubor nese jen to, co platí ve všech situacích, kdy se čte*) a na konci podle pokynu uživatele spustila `/learn` do třetího školení. Přerušeno na prahu kontextu 400 tisíc tokenů. Hotové je vytěžení zdroje (fáze 2) a první kolo kontroly úplnosti: našlo 17 chybějících poznatků, doplněné jsou. Seznam 57 poznatků leží v `docs/research/cascade.md`. Necommitnuté soubory rozdělané práce nejsou.
-
-**Zbývá:**
-
-- **Druhé kolo kontroly úplnosti.** Agent typu `reader` dostane zdroj znovu – `standards/loading.md`, kapitolu rozhodnutí výš a textové zprávy session `d82d3deb-7f0a-438a-9fd0-09e773f8cba8` (přepis v `~/.claude/projects/-Users-honza--claude/`, jak se čte, drží `skills/session.md`) – a seznam `docs/research/cascade.md` s jedinou otázkou „co ve zdroji je a v seznamu chybí?“. Kolo se opakuje, dokud se nevrátí prázdné; vrátí-li nálezy i potřetí, zastavit se a říct to (pravidla drží `/learn`, *Fáze 2*).
-- **Konfrontace, plán a zápis** (fáze 4 až 8 `/learn`). Vrstvy cíle: **látka** v `~/Context/AI/environment.md`, sekce *Instrukce*, a **didaktika** v `~/Context/Training/ai.md`, modul *Kaskáda CLAUDE.md* v úrovni 3 (dělicí pravidlo drží `~/Context/Training/training.md`, *Didaktika tématu*). Předběžná konfrontace z přerušené session: báze už má import vs. odkaz, rozcestník, „kaskáda má být mělká“ a spouštěč podle činnosti (poznatky 1, 2, 22 jsou zjednodušení, nezapisují se). Prohloubení: věta o rozcestníku (kořen jako čistý rozcestník, princip, rozcestník jako důsledek) a „kaskáda má být mělká“ (dva kroky, počítání v krocích načtení, balíček, skill jako vstupní bod, přímý odkaz). Nové: projektový import jako pojistka mimo hlavní strom, čtyři druhy hran, blok `## Kdy si co načíst`, pokrytí situací potomků a mez paušálu, sirotci a kontrola skriptem, vady mechanického převodu a ověření stará × nová verze. Pozor na termín: sekce *Instrukce* dnes jmenuje „kaskádou instrukcí“ nativní řetěz `CLAUDE.md` po složkách (globální → nadřazená → projekt) – kaskáda načítání podle spouštěčů je jiná věc a text je musí rozlišit. Do didaktiky: body výkladu, odkaz na https://github.com/jantichy/claude/blob/main/standards/loading.md jako podklad pro účastníky, graf https://claude.ai/artifact/AsLR1CcmE2sYm4bgdfjBjg jako ukázka (sloupce podle hloubky, rozbalení domény, přepínače hran) a historky (odhad „pár výjimek“ vyvrácený měřením 80 souborů ve třetím kroku; test od jiného autora našel osm chyb; převod agenty změnil kolem jedenácti podmínek; doména bez spouštěče v kořeni se nenačetla nikdy). Kaskáda je podle uživatele středobod třetího z pěti školení. Nezapracovává se: jméno `loading.md` místo `cascade.md` a odmítnutí `structure.md` (poznatky 33, 34 – rozhodnutí konfigurace, žije v `docs/decisions.md`). Doporučení: plán předložit celý najednou (fáze 5), rozpory se nečekají.
-
-**Vyvrácené a uzavřené:** poznatek 35 v první verzi tvrdil, že interaktivní graf vyrábí `loading.py` – opraveno, data dnes dělá pomocný skript mimo repozitář (úkol *Export grafu kaskády do `skills/loading.py`* v pásmu *Potom*).
-
-**Rozhodnuté v běhu:** cíl a vrstvy výš určil uživatel v pokynu ke spuštění `/learn` – neptat se na ně znovu.
-
-**Jak pokračovat:** spustit `/learn` se zdrojem `docs/research/cascade.md` (vytěžení hotové, navazuje se druhým kolem kontroly úplnosti) a cílem `~/Context/AI/environment.md`, *Instrukce*, a `~/Context/Training/ai.md`, modul *Kaskáda CLAUDE.md*. Po zápisu do `~/Context` a doplnění evidence zdrojů (`~/Context/AI/sources.md`) smazat `docs/research/cascade.md` (i prázdný adresář `docs/research/`), tenhle blok a prázdnou sekci.
-
 ## Potom
 
 - [ ] ○ **`/deck`: náhled z LibreOffice nepozná vadu náhradního písma, a verdikt to neříká.** 6. 12. 2026 (session `7c4bb296`, Speaking, webinář *Bezpečnost dat v AI a v Claude*) strom složek sázený znaky `├─` a `└─` vypadal na náhledu z LibreOffice jinak než v PowerPointu: Roboto Mono rámečkové znaky nemá a každý program je bere z jiného náhradního písma, takže v PowerPointu strom výškově neseděl – přišel na to Honza na snímku, ne kontrola. Úkol: (a) `build.py` nebo `preview.sh` ověří, že písma šablony mají všechny znaky ze zdroje (rámečkové, šipky, typografické znaky), a nahlásí ty, které chybějí; (b) *Fáze 5* a závěrečný verdikt řeknou, že vzhled v PowerPointu a Google Slides náhled neověřuje (`~/Context/Design/slides.md`, *Provoz a technika*: deck se ověří v každém formátu zvlášť). Strom se už kreslí čarami (`slides.md`, *Vizuál místo textu*).
