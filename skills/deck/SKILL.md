@@ -1,6 +1,6 @@
 ---
 name: deck
-description: Skill se použije, když uživatel zadá "/deck" (volitelně s přednáškou, školením, webinářem nebo akcí), nebo chce napsat, upravit či sestavit prezentaci k přednášce, školení nebo webináři v ~/Speaking – připravit slajdy z popisu přednášky, školení či webináře, didaktiky a látky ve znalostní bázi, předělat existující slajdy, opravit přetékající text nebo vyrobit .pptx v autorově šabloně nebo deck na claude.ai na design systému. Napíše nebo upraví zdroj Prezentace.md, sestaví z něj PowerPoint nad šablonou, vykreslí náhledy a zkontroluje je. Pro prezentace v ~/Speaking má přednost před obecnou prací se soubory .pptx. Látku si nevymýšlí – co v podkladech chybí, jde nejdřív přes /learn. Na rozdíl od /compose nepíše souvislý text autorovým hlasem a na rozdíl od /proofread nedělá korekturu hotového textu; prezentaci, jejímž originálem je Google Slides, nestaví a do hotového .pptx nesahá.
+description: Skill se použije, když uživatel zadá "/deck" (volitelně s přednáškou, školením, webinářem nebo akcí), nebo chce napsat, upravit či sestavit prezentaci k přednášce, školení nebo webináři v ~/Speaking – připravit slajdy z popisu přednášky, školení či webináře, didaktiky a látky ve znalostní bázi, předělat existující slajdy, opravit přetékající text nebo vyrobit deck na claude.ai na design systému nebo .pptx v autorově šabloně. Napíše nebo upraví zdroj Prezentace.md, převede ho na deck na claude.ai a sestaví z něj zálohu v PowerPointu, vykreslí náhledy a zkontroluje je. Pro prezentace v ~/Speaking má přednost před obecnou prací se soubory .pptx. Látku si nevymýšlí – co v podkladech chybí, jde nejdřív přes /learn. Na rozdíl od /compose nepíše souvislý text autorovým hlasem a na rozdíl od /proofread nedělá korekturu hotového textu; prezentaci, jejímž originálem je Google Slides, nestaví a do hotového .pptx nesahá.
 argument-hint: [přednáška, školení, webinář nebo akce]
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion]
 ---
@@ -9,7 +9,7 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion]
 
 ## Co skill dělá
 
-Napíše nebo upraví prezentaci přednášky, školení, webináře či akce v `~/Speaking` a dotáhne ji do hotového `.pptx`. Zdrojem pravdy je `Prezentace.md` vedle popisu přednášky, školení, webináře nebo akce: skill ho napíše z jejich popisu, didaktiky tématu a látky z domén, sestaví z něj PowerPoint nad autorovou šablonou, vykreslí náhledy a zkontroluje je proti pravidlům slajdů. Co na náhledu nesedí, opraví ve zdroji a sestaví znovu.
+Napíše nebo upraví prezentaci přednášky, školení, webináře či akce v `~/Speaking` a dotáhne ji do hotového decku na claude.ai, vedle něj `.pptx` jako zálohu z téhož zdroje. Zdrojem pravdy je `Prezentace.md` vedle popisu přednášky, školení, webináře nebo akce: skill ho napíše z jejich popisu, didaktiky tématu a látky z domén, převede ho na deck na claude.ai (*Deck na claude.ai*) a sestaví z něj PowerPoint nad autorovou šablonou, vykreslí náhledy a zkontroluje je proti pravidlům slajdů. Co na náhledu nesedí, opraví ve zdroji a sestaví znovu.
 
 Režimy nemá. Jestli se prezentace píše nově, nebo upravuje, pozná podle toho, jestli `Prezentace.md` už existuje.
 
@@ -123,7 +123,7 @@ Vypíše cestu k `<adresář>.pptx`. Commit se řídí pravidly projektu.
 
 ## Deck na claude.ai
 
-Druhý výstup z téhož zdroje: místo `.pptx` (*Fáze 4* a *5*) deck typu Slides na design systému „Jan Tichý“. Staví se, když o něj uživatel požádá nebo když ho popis akce jmenuje jako originál. *Fáze 0* až *3* platí beze změny, ze závislostí stačí `uv` a Google Chrome. Chování platformy, na kterém postup stojí, drží `~/Context/Design/claude-slides.md`.
+Výchozí výstup z téhož zdroje: deck typu Slides na design systému „Jan Tichý“, originál prezentace, který se ladí a promítá na claude.ai (`decisions.md` skillu, *Deck na claude.ai je výchozí výstup*). `.pptx` z *Fáze 4* a *5* se staví vedle jako záloha. Prezentace, jejíž popis akce jmenuje jako originál PowerPoint nebo Google Slides, deck nedostane, dokud se o převodu nerozhodne. Kresba `<typ>.py` nese oba výstupy z jednoho kreslení – `render()` pro `.pptx` a `html()` pro deck se stejnými souřadnicemi, `python-pptx` importovaný jen tam, kde je (vzor: `schema.py` webináře *Bezpečnost dat v AI a v Claude* v `~/Speaking`). *Fáze 0* až *3* platí beze změny, ze závislostí stačí `uv` a Google Chrome. Chování platformy, na kterém postup stojí, drží `~/Context/Design/claude-slides.md`.
 
 **Vedle zdroje leží `artifact.json`** – `url` decku, `created` (čas založení, který index nese po celý život; převodník ho zapíše sám) a `assets` (`{"<cesta ze src=>": "/_blob/<id>"}`). Výstup převodu je strom `project/…` ve scratchpadu, do gitu nepatří – postaví se kdykoliv znovu ze zdroje.
 

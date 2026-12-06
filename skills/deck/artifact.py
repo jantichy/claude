@@ -411,6 +411,8 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--draft", action="store_true")
     args = parser.parse_args()
+    # titul decku je jméno adresáře zdroje; z relativní cesty by vyšel prázdný
+    args.source = args.source.resolve()
     order, slides_, sections, created = convert(args.source, args.draft)
     write_deck(
         args.out,
