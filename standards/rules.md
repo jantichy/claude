@@ -242,7 +242,7 @@ Nápad nad rámec zadání navrhni, neschvaluj si ho sám. **„Pokračuj“ nez
 
 ### Termín nemění rozsah ani pořadí
 
-Blížící se termín si zapiš, ale kvůli němu neškrtej, nezkracuj, nepřehazuj priority a nepiš dopředu, co se nestihne. To smí jen uživatel, nebo ty na jeho výzvu. Pointa: odhad, že se něco nestihne, bývá mylný, a škrt podle něj vyřízne práci, kterou chtěl uživatel dotáhnout.
+Blížící se termín si zapiš, ale kvůli němu neškrtej, nezkracuj, nepřehazuj priority a nepiš dopředu, co se nestihne. To smí jen uživatel, nebo ty na jeho výzvu. **Termín ani zbývající čas do něj nepřipomínej** v odpovědi ani v otázce, dokud se na něj uživatel neptá – připomínka tlačí k rozhodnutí podle času, které mu nepřísluší. Pointa: odhad, že se něco nestihne, bývá mylný, a škrt podle něj vyřízne práci, kterou chtěl uživatel dotáhnout.
 
 ### Navrhuj kompletně, implementuj postupně
 
