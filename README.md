@@ -66,6 +66,10 @@ Pravidla uspořádání, ve kterém má každá rozdělaná větev vlastní adre
 
 `commit-msg` nad hlavní větví odmítne výchozí zprávu `Merge branch 'feat/payments'` a vyžádá si shrnutí odvedené práce, takže `git log --first-parent` ukazuje každou zamergovanou větev jako jeden řádek, který něco říká; aktualizace rozdělané větve ani merge po `git pull` mu nepřekážejí. `post-checkout` při založení větve ve worktree layoutu převezme z `main/` lokální stav mimo git – `.env` nasymlinkuje, `.env.local` zkopíruje kvůli vlastnímu portu a `node_modules/` naklonuje –, protože Claude to sám nesmí: ochrana tajemství mu zakazuje sahat na cestu `.env`, i jen odkazem. `pre-push` zastaví push do veřejného repozitáře na GitHubu, který nese jméno klienta – v obsahu, cestě souboru i popisu commitu; jména si bere za běhu ze soukromých zdrojů mimo repozitář, takže v něm žádné neleží. Všechny tři jsou nasazené globálně přes `core.hooksPath`, takže platí ve všech repozitářích na stroji, a všechny zavolají i lokální hook projektu, který by tím jinak vypadl.
 
+#### [`shell/lock.zsh`](shell/lock.zsh) – šifrovaný klient odemčený jen na dobu práce
+
+Funkce `unlock` a `lock` pro zsh. Každý citlivý klient je šifrovaný obraz disku `~/Clients/<klient>.sparsebundle` (Disk Utility, Obraz dynamického balíku). `unlock demo` ho najde i podle začátku jména, připojí do `~/Clients/<klient>` – heslo si řekne macOS oknem – a přesune vás do něj; nešifrovaného klienta ohlásí jako nešifrovaného. `lock` uvnitř klienta vystoupí o patro výš a klienta zamkne: složka zmizí, takže zamčený klient nenechá ani prázdnou složku, do které by se dalo psát nešifrovaně. Dokud v klientovi běží session Clauda nebo je v něm otevřený soubor, `lock` ho neodpojí a řekne, co ho drží. Tab doplňuje jména klientů. **Heslo k obrazu neukládejte do Klíčenky** – s ním obraz odemkne i agent, bez jediného dotazu. Načítá se z `~/.zshrc` řádkem `source ~/.claude/shell/lock.zsh`; jinou složku klientů nastaví `CLIENTS_DIR`.
+
 ### Testy a bezpečnost
 
 Vrstvy, které něco vynucují za mě: spouštějí se samy a nezávisí na tom, jestli si na ně Claude vzpomene – a k tomu mapa toho, čím se dají obejít.
