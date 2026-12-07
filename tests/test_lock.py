@@ -90,7 +90,6 @@ class LockUnlock(unittest.TestCase):
             capture_output=True,
             text=True,
             env={
-                "CLIENTS_DIR": str(self.dir),
                 "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
                 "HOME": str(self.dir),
             },
@@ -148,6 +147,13 @@ class LockUnlock(unittest.TestCase):
         result = self.zsh("unlock neexistuje")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("nenašel", result.stdout)
+
+    def test_lock_inside_subfolder_of_client(self):
+        mp = self.dir / "Demo klient"
+        result = self.zsh("unlock demo && mkdir -p a/b && cd a/b && lock && pwd")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.splitlines()[-1], str(self.dir))
+        self.assertFalse(mp.exists())
 
     def test_suffix_and_path_are_accepted(self):
         result = self.zsh(

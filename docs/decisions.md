@@ -2822,7 +2822,7 @@ Pravidla, která mají držet i proti agentovi, stojí navíc v managed settings
 
 ### Šifrovaného klienta odemyká a zamyká zsh funkce, ne skill
 
-`unlock` a `lock` v `shell/lock.zsh` připojují a odpojují šifrovaný obraz klienta (`~/Clients/<klient>.sparsebundle`) do složky stejného jména. **Je to deterministická akce, takže na ni není potřeba model:** skript je rychlejší a nic nestojí, a překlepy a zkratky, kvůli kterým se nabízel skill, zvládne doplňování Tabem a výběr podle začátku jména. **Zamítnuto – skill `/client`** (s podobou podle místa spuštění) **i dvojice skillů** (`/open` a `/close`, pak `/unlock` a `/lock`).
+`unlock` a `lock` v `shell/lock.zsh` připojují a odpojují šifrovaný obraz klienta (`<klient>.sparsebundle`) do složky stejného jména vedle něj. **Hledají v aktuální složce, ne natvrdo v `~/Clients`** (rozhodl Honza 7. 12. 2026): obraz se odemkne tam, kde leží, a uvnitř odemčeného klienta se hledá o patro výš. **Je to deterministická akce, takže na ni není potřeba model:** skript je rychlejší a nic nestojí, a překlepy a zkratky, kvůli kterým se nabízel skill, zvládne doplňování Tabem a výběr podle začátku jména. **Zamítnuto – skill `/client`** (s podobou podle místa spuštění) **i dvojice skillů** (`/open` a `/close`, pak `/unlock` a `/lock`).
 
 - **Funkce, ne skript:** mění pracovní složku shellu – `unlock` do klienta vstoupí, `lock` z něj vystoupí, protože shell stojící v klientovi by odpojení sám blokoval.
 - **Bez násilného odpojení:** macOS odmítne odpojit obraz, ve kterém něco běží (session Clauda, otevřený soubor), a `lock` jen řekne, co ho drží. Je to pojistka proti zamčení klienta pod rukama, ne překážka. Zamítnuto: `diskutil unmount force` a hlídač na pozadí, který počká na konec session.

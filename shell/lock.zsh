@@ -1,13 +1,12 @@
 # Odemykání a zamykání šifrovaných klientů – funkce `unlock` a `lock` pro zsh.
 #
-# Klient je šifrovaný obraz disku `<Clients>/<jméno>.sparsebundle` (Disk
-# Utility, Obraz dynamického balíku, heslo NEukládat do Klíčenky – s ním obraz
-# odemkne i agent bez dotazu). `unlock` ho připojí do `<Clients>/<jméno>`,
-# `lock` ho odpojí a složka zmizí. Zamčený klient tak na disku nenechá ani
+# Klient je šifrovaný obraz disku `<jméno>.sparsebundle` (Disk Utility, Obraz
+# dynamického balíku, heslo NEukládat do Klíčenky – s ním obraz odemkne i agent
+# bez dotazu). `unlock` ho hledá v aktuální složce, připojí vedle obrazu do
+# složky `<jméno>` a vstoupí do ní; `lock` ho odpojí a složka zmizí. Zamčený klient tak na disku nenechá ani
 # prázdnou složku, do které by se dalo zapsat nešifrovaně.
 #
 # Načítá se z ~/.zshrc:  source ~/.claude/shell/lock.zsh
-# Složku s klienty mění proměnná CLIENTS_DIR (výchozí ~/Clients).
 #
 # Jsou to funkce, ne skript, protože mění pracovní složku shellu: `unlock` do
 # klienta vstoupí, `lock` z něj vystoupí – shell, který v klientovi stojí,
@@ -15,8 +14,29 @@
 # v klientovi běží session Clauda nebo je v něm otevřený soubor, macOS
 # odpojení odmítne a `lock` řekne, který proces ho drží.
 
+# Složka, ve které se klienti hledají: aktuální, a stojím-li uvnitř
+# odemčeného klienta, ta, ve které leží jeho obraz.
 _lock_dir() {
-  print -r -- "${CLIENTS_DIR:-$HOME/Clients}"
+  local enclosing
+  if enclosing=$(_lock_enclosing); then
+    print -r -- "${enclosing:h}"
+  else
+    print -r -- "$PWD"
+  fi
+}
+
+# Odemčený klient, ve kterém stojím: nejbližší nadřazený přípojný bod, vedle
+# kterého leží obraz stejného jména.
+_lock_enclosing() {
+  local d=$PWD
+  while [[ $d != / ]]; do
+    if _lock_is_mounted "$d" && [[ -e ${d:h}/${d:t}.sparsebundle ]]; then
+      print -r -- "$d"
+      return 0
+    fi
+    d=${d:h}
+  done
+  return 1
 }
 
 # Je adresář přípojným bodem (jiné zařízení než jeho rodič)?
@@ -126,10 +146,10 @@ unlock() {
 lock() {
   local dir=$(_lock_dir) name
   if (( $# == 0 )); then
-    local inside=${PWD#$dir/}
-    inside=${inside%%/*}
-    if [[ $PWD == $dir/* ]] && _lock_is_mounted "$dir/$inside"; then
-      name=$inside
+    local enclosing
+    if enclosing=$(_lock_enclosing); then
+      dir=${enclosing:h}
+      name=${enclosing:t}
     else
       print -r -- "Použití: lock <klient>, nebo lock uvnitř odemčeného klienta"
       print -r -- "Odemčení klienti v $dir:"
