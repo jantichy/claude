@@ -1,6 +1,6 @@
 # Klientská složka
 
-Katalog k `SKILL.md`: co se v průběhu mění, když projektový adresář leží pod `~/Clients`. **Co se do klientských souborů píše, drží kostry v `~/Context`** – `Organizations/organizations.md`, *Kostra profilu*, a `Business/invoicing.md`, *Soubor klienta*. Tenhle soubor říká jen kdy, kam a v jakém pořadí; kostry neopisuj, načti si je.
+Katalog k `SKILL.md`: co se v průběhu mění, když projektový adresář leží pod `~/Clients`, nebo jde o vymyšleného klienta v `~/Demo` (*Cvičný klient*). **Co se do klientských souborů píše, drží kostry v `~/Context`** – `Organizations/organizations.md`, *Kostra profilu*, a `Business/invoicing.md`, *Soubor klienta*. Tenhle soubor říká jen kdy, kam a v jakém pořadí; kostry neopisuj, načti si je.
 
 **Klient** je organizace, pro kterou se pracuje, ať platí, nebo ne. Jeho složka drží všechno, co se pro něj dělá: profil, u fakturovaného klienta fakturační soubor, dokumenty, drobnosti a podprojekty.
 
@@ -12,6 +12,8 @@ Rozhoduje cesta projektového adresáře, ve worktree layoutu cesta kontejneru:
 |---|---|---|
 | `~/Clients/<Client>` | **klient** | *Klient* |
 | hlouběji pod `~/Clients/<Client>/` | **podprojekt** klienta | *Podprojekt* |
+| `~/Demo/<Client>`, který je vymyšlený klient | **cvičný klient** | *Klient* s odchylkami z *Cvičného klienta* |
+| hlouběji pod cvičným klientem | **podprojekt** cvičného klienta | *Podprojekt* s odchylkami z *Cvičného klienta* |
 | jinde | běžný projekt | nic |
 
 Řekni nahlas, co jsi rozpoznal. U klienta, který ještě nemá ve složce `invoicing.md`, se pak **zeptej přes `AskUserQuestion`, jestli se mu fakturuje** (*fakturuje se* / *pracuje se pro něj bez fakturace* / *ani jedno*). Na odpovědi stojí, jestli vznikne fakturační soubor, a ze slugu se nepozná. Kde soubor už je, odpověď dává jeho existence a znovu se neptá.
@@ -90,6 +92,19 @@ Nálezy jdou do tří skupin souhrnu v režimu `update` jako všechny ostatní.
   - **Nesplní-li ani jednu podmínku**, patří do klientského repozitáře: krok 3 je *Nic* bez ptaní, kroky 4 a 8 odpadají. Průběžná kontrola se počítá pro repozitář, takže potřebuje-li podprojekt kontrakt příkazů, je to důvod pro vlastní repozitář – zeptej se.
   - **Splní-li některou**, dostane vlastní repozitář (smí i worktree layout) a jeho cestu doplň do `.gitignore` klientské složky. Vlastní remote je soukromý jako u klienta, pokud to není klientův remote.
 - **Krok 13:** *Profil organizace* se nepoužije; ostatní doménové checklisty platí jako jinde.
+
+## Cvičný klient
+
+Vymyšlená organizace v `~/Demo` (`~/.claude/CLAUDE.md`, *Co kde na disku leží*), na které se na školení a streamu ukazuje, jak funguje klientská složka. Platí pro ni *Klient* a *Podprojekt* s `~/Demo` místo `~/Clients` a k tomu odchylky níž. **Všechny mají jeden důvod: vymyšlený klient nesmí zanechat stopu ve skutečné evidenci**, jinak se dostane mezi skutečné klienty v `~/Context` a do fakturace.
+
+- **Rozpoznání:** složka přímo v `~/Demo` je vymyšlený klient, nebo cvičný projekt, a z cesty se to nepozná. Má-li `CLAUDE.md` sekci `## Klient`, je to klient; jinak se zeptej přes `AskUserQuestion` (*vymyšlený klient* / *cvičný projekt*). Cvičný projekt je běžný projekt a nic z tohoto souboru pro něj neplatí. Hlouběji je podprojekt jen pod vymyšleným klientem, jinak běžný projekt.
+- **Kritérium, kdy složka vzniká, neplatí** – cvičná složka vzniká, kdykoliv je co ukazovat. Otázka na fakturaci zůstává, protože na ní stojí, jestli vznikne `invoicing.md`.
+- **Převod se nedělá nikdy** a `~/Context/Organizations/` se neotvírá. Leží-li tam profil stejného jména, ohlas to a zeptej se, jestli má složka opravdu být cvičná – skutečná organizace do `~/Demo` nepatří.
+- **Obsah profilu a fakturačního souboru je vymyšlený:** navrhni ho sám podle toho, co se bude ukazovat, a nech ho potvrdit; značka `*doplnit*` zůstane jen tam, kde má být mezera k ukázce. Skutečná osoba, organizace, kontakt ani sazba do něj nepatří, protože se ukazuje na obrazovce.
+- **Fakturoid ani Clockify se nevolají:** identifikátory v *Napojení* jsou `nemá` a pole *Projekty* je `~/Demo/<Client>`. `/invoicing` cvičného klienta nevidí, protože hledá jen v `~/Clients/*/invoicing.md` – a tak to má zůstat.
+- **Odkazy v `~/Context` se nezapisují** (*Profil a fakturační soubor*, bod 3, odpadá) a *Revize* je nehledá; najde-li je, je to nález k odstranění.
+- **Krok 3:** vynucený soukromý remote neplatí, protože vymyšlené sazby nic neprozradí; viditelnost se volí jako u běžného projektu.
+- **Zápis mimo projekt** míří jen do repozitářů v `~/Demo`.
 
 ## Zápis mimo projekt
 

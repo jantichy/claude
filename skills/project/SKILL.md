@@ -1,6 +1,6 @@
 ---
 name: project
-description: Skill se použije, když uživatel zadá "/project", nebo chce založit nový projekt v čistém adresáři, přenastavit už existující projekt (metadata projektu a jejich propsání do Repository details na GitHubu, git, worktree layout, standardní struktura docs/, autocommit, paměťová politika, typ projektu, doménové checklisty), anebo dorovnat dřív nastavený projekt na aktuální podobu standardů a konfigurační vrstvy – revize souladu struktury, dokumentace, sekcí CLAUDE.md, kontraktů a importů. Pod ~/Clients zakládá a převádí i klientskou složku – profil klienta, fakturační soubor a odkazy na ně v ~/Context – a podprojekty, které profil dědí. Umí i operativní projekt: adresář s vlastními dokumenty uživatele, ve kterém Claude bez pokynu nic nemění a všechno si zapisuje jen do CLAUDE.md. Interaktivní wizard, který se ptá krok po kroku.
+description: Skill se použije, když uživatel zadá "/project", nebo chce založit nový projekt v čistém adresáři, přenastavit už existující projekt (metadata projektu a jejich propsání do Repository details na GitHubu, git, worktree layout, standardní struktura docs/, autocommit, paměťová politika, typ projektu, doménové checklisty), anebo dorovnat dřív nastavený projekt na aktuální podobu standardů a konfigurační vrstvy – revize souladu struktury, dokumentace, sekcí CLAUDE.md, kontraktů a importů. Pod ~/Clients zakládá a převádí i klientskou složku – profil klienta, fakturační soubor a odkazy na ně v ~/Context – a podprojekty, které profil dědí; pod ~/Demo i vymyšleného klienta na ukázky bez zápisu do ~/Context. Umí i operativní projekt: adresář s vlastními dokumenty uživatele, ve kterém Claude bez pokynu nic nemění a všechno si zapisuje jen do CLAUDE.md. Interaktivní wizard, který se ptá krok po kroku.
 argument-hint: [create|adopt|update]
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion, Skill]
 ---
@@ -17,7 +17,7 @@ Interaktivně nastaví projekt v aktuálním adresáři a zapíše vše do proje
 
 **Vedle standardního projektu, ve kterém Claude sám tvoří, zakládá i operativní projekt** – adresář s uživatelovými vlastními dokumenty, nad kterým Claude jen pracuje a jehož jedinou stopou jsou soubory `CLAUDE.md` – v kořeni a ve složkách témat. Průvodce je v něm zkrácený na pár otázek; drží ho [`operative.md`](operative.md).
 
-**Pod `~/Clients` rozliší klientskou složku a podprojekt klienta** a ke kterémukoliv režimu přidá, co k nim patří: profil klienta, fakturační soubor a odkazy na ně v `~/Context`. Drží to [`client.md`](client.md).
+**Pod `~/Clients` rozliší klientskou složku a podprojekt klienta** a ke kterémukoliv režimu přidá, co k nim patří: profil klienta, fakturační soubor a odkazy na ně v `~/Context`. **V `~/Demo` totéž pro vymyšleného klienta** na ukázky, jen bez jakékoliv stopy ve skutečné evidenci. Drží to [`client.md`](client.md).
 
 Režim **`update` je hlavní důvod, proč je skill opakovatelný.** Standardy a skilly se vyvíjejí dál, kdežto projekty založené za starého nastavení zůstávají stát – a rozdíl se z projektu sám nepozná. Druhý běh je tedy plnohodnotná kontrola, ne jen verifikace, že se nic nezměnilo.
 
@@ -90,7 +90,7 @@ Pomocí **Glob** (ne Bash `git`, aby nenaskočila zbytečná chybová hláška) 
 - **Projekt, kterým už `/project` prošel** → režim `update`. Poznáš ho podle **bloku metadat na začátku projektového `CLAUDE.md`** – řádku `- **Slug:**`. Ten blok nezakládá nic jiného, takže je to spolehlivý otisk. Pokračuj krokem 14 – u operativního projektu revizí v [`operative.md`](operative.md) (*Standardní, nebo operativní projekt* níž).
 - **Cokoliv jiného** → režim `adopt`.
 
-**Leží-li projektový adresář pod `~/Clients`, načti si [`client.md`](client.md)** a řiď se jím ve všech krocích, které jmenuje – rozliší klientskou složku od podprojektu a u klienta pozná převod profilu, který už leží v `~/Context` – režim se tím nemění.
+**Leží-li projektový adresář pod `~/Clients` nebo `~/Demo`, načti si [`client.md`](client.md)** a řiď se jím ve všech krocích, které jmenuje – rozliší klientskou složku od podprojektu a u klienta pozná převod profilu, který už leží v `~/Context` – režim se tím nemění.
 
 Řekni nahlas, který režim to je a podle čeho jsi to poznal. Trvá-li uživatel na plném průchodu průvodcem i nad nastaveným projektem, ber to jako pokyn a jeď režim `adopt`.
 
