@@ -116,7 +116,7 @@ class LockUnlock(unittest.TestCase):
             result = self.zsh("lock demo")
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("nejde zamknout", result.stdout)
-            self.assertIn("sleep", result.stdout)
+            self.assertNotIn("dissent", result.stdout, "lock vypisuje holý výstup diskutil")
             self.assertTrue(is_mounted(mp), "lock odpojil klienta, ve kterém něco běží")
         finally:
             holder.kill()

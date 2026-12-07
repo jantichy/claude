@@ -12,7 +12,7 @@
 # klienta vstoupí, `lock` z něj vystoupí – shell, který v klientovi stojí,
 # by jinak odpojení sám blokoval. Násilné odpojení tu schválně není: dokud
 # v klientovi běží session Clauda nebo je v něm otevřený soubor, macOS
-# odpojení odmítne a `lock` řekne, který proces ho drží.
+# odpojení odmítne a `lock` řekne, že v klientovi něco běží.
 
 # Složka, ve které se klienti hledají: aktuální, a stojím-li uvnitř
 # odemčeného klienta, ta, ve které leží jeho obraz.
@@ -179,10 +179,8 @@ lock() {
   fi
   local mp="$dir/$name"
   [[ $PWD == $mp || $PWD == $mp/* ]] && cd "$dir"
-  local err
-  if ! err=$(diskutil eject "$mp" 2>&1 >/dev/null); then
-    print -r -- "Klienta „$name“ nejde zamknout – něco v něm běží:"
-    print -r -- "$err" | grep -i 'dissent' | sed 's/^/  /'
+  if ! diskutil eject "$mp" >/dev/null 2>&1; then
+    print -r -- "Klienta „$name“ nejde zamknout – něco v něm běží."
     return 1
   fi
   print -r -- "Klient „$name“ je zamčený."
