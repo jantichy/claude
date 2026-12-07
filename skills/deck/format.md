@@ -31,7 +31,7 @@ Uvnitř textu:
 
 | Typ | Co nese |
 |---|---|
-| `title` | `#` titulek, běžné řádky podtitulek |
+| `title` | `#` titulek, běžné řádky podtitulek. Argument `figure=<kresba>` přidá vpravo kresbu `<kresba>.py` ze složky zdroje (funkce `html(args)`, plocha 680 × 680 px, ostatní argumenty dostane kresba) a název s podtitulkem zúží – jen deck na claude.ai |
 | `section` | mezislajd – **jen předěl, kterým začíná nová část přednášky**: `#` nadpis, běžné řádky podtitulek. Argument `qr=<adresa>` přidá vpravo dole QR kód na tu adresu |
 | `claim` | samostatné sdělení – pointa nebo tvrzení, které má zaznít samo: `#` tvrzení velkým písmem na světlém pozadí, běžné řádky podtitulek. **Na sdělení se nepoužívá `section`** – tmavý mezislajd ohlašuje začátek nové části a publikum by se ve struktuře ztratilo |
 | `bullets` | `#` nadpis, pod ním odrážky a běžné řádky; `=` pointa dole na slajdu – sdělení, které k odrážkám nepatří jako další položka |

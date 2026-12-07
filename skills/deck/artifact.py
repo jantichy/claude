@@ -264,7 +264,20 @@ def card(blk, cls):
 
 
 def r_title(sid, s, ctx):
-    return opening(sid, s, "is-dark jt-opening", "h1", "display-title", sub(s))
+    # figure=<kresba> přidá vpravo kresbu ze složky zdroje; ostatní argumenty dostane kresba
+    fig = next((a[7:] for a in s["args"] if a.startswith("figure=")), None)
+    if not fig:
+        return opening(sid, s, "is-dark jt-opening", "h1", "display-title", sub(s))
+    rest = dict(s, args=[a for a in s["args"] if not a.startswith("figure=")])
+    body = drawing(rest, ctx["base"], fig)
+    return opening(
+        sid,
+        s,
+        "is-dark jt-opening has-figure",
+        "h1",
+        "display-title",
+        sub(s) + f'<div class="jt-cover-figure">\n{body}</div>\n',
+    )
 
 
 def r_section(sid, s, ctx):
