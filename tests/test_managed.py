@@ -28,12 +28,12 @@ class Build(unittest.TestCase):
             "mcp__claude_ai_Gmail__send_message",
         ]
         result = managed.build({"permissions": {"deny": deny}})
-        self.assertEqual(result["permissions"]["deny"], deny)
+        self.assertEqual(result["permissions"]["deny"], deny + [managed.SELF_EDIT_RULE])
 
     def test_drops_everything_else(self):
         deny = ["Bash(git push --force:*)", "Bash(git cc:*)", "WebFetch", "Write(//x)"]
         result = managed.build({"permissions": {"deny": deny}})
-        self.assertEqual(result["permissions"]["deny"], [])
+        self.assertEqual(result["permissions"]["deny"], [managed.SELF_EDIT_RULE])
 
     def test_bypass_always_disabled(self):
         for settings in (
@@ -50,7 +50,13 @@ class Build(unittest.TestCase):
         result = managed.build(
             {"permissions": {"deny": ["ReadMcpResourceTool", "EditNotebook"]}}
         )
-        self.assertEqual(result["permissions"]["deny"], [])
+        self.assertEqual(result["permissions"]["deny"], [managed.SELF_EDIT_RULE])
+
+    def test_self_edit_rule_ships_disabled(self):
+        # Zapnuté by Claudovi zakázalo upravit si nastavení i na žádost;
+        # zapíná se jen ručně v ukázce, ne generátorem.
+        self.assertTrue(managed.SELF_EDIT_RULE.endswith(".DISABLED)"))
+        self.assertIn(managed.SELF_EDIT_RULE, managed.build({})["permissions"]["deny"])
 
     def test_real_settings_yield_valid_json(self):
         settings = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))

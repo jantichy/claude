@@ -11,6 +11,14 @@ chrání tajemství a poštu (`Read`, `Edit` a nástroje Gmailu); git příkazy
 zůstávají jen v uživatelském nastavení, protože hlídají historii, ne únik.
 K tomu vždycky vypnutý režim bypass.
 
+Navíc stojí v managed souboru připravené, ale vypnuté pravidlo proti úpravě
+samotného `settings.json` (`SELF_EDIT_RULE`). Vypnuté je příponou `.DISABLED`,
+takže je platné a na nic nemíří; zapne se smazáním přípony přímo v managed
+souboru (`sudo nano`). Komentář místo přípony nejde – soubor je JSON a managed
+settings, které nejdou načíst, nespustí žádnou session. Zapnuté pravidlo
+zastaví nástroje Edit a Write, přesměrování i `sed -i`, ne skript, který
+soubor otevře sám; a Claude si pak nastavení neupraví ani na žádost.
+
 Použití:
   python3 hooks/managed.py OUT        zapíše výtah do souboru OUT
   python3 hooks/managed.py --check    porovná výtah s nainstalovaným souborem
@@ -28,6 +36,7 @@ SETTINGS = ROOT / "settings.json"
 INSTALLED = Path("/Library/Application Support/ClaudeCode/managed-settings.json")
 PROTECTED_TOOLS = ("Read(", "Edit(")
 PROTECTED_PREFIXES = ("mcp__claude_ai_Gmail__",)
+SELF_EDIT_RULE = "Edit(~/.claude/settings.json.DISABLED)"
 
 
 def is_protected(rule):
@@ -38,7 +47,7 @@ def build(settings):
     deny = settings.get("permissions", {}).get("deny", [])
     return {
         "permissions": {
-            "deny": [rule for rule in deny if is_protected(rule)],
+            "deny": [rule for rule in deny if is_protected(rule)] + [SELF_EDIT_RULE],
             "disableBypassPermissionsMode": "disable",
         }
     }
