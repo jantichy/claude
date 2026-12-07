@@ -46,6 +46,7 @@
       "Bash(awk:*)",
       "Bash(openssl:*)",
       "Bash(curl -I:*)",
+      "Bash(curl:*)",
       "Bash(jq:*)",
       "Bash(pdftotext:*)",
       "Bash(pdfinfo:*)",
