@@ -168,9 +168,11 @@ lock() {
   print -r -- "Klient „$name“ je zamčený."
 }
 
-# Doplňování Tabem: unlock nabízí zamčené klienty, lock odemčené.
-_unlock_complete() { compadd -- ${(f)"$(_lock_images)"} }
-_lock_complete() { compadd -- ${(f)"$(_lock_unlocked)"} }
+# Doplňování Tabem: unlock nabízí zamčené klienty, lock odemčené; stejně
+# jako funkce bez ohledu na velikost písmen a i podle kusu ze středu jména.
+_lock_matcher='m:{[:lower:][:upper:]}={[:upper:][:lower:]} l:|=* r:|=*'
+_unlock_complete() { compadd -M "$_lock_matcher" -- ${(f)"$(_lock_images)"} }
+_lock_complete() { compadd -M "$_lock_matcher" -- ${(f)"$(_lock_unlocked)"} }
 if (( $+functions[compdef] )); then
   compdef _unlock_complete unlock
   compdef _lock_complete lock
