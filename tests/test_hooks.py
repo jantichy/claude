@@ -1302,8 +1302,9 @@ class BypassLock(unittest.TestCase):
 class SecretGuard(unittest.TestCase):
     """`secret-guard.py` zastaví Bash příkaz, který čte existující tajemství.
 
-    Deny `Read(//**/.env)` hlídá jen nástroj Read; shell kolem něj prošel
-    (`. ./.env`, `grep KEY .env`) a hodnota mohla skončit v transcriptu. Oba
+    Deny `Read(//**/.env)` zastaví nástroj Read a `cat`, `head`, `tail`, `sed`
+    a `tee`; jiné příkazy shellu kolem něj prošly (`. ./.env`, `grep KEY .env`)
+    a hodnota mohla skončit v transcriptu. Oba
     směry se testují: propuštěné čtení vrací díru, falešný poplach nad
     dokumentací nebo zprávou commitu, která `.env` jen zmiňuje, vede k vypnutí
     hooku, který běží před každým příkazem.

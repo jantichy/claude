@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """PreToolUse hook: zastaví Bash příkaz, který čte soubor s tajemstvím.
 
-Deny pravidla `Read(//**/.env)` a spol. v `settings.json` hlídají jen nástroj
-Read. Shell kolem nich projde bez povšimnutí – `. ./.env`, `grep KEY .env`,
-`cat`, `cp` i `python3 -c "open('.env')"` –, a hodnota pak skončí v kontextu
-a v transcriptu, kdykoliv ji příkaz nebo chybová hláška vypíše.
+Deny pravidla `Read(//**/.env)` a spol. v `settings.json` zastaví nástroj Read
+i souborové příkazy, které Claude Code v shellu rozpozná (`cat`, `head`, `tail`,
+`sed`, `tee` a cíle přesměrování). Ostatní kolem nich projdou bez povšimnutí –
+`. ./.env`, `grep KEY .env`, `cp` i `python3 -c "open('.env')"` –, a hodnota
+pak skončí v kontextu a v transcriptu, kdykoliv ji příkaz nebo chybová hláška
+vypíše.
 
 Seznam tajemství se **nečte z výčtu tady**, ale z těch deny pravidel: jsou
 jediný zdroj pravdy, a co se do nich přidá, hlídá hook od té chvíle taky.

@@ -99,7 +99,7 @@ Hook při pushi na GitHub zjistí, jestli je repozitář veřejný, a projde odc
 
 ## Čtení tajemství přes shell (`secret-guard.py` jako `PreToolUse` hook)
 
-Deny `Read(//**/…)` hlídá jen nástroj Read; Bash kolem něj procházel (`. ./.env`, `grep KEY .env`) a hodnota mohla skončit v transcriptu. Hook bere seznam tajemství z týchž deny pravidel a zastaví příkaz, jehož slovo odpovídá vzoru a odkazuje na existující soubor.
+Deny `Read(//**/…)` zastaví nástroj Read i souborové příkazy, které Claude Code v shellu rozpozná (`cat`, `head`, `tail`, `sed`, `tee` a cíle přesměrování – [Permissions](https://code.claude.com/docs/en/permissions)); jiné příkazy kolem něj procházely (`. ./.env`, `grep KEY .env`) a hodnota mohla skončit v transcriptu. Hook bere seznam tajemství z týchž deny pravidel a zastaví příkaz, jehož slovo odpovídá vzoru a odkazuje na existující soubor.
 
 | Čím se obejde | Co to chytí | Stav |
 |---|---|---|
