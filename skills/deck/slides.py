@@ -84,8 +84,9 @@ def nb(html):
     if ADDRESS.fullmatch(html.strip()):
         url = html.strip()
         href = url if url.startswith("http") else "https://" + url
-        # světle modrý a podtržený i na bílém – vědomá odchylka od brand booku (decisions.md)
-        return f'<a href="{href}" style="color:#6EB5E7;text-decoration:underline;text-decoration-color:#6EB5E7">{url}</a>'
+        # světle modrý i na bílém – vědomá odchylka od brand booku; bez podtržení, protože
+        # claude.ai ho kreslí barvou okolního textu (decisions.md)
+        return f'<a href="{href}" style="color:#6EB5E7;text-decoration:none">{url}</a>'
     parts = re.split(r"(<[^>]+>)", html)
     return "".join(p if p.startswith("<") else nb_text(p) for p in parts).replace(
         "\u00a0", "&nbsp;"

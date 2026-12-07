@@ -20,7 +20,7 @@ Uvnitř textu:
 
 - **`|`** ručně zalamuje řádek. V tabulce místo toho odděluje buňky.
 - **Text v zpětných apostrofech** se sází písmem Roboto Mono. V tabulce se to neděje – apostrofy v ní zůstanou vidět.
-- **Řádek, který je celý jen adresou webu** (odrážka, podtitulek, kontakt), je v decku na claude.ai klikací odkaz, světle modrý a podtržený; adresa uprostřed věty odkazem není.
+- **Řádek, který je celý jen adresou webu** (odrážka, podtitulek, kontakt), je v decku na claude.ai klikací odkaz, světle modrý a bez podtržení; adresa uprostřed věty odkazem není.
 - **Pevnou mezeru** za krátkou předložkou, spojkou a číslem doplní generátor sám; do zdroje se nepíše.
 - **`DOHLEDAT:`** v poznámkách značí údaj, který ještě chybí nebo se musí ověřit. Generátor ho nehlídá, hledá se grepem.
 - **Poznámky mají dvě patra** podle `~/Context/Design/slides.md`, *Provoz a technika*: nahoře odrážky `> • <bod>`, pak dva řádky `>`, čára `> ────────────`, řádek `>` a podrobný text, mezi jeho odstavci vždy řádek `>`. Poznámka na jeden krátký řádek zůstává bez pater.
