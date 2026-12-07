@@ -64,3 +64,6 @@ __pycache__/
 # .gitignore je drží mimo veřejný repozitář
 .env
 .env.*
+
+# Koš automatického úklidu skillů – drží i proprietární skilly, do veřejného repozitáře nesmí
+skills/.trash/
