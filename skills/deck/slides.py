@@ -72,8 +72,8 @@ def nb_text(t):
     return t
 
 
-# Řádek, který je celý jen adresou webu, je odkaz: adresa uprostřed věty ani jméno souboru
-# (settings.local.json) odkazem nejsou, proto celý řádek a jen běžné koncovky domén.
+# Řádek, který je celý jen adresou webu, se sází světle modře: adresa uprostřed věty ani jméno
+# souboru (settings.local.json) se nebarví, proto celý řádek a jen běžné koncovky domén.
 ADDRESS = re.compile(
     r"(?:https?://)?(?:[a-z0-9-]+\.)+(?:cz|sk|com|ai|org|io|dev|net|eu|de)(?:/[^\s<>\"]*)?",
     re.IGNORECASE,
@@ -82,11 +82,8 @@ ADDRESS = re.compile(
 
 def nb(html):
     if ADDRESS.fullmatch(html.strip()):
-        url = html.strip()
-        href = url if url.startswith("http") else "https://" + url
-        # světle modrý i na bílém – vědomá odchylka od brand booku; bez podtržení, protože
-        # claude.ai ho kreslí barvou okolního textu (decisions.md)
-        return f'<a href="{href}" style="color:#6EB5E7;text-decoration:none">{url}</a>'
+        # prostý text, ne odkaz: claude.ai odkaz vždy podtrhne barvou odstavce (decisions.md)
+        return f'<span style="color:#6EB5E7">{html.strip()}</span>'
     parts = re.split(r"(<[^>]+>)", html)
     return "".join(p if p.startswith("<") else nb_text(p) for p in parts).replace(
         "\u00a0", "&nbsp;"
