@@ -85,7 +85,7 @@ def nb(html):
         url = html.strip()
         href = url if url.startswith("http") else "https://" + url
         # světle modrý a podtržený i na bílém – vědomá odchylka od brand booku (decisions.md)
-        return f'<a href="{href}" style="color:#6EB5E7;text-decoration:underline">{url}</a>'
+        return f'<a href="{href}" style="color:#6EB5E7;text-decoration:underline;text-decoration-color:#6EB5E7">{url}</a>'
     parts = re.split(r"(<[^>]+>)", html)
     return "".join(p if p.startswith("<") else nb_text(p) for p in parts).replace(
         "\u00a0", "&nbsp;"
