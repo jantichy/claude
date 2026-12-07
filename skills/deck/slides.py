@@ -72,7 +72,20 @@ def nb_text(t):
     return t
 
 
+# Řádek, který je celý jen adresou webu, je odkaz: adresa uprostřed věty ani jméno souboru
+# (settings.local.json) odkazem nejsou, proto celý řádek a jen běžné koncovky domén.
+ADDRESS = re.compile(
+    r"(?:https?://)?(?:[a-z0-9-]+\.)+(?:cz|sk|com|ai|org|io|dev|net|eu|de)(?:/[^\s<>\"]*)?",
+    re.IGNORECASE,
+)
+
+
 def nb(html):
+    if ADDRESS.fullmatch(html.strip()):
+        url = html.strip()
+        href = url if url.startswith("http") else "https://" + url
+        # barva okolního textu a bez podtržení: slajd vypadá stejně, jen jde kliknout
+        return f'<a href="{href}" style="color:inherit;text-decoration:none">{url}</a>'
     parts = re.split(r"(<[^>]+>)", html)
     return "".join(p if p.startswith("<") else nb_text(p) for p in parts).replace(
         "\u00a0", "&nbsp;"
