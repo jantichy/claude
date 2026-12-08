@@ -329,6 +329,7 @@ Záznamy běhů `/review`, `/oponent`, `/consistency` a `/end` nad tímhle repoz
 
 ## Odvedená práce
 
+- [x] **Vymazané osobní údaje Jana Nováka** (8. 12. 2026). Z konfigurace zmizely údaje klienta, které nám v předchozích commitech nechtěně proklouzly: Jan Novák, Smyšlená 1, 999 99 Neexistov, tel. +420 123 456 789, narozen 1. dubna 1970.
 - [x] **`/end` nabízí práci k udělání jako první volbu *Vyřešit teď*** (30. 11. 2026). Položka fronty rozhodnutí, která je dodělávkou nebo úpravou v jiném projektu či v `~/Context`, má na prvním místě volbu udělat to rovnou v zapracování, i mimo uklízený projekt; zápis do todo stojí až vedle. Zdůvodnění drží `skills/end/decisions.md`.
 - [x] **`/end` a `/merge` vypisují v závěru prompt pro novou session** (24. 11. 2026). Po zápisu přerušené práce vždy, jinak jen u jediného zjevného pokračování; odrážka má pevné znění „`/clear` a v nové session `/next` nebo prompt:“, prompt stojí pod ní na vlastním řádku jako kód v řádku, jen odkazuje na zápis v souborech a vkládá se po `/clear` místo `/next`. Pravidlo drží `skills/handoff.md`, *Prompt pro novou session*; šablona odrážky stojí doslova i v `/end` a `/merge` a shodu hlídá test.
 - [x] **Lint kontraktu je zelený i nad `/deck`** (24. 11. 2026). `preview.sh` přepsaný ze zsh na bash, `render` a `set_text` v `build.py` rozdělené pod práh složitosti a soubor naformátovaný; obě existující prezentace vycházejí bajt po bajtu stejně.
