@@ -58,6 +58,11 @@ Zkomoleniny, které whisper dělá **opakovaně u kohokoliv**, kdo mluví o dan�
 | cloud kód, Cloud Code | Claude Code | **Rozhoduje kontext:** Cloud Code je i rozšíření Google Cloudu do IDE |
 | antropik, Andromik, Andropik | Anthropic | firma za Claudem |
 | Bixvery | BigQuery | |
+| Lomeno MCP, Lomano Config, Lomano Premišil | /mcp, /config, /permissions | **„lomeno X“ je slash příkaz** Claude Code – lomítko vyslovené slovem |
+| ad dir | /add-dir | slash příkaz Claude Code |
+| HD util | hdiutil | nástroj macOS na disky a obrazy |
+| v SL2 | WSL2 | Windows Subsystem for Linux |
+| S-click | Sklik | reklamní systém Seznamu; skloňuje se česky („Skliku“) |
 | eskujelko, kvělek, SPL-ko | SQLko | dotaz v SQL; skloňuje se česky |
 | lapičko, aptičku | APIčko | skloňuje se česky |
 | jojnovat | joinovat | spojování tabulek |
