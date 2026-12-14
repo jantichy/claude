@@ -141,6 +141,8 @@ Dokumentace návrhu říká, jak to je; záznam rozhodnutí, proč to tak je. Ne
 
 Každé pravidlo, fakt a instrukce existuje na **právě jednom** místě; ostatní odkazují, nekopírují. Potřeba dvou míst je chyba designu – najdi vyšší úroveň, kam to patří. Hlídá se před vznikem (*Detekce konfliktů před přidáním*) i po něm (*Živá struktura*).
 
+**Co se svou povahou týká víc oblastí, nepatří žádné z nich** – předpis, který platí pro měření i pro rozesílky, značka, ze které čerpá web i prezentace. Dostane vlastní místo členěné podle vlastní osy (právo podle právních témat, ne podle oborů) a oblasti na ně odkazují, i když ho dnes potřebuje jen jedna; u oblasti zůstane jen to, co je jen její. Pointa: tentýž zákon vyložený zvlášť u každého oboru se dřív nebo později vyloží dvakrát jinak a úvaha, kdy už je věc dost sdílená na přestěhování, nepadne nikdy.
+
 **Výjimka – text pro subagenta:** prompt pro agenta bez kontextu session si potřebná pravidla nese opsaná celá, protože odkaz do nenačteného souboru je mrtvý.
 
 **Počet, který vzniká jinde, neopisuj číslem** – odkaž na zdroj nebo piš bez čísla. Číslo zůstává jen tam, kde ho měří test, nebo kde samo je pravidlem.
