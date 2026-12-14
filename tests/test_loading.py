@@ -19,6 +19,7 @@ Spouští se: python3 tests/run.py
 import contextlib
 import importlib.util
 import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -604,6 +605,48 @@ class Graph(Fixture):
         self.assertEqual(len(imports), 1, f"import má být jedna plná čára: {lines}")
         self.assertEqual(len(links), 1, f"odkaz má být jiná čára: {lines}")
         self.assertTrue(any("3px" in line for line in lines), "import má silnou čáru")
+
+
+class Tree(Fixture):
+    """Logický strom: všechny soubory podle adresářů, bez ohledu na načítání."""
+
+    def tree(self):
+        code, out, _ = call(self.argv("tree", (), (ROOT_FILE,), None))
+        self.assertEqual(code, 0)
+        return json.loads(out)
+
+    def test_tree_lists_every_file_by_folder(self):
+        self.write(ROOT_FILE, "# Kořen\n\n@~/.claude/standards/rules.md\n")
+        self.files(
+            {
+                "claude/standards/rules.md": "# Pravidla\n",
+                "claude/standards/loading.md": "# Kaskáda\n\nJak se načítá.\n",
+                "ctx/Dom/dom.md": "# Doména\n\nÚvod domény.\n",
+                "ctx/Dom/orphan.md": "# Sirotek\n",
+                "ctx/Dom/kit/kit.md": "# Sada\n",
+                "ctx/Dom/kit/part.md": "# Část\n",
+                "ctx/Dom/notes/a.md": "# A\n",
+                "ctx/Dom/.hidden/x.md": "# Skryté\n",
+                "ctx/Bare/one.md": "# Jedna\n",
+            }
+        )
+        data = self.tree()
+        self.assertEqual(
+            [n["path"] for n in data["core"]],
+            ["~/.claude/CLAUDE.md", "~/.claude/standards/rules.md"],
+        )
+        self.assertEqual([n["name"] for n in data["standards"]], ["loading.md"])
+        self.assertEqual(data["standards"][0]["desc"], "Jak se načítá.")
+        dom, bare = sorted(data["context"], key=lambda n: n["name"])[::-1]
+        self.assertEqual((dom["name"], dom["count"], dom["main"]), ("Dom", 4, True))
+        self.assertEqual(dom["title"], "Doména")
+        names = {c["name"]: c for c in dom["children"]}
+        self.assertEqual(set(names), {"orphan.md", "kit/", "notes/"})
+        self.assertEqual((names["kit/"]["count"], names["kit/"]["main"]), (1, True))
+        self.assertEqual(names["notes/"]["main"], False)
+        self.assertEqual(
+            (bare["name"], bare["count"], bare["main"]), ("Bare", 1, False)
+        )
 
 
 class RepositoryStandards(unittest.TestCase):

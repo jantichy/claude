@@ -35,6 +35,7 @@ vstup); import má cenu nula, ostatní hrana jedna.
 Použití:
   loading.py check --entry <soubor> [--entry …] [--skills <adresář>] [--map ~/X=<adresář>] <adresář> […]
   loading.py graph --entry <soubor> [--skills <adresář>] [--map …] [--json]
+  loading.py tree --entry <soubor> [--map …]
 
 `--map` přesměruje cesty `~/…` (v CI leží repozitáře jinde než v domovském
 adresáři); výchozí je `~/Context` a `~/.claude` v domovském adresáři a podle
@@ -46,7 +47,8 @@ nich se počítají i kořeny domén.
   - soubor hlouběji než MAX_DEPTH,
   - pokyn „načti si“ s cestou mimo blok,
   - blok, který není první sekcí `##` souboru.
-`graph` vypíše graf ve formátu Mermaid. `graph --json` vypíše data pro interaktivní stránku s grafem
+`tree` vypíše logický strom souborů jako JSON – jádro, standardy a domény
+podle adresářů, bez ohledu na načítání. `graph` vypíše graf ve formátu Mermaid. `graph --json` vypíše data pro interaktivní stránku s grafem
 (uzly s hloubkou a skupinou, hrany s druhem) – Mermaid je u stovek uzlů
 nečitelný a stránka ho nepoužívá.
 
@@ -495,9 +497,105 @@ def graph_json(cascade, entries, skill_dirs):
     return {"nodes": nodes, "edges": out}
 
 
+def summary(path):
+    """Nadpis souboru a jeho první odstavec, zkrácený na pár řádků náhledu."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return "", ""
+    title, paragraph = "", ""
+    for _, line in lines_outside_fences(text):
+        line = line.strip()
+        if not title and line.startswith("# "):
+            title = line[2:].strip()
+        elif title and line and not line.startswith(("#", "-", "*", "|", ">", "@")):
+            paragraph = line
+            break
+    paragraph = re.sub(r"[*`]", "", paragraph)
+    if len(paragraph) > 240:
+        paragraph = paragraph[:240].rsplit(" ", 1)[0] + " …"
+    return title, paragraph
+
+
+def visible_md(folder):
+    """Soubory `.md` pod adresářem bez skrytých adresářů a mezipaměti."""
+    return [
+        p
+        for p in folder.rglob("*.md")
+        if not any(
+            part.startswith(".") or part == "__pycache__"
+            for part in p.relative_to(folder).parts
+        )
+    ]
+
+
+def file_node(path, cascade):
+    title, desc = summary(path)
+    return {
+        "name": path.name,
+        "path": cascade.shown(path),
+        "title": title,
+        "desc": desc,
+    }
+
+
+def folder_node(folder, cascade, name=None):
+    """Adresář jako uzel stromu: zastupuje ho hlavní soubor, má-li ho."""
+    main = folder_main(folder)
+    files = sorted(
+        p for p in folder.glob("*.md") if not main or p.resolve() != main.resolve()
+    )
+    subfolders = sorted(
+        d
+        for d in folder.iterdir()
+        if d.is_dir() and not d.name.startswith(".") and visible_md(d)
+    )
+    node = file_node(main, cascade) if main else {"title": "", "desc": ""}
+    node.update(
+        {
+            "name": name or f"{folder.name}/",
+            "path": cascade.shown(main) if main else f"{cascade.shown(folder)}/",
+            "main": main is not None,
+            "count": len(visible_md(folder)) - (1 if main else 0),
+            "children": [file_node(p, cascade) for p in files]
+            + [folder_node(d, cascade) for d in subfolders],
+        }
+    )
+    return node
+
+
+def tree_json(cascade, entries):
+    """Logický strom pro stránku: jádro, standardy a domény `~/Context`.
+
+    Jádro je vstupní soubor a co natvrdo importuje, standardy ostatní soubory
+    v `~/.claude/standards/`, domény adresáře `~/Context` se soubory `.md`.
+    Podle načítání se nic neřadí – to je vrstva nad stromem.
+    """
+    core = []
+    for entry in entries:
+        core.append(entry)
+        core += cascade.imports(entry, entry.read_text(encoding="utf-8"))
+    standards = cascade.tilde("~/.claude/standards")
+    context = cascade.tilde("~/Context")
+    domains = sorted(
+        d
+        for d in context.iterdir()
+        if d.is_dir() and not d.name.startswith(".") and visible_md(d)
+    )
+    return {
+        "core": [file_node(p, cascade) for p in core],
+        "standards": [
+            file_node(p, cascade)
+            for p in sorted(standards.glob("*.md"))
+            if p.resolve() not in core
+        ],
+        "context": [folder_node(d, cascade, name=d.name) for d in domains],
+    }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Kaskáda načítání: kontrola a graf.")
-    parser.add_argument("mode", choices=["check", "graph"])
+    parser.add_argument("mode", choices=["check", "graph", "tree"])
     parser.add_argument(
         "folders", nargs="*", type=Path, help="adresáře, jejichž soubory se kontrolují"
     )
@@ -548,6 +646,9 @@ def main(argv=None):
     depth, edges, whole = walk(cascade, entries, skill_dirs)
     roots = {p for p in whole if not any(p.is_relative_to(s) for s in skill_dirs)}
 
+    if args.mode == "tree":
+        print(json.dumps(tree_json(cascade, entries), ensure_ascii=False))
+        return 0
     if args.mode == "graph" and args.json:
         data = graph_json(cascade, entries, skill_dirs)
         print(json.dumps(data, ensure_ascii=False))
