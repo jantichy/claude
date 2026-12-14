@@ -96,8 +96,8 @@ probe_jq() { [ "$(printf '{"a":1}' | jq -r '.a' 2>/dev/null)" = "1" ]; }
 # by neběžela vůbec – tedy nejhorší možný způsob, jak zjistit, že něco chybí.
 TIMEOUT_BIN=""
 pick_timeout() {
-  if have gtimeout; then TIMEOUT_BIN=gtimeout
-  elif have timeout; then TIMEOUT_BIN=timeout
+  if have gtimeout; then TIMEOUT_BIN="gtimeout"
+  elif have timeout; then TIMEOUT_BIN="timeout"
   fi
   [ -n "$TIMEOUT_BIN" ]
 }
