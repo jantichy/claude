@@ -31,7 +31,7 @@ Přehled všech checklistů i s cílem importu:
 | Vizuální tvorba a grafika | `@~/Context/Design/design.md` |
 | Prezentace a slajdy | `@~/Context/Design/slides.md` |
 
-`~/Context/Legal/legal.md` se do importů **nedává ze stejného důvodu** – čte se, když se o právní úpravu opírá rozhodnutí, ne při každé práci. Projekt, který právní požadavky nese (lhůty dokladů, povinnosti vůči spotřebiteli, retenční doby), na něj narazí přes `~/.claude/CLAUDE.md`, kde je vedený jako podmíněná doménová znalost.
+`~/Context/Legal/legal.md` se do importů **nedává ze stejného důvodu** – čte se, když se o právní úpravu opírá rozhodnutí, ne při každé práci, a z něj se otevírá jen téma, kterého se rozhodnutí týká. Projekt, který právní požadavky nese (souhlas s cookies, osobní údaje, lhůty dokladů, povinnosti vůči spotřebiteli), na něj narazí přes `~/.claude/CLAUDE.md`, kde je vedený jako podmíněná doménová znalost.
 
 `~/Context/Coding/quality.md` ani `~/Context/Coding/architecture.md` se do importů **nedávají** – čtou se jen při zakládání projektu, návrhu jeho stavby, revizi a nasazení, ne při každé práci na kódu. Skilly, které je potřebují, si je načtou samy; `coding.md` na oba odkazuje. U architektury nese závaznost navíc věta v sekci `## Typ projektu`, kterou zapisuje krok 11.
 

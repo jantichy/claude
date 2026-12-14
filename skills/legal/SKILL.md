@@ -55,7 +55,7 @@ Který režim platí, pozná skill z pracovního souboru vedle dokumentu (*Fáze
 1. **Dokument.** Vezmi ho z argumentu. Bez argumentu nabídni kandidáty (nejnovější `.docx` a `.pdf` v pracovním adresáři a v `~/Downloads`) přes `AskUserQuestion`. **Leží-li v `~/Downloads`, pusť nejdřív `/depot`** a dál pracuj s cestou, kam ho uložil.
 2. **Režim.** Ve složce dokumentu hledej `*.legal.md`. Jde o pracovní soubor předchozího kola a jeho tvar drží [`outputs.md`](outputs.md). Má-li v deníku kol zapsané odeslání a dokument je jiný soubor než ten odeslaný, je to **`counter`**. Bez pracovního souboru je to **`review`**. Má-li pracovní soubor otevřené nálezy (stav `open`), je to přerušený běh a nabídni navázání dřív, než začneš cokoliv počítat znovu (`~/.claude/skills/panel.md`, *Ověřený seznam na disku*).
 3. **Kontext.** Projektový `CLAUDE.md` a `docs/decisions.md` nejbližšího projektu nad dokumentem, jsou-li. Z rozhovoru v téhle session vypiš, co se vědomě zamítlo, i s důvodem. Půjde to do bloku *Vědomě zamítnuté* v zadání agentů.
-4. **Doména.** Načti si `~/Context/Legal/legal.md` a `~/Context/Business/business.md`. Z něj se prokliknij k mantinelům, které se týkají druhu dokumentu, u mlčenlivosti k `nda.md`. Další preference hledej v `~/Context/Legal/`. Nenajdeš-li pro druh dokumentu mantinely žádné, řekni to: panel pak nemá podle čeho měřit naši stranu a doménová hlediska musí tu mezeru pokrýt.
+4. **Doména.** Načti si `~/Context/Legal/legal.md` a z jeho bloku *Kdy si co načíst* se prokliknij k mantinelům a právním tématům, které se týkají druhu dokumentu – u mlčenlivosti a zpracovatelské smlouvy k `nda.md`, `processors.md` a `privacy.md`. Nenajdeš-li pro druh dokumentu mantinely žádné, řekni to: panel pak nemá podle čeho měřit naši stranu a doménová hlediska musí tu mezeru pokrýt.
 5. **Zápis.** Leží-li dokument v git repozitáři, výstupy se commitují podle jeho autocommitu. U GitHub remote nejdřív ověř `gh repo view --json visibility`. **Je-li repozitář veřejný, zastav se a zeptej se**, protože pracovní soubor do veřejného repozitáře nesmí. Mimo git se nic necommituje a řekni to.
 
 ## Fáze 1 – Rámec posudku
@@ -150,7 +150,7 @@ Bez uživatele a bez otázek, podle rozhodnutí v pracovním souboru. Tvar všec
 4. **Koncept průvodního mailu.** Shrne hlavní požadované změny a jejich důvody v jazyce korespondence. Neprozradí ústupky ani pořadí, ve kterém jsme ochotni ustupovat. Neodesílá se.
 5. **Zpětné čtení.** Otevři vzniklé soubory a ověř: počet revizí odpovídá počtu přijatých změn, každý komentář je ukotvený u textu, v komentářích ani v mailu není nic ze sekcí pracovního souboru, které ven nesmí. Selže-li cokoliv, zastav se a řekni to i s místem.
 
-**Obecná mez.** Vyplynula-li z posudku zásada, která platí i pro příští smlouvu stejného druhu, navrhni ji zapsat do `~/Context/Legal/`, u mlčenlivosti do `~/Context/Business/nda.md`. Je to zápis do domény, takže jen s potvrzením.
+**Obecná mez.** Vyplynula-li z posudku zásada, která platí i pro příští smlouvu stejného druhu, navrhni ji zapsat do `~/Context/Legal/`, u mlčenlivosti do `~/Context/Legal/nda.md`. Je to zápis do domény, takže jen s potvrzením.
 
 ## Časté chyby
 
