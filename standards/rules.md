@@ -262,7 +262,7 @@ V projektech s živou dokumentací: nová funkce → **nejdřív** dokumentace, 
 
 ### Živá struktura
 
-Soubory leží tam, kam dnes patří podle smyslu, ne kde vznikly. Dělají-li dva soubory totéž nebo jeden dvě věci, navrhni reorganizaci. Vznikl-li model přilepováním záplat, je legitimní ho sestavit od scénářů znovu.
+Soubory leží tam, kam dnes patří podle smyslu, ne kde vznikly. **Platí už při založení:** místo nového souboru urči podle toho, čeho se týká (nástroj, cizí systém, doména, vrstva), ne podle jeho druhu (skript, report, pomocník), ověř ho proti architektuře projektu a pojmenuj ho podle toho, co dělá; co se použije víc než jednou, jde rovnou do projektu, ne do scratchpadu. Soubor založený podle druhu se stěhuje ve chvíli, kdy ho někdo hledá u věci, ke které patří. Dělají-li dva soubory totéž nebo jeden dvě věci, navrhni reorganizaci. Vznikl-li model přilepováním záplat, je legitimní ho sestavit od scénářů znovu.
 
 ### Před nevratnou akcí ověř skutečný stav
 
