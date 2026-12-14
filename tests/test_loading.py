@@ -4,7 +4,7 @@ Pravidla, která skript vynucuje, drží `standards/loading.md`; chování popis
 docstring skriptu. Testy píše jeho oponent, takže hlídají **oba směry
 selhání**: že kontrola propustí, co propustit nemá (soubor bez cesty, příliš
 hluboký soubor, pokyn „načti si“ mimo blok), i že zastaví, co zastavit nemá
-(hrana přes import, balíček, celý kořen a skill, ukázka v bloku kódu).
+(hrana přes import, celý kořen a skill, třetí krok, ukázka v bloku kódu).
 
 Fixtures stojí v dočasném adresáři se dvěma repozitáři – `claude` (mapovaný
 jako `~/.claude`) a `ctx` (mapovaný jako `~/Context`) –, takže skutečný
@@ -125,13 +125,13 @@ class Depth(Fixture):
             files[f"ctx/Dom/c{i}.md"] = f"# C{i}\n\n## Kdy si co načíst\n\n{nxt}"
         self.files(files)
 
-    def test_depth_two_passes(self):
-        self.chain(1)
+    def test_depth_three_passes(self):
+        self.chain(2)
         self.assertClean()
 
-    def test_depth_three_fails(self):
-        self.chain(2)
-        self.assertEqual(self.findings(), ["~/Context/Dom/c2.md: hloubka 3, mez je 2"])
+    def test_depth_four_fails(self):
+        self.chain(3)
+        self.assertEqual(self.findings(), ["~/Context/Dom/c3.md: hloubka 4, mez je 3"])
 
     def test_depth_counts_from_skill_too(self):
         self.write(ROOT_FILE, "# Kořen\n")
@@ -140,12 +140,13 @@ class Depth(Fixture):
                 "claude/skills/demo/SKILL.md": "Čte `~/Context/Dom/dom.md`.\n",
                 "ctx/Dom/dom.md": DOMAIN + "- `a.md`\n",
                 "ctx/Dom/a.md": "# A\n\n## Kdy si co načíst\n\n- `b.md`\n",
-                "ctx/Dom/b.md": "# B\n",
+                "ctx/Dom/b.md": "# B\n\n## Kdy si co načíst\n\n- `c.md`\n",
+                "ctx/Dom/c.md": "# C\n",
             }
         )
         self.assertEqual(
             self.findings(skills="claude/skills"),
-            ["~/Context/Dom/b.md: hloubka 3, mez je 2"],
+            ["~/Context/Dom/c.md: hloubka 4, mez je 3"],
         )
 
     def test_import_costs_nothing(self):
@@ -160,7 +161,19 @@ class Depth(Fixture):
         self.write("claude/standards/rel.md", "# Rel\n")
         self.assertClean(folders=("claude/standards",))
 
-    def test_package_part_has_depth_of_main(self):
+    def test_subfolder_main_is_ordinary_step(self):
+        self.files(
+            {
+                "ctx/Dom/dom.md": DOMAIN + "- `kotler/kotler.md` – postup\n",
+                "ctx/Dom/kotler/kotler.md": (
+                    "# Kotler\n\n## Kdy si co načíst\n\n- `step.md`\n"
+                ),
+                "ctx/Dom/kotler/step.md": "# Krok\n",
+            }
+        )
+        self.assertClean()
+
+    def test_subfolder_main_link_outside_block_is_no_edge(self):
         self.files(
             {
                 "ctx/Dom/dom.md": DOMAIN + "- `kotler/kotler.md` – postup\n",
@@ -168,34 +181,24 @@ class Depth(Fixture):
                 "ctx/Dom/kotler/step.md": "# Krok\n",
             }
         )
-        self.assertClean()
+        self.assertFinding("kotler/step.md: nevede k němu žádná cesta")
 
-    def test_plain_directory_is_not_package(self):
-        self.files(
-            {
-                "ctx/Dom/dom.md": DOMAIN + "- `notes/index.md` – poznámky\n",
-                "ctx/Dom/notes/index.md": (
-                    "# Poznámky\n\n## Kdy si co načíst\n\n- `part.md`\n"
-                ),
-                "ctx/Dom/notes/part.md": "# Část\n",
-            }
-        )
-        self.assertEqual(
-            self.findings(), ["~/Context/Dom/notes/part.md: hloubka 3, mez je 2"]
-        )
-
-    def test_part_linked_from_part_has_depth_of_main(self):
+    def test_part_linked_from_part_in_subfolder_is_fourth_step(self):
         self.files(
             {
                 "ctx/Dom/dom.md": DOMAIN + "- `kotler/kotler.md` – postup\n",
-                "ctx/Dom/kotler/kotler.md": "# Kotler\n\nKroky: `step.md`.\n",
+                "ctx/Dom/kotler/kotler.md": (
+                    "# Kotler\n\n## Kdy si co načíst\n\n- `step.md`\n"
+                ),
                 "ctx/Dom/kotler/step.md": (
                     "# Krok\n\n## Kdy si co načíst\n\n- `detail.md`\n"
                 ),
                 "ctx/Dom/kotler/detail.md": "# Detail\n",
             }
         )
-        self.assertClean()
+        self.assertEqual(
+            self.findings(), ["~/Context/Dom/kotler/detail.md: hloubka 4, mez je 3"]
+        )
 
 
 class Block(Fixture):
@@ -333,31 +336,22 @@ class Paths(Fixture):
         )
         self.assertClean()
 
-    def test_package_main_naming_own_directory_links_all_parts(self):
+    def test_main_file_naming_own_directory_does_not_link_parts(self):
         self.files(
             {
-                "ctx/Dom/dom.md": DOMAIN + "- `doc/doc.md` – balíček\n",
-                "ctx/Dom/doc/doc.md": "# Doc\n\nŠablony v `doc/`.\n",
-                "ctx/Dom/doc/a.md": "# A\n",
-                "ctx/Dom/doc/b.md": "# B\n",
-            }
-        )
-        self.assertClean()
-
-    def test_package_main_without_own_directory_mention_leaves_parts_orphan(self):
-        self.files(
-            {
-                "ctx/Dom/dom.md": DOMAIN + "- `doc/doc.md` – balíček\n",
-                "ctx/Dom/doc/doc.md": "# Doc\n\nŽádný odkaz.\n",
+                "ctx/Dom/dom.md": DOMAIN + "- `doc/doc.md` – šablony\n",
+                "ctx/Dom/doc/doc.md": (
+                    "# Doc\n\n## Kdy si co načíst\n\n- Šablony v `doc/`.\n"
+                ),
                 "ctx/Dom/doc/a.md": "# A\n",
             }
         )
-        self.assertFinding("doc/a.md")
+        self.assertFinding("doc/a.md: nevede k němu žádná cesta")
 
     def test_non_main_file_naming_directory_does_not_link_parts(self):
         self.files(
             {
-                "ctx/Dom/dom.md": DOMAIN + "- `doc/doc.md` – balíček\n- `doc/a.md`\n",
+                "ctx/Dom/dom.md": DOMAIN + "- `doc/doc.md` – šablony\n- `doc/a.md`\n",
                 "ctx/Dom/doc/doc.md": "# Doc\n",
                 "ctx/Dom/doc/a.md": "# A\n\nViz `doc/`.\n",
                 "ctx/Dom/doc/b.md": "# B\n",
@@ -442,7 +436,7 @@ class StrayTriggers(Fixture):
         self.domain("Načti si tu tabulku, když `měříš`.\n")
         self.assertClean()
 
-    def test_trigger_in_package_main_is_not_finding(self):
+    def test_trigger_in_subfolder_main_outside_block_is_finding(self):
         self.domain(
             "",
             **{
@@ -453,7 +447,7 @@ class StrayTriggers(Fixture):
                 "ctx/Dom/kotler/step.md": "# Krok\n",
             },
         )
-        self.assertClean()
+        self.assertFinding("kotler/kotler.md:3: pokyn")
 
     def test_trigger_with_markdown_link_outside_block_is_finding(self):
         self.domain(
@@ -556,17 +550,6 @@ class Graph(Fixture):
         self.assertEqual(len(imports), 1, f"import má být jedna plná čára: {lines}")
         self.assertEqual(len(links), 1, f"odkaz má být jiná čára: {lines}")
         self.assertTrue(any("3px" in line for line in lines), "import má silnou čáru")
-
-    def test_packages_keep_ordinary_domain_files_apart(self):
-        probe = self.write("probe/Case.md", "")
-        if not (probe.parent / "case.md").exists():
-            self.skipTest(
-                "souborový systém rozlišuje velikost písmen, chyba se neprojeví"
-            )
-        self.files({"ctx/Dom/dom.md": DOMAIN + "- `a.md`\n", "ctx/Dom/a.md": "# A\n"})
-        text = "\n".join(self.run_graph("--packages"))
-        self.assertIn('"Dom/a.md"', text, "obyčejný soubor domény má vlastní uzel")
-        self.assertIn("CLAUDE.md", text, "kořen se nesmí sbalit do claude.md")
 
 
 class RepositoryStandards(unittest.TestCase):

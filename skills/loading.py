@@ -25,21 +25,15 @@ v tom adresáři. Cesta končící `/` znamená hlavní soubor adresáře
 všechny jeho `.md` – ale jen stojí-li na témže řádku pokyn „načti si“. Holá
 zmínka adresáře v rozcestníku („znalost leží v `~/Context/`“) hranou není:
 vstupní soubor a skill se čtou celé a jinak by z kořene vedla hrana na každý
-soubor každého jmenovaného adresáře. Výjimkou je hlavní soubor balíčku, který
-jmenuje vlastní adresář – to jsou jeho části.
-
-**Balíček** je adresář, jehož hlavní soubor se jmenuje jako on
-(`methods/kotler/kotler.md`). Hrana z hlavního souboru balíčku na soubor
-uvnitř balíčku má nulovou cenu; hlavní soubor balíčku se čte celý, protože
-odkazy na části nese i jeho text (u postupu jsou obsahem, ne spouštěči),
-a blok nepotřebuje.
+soubor každého jmenovaného adresáře. Hlavní soubor podadresáře
+(`methods/kotler/kotler.md`) výjimku nemá: na své části vede jen z bloku.
 
 Hloubka je nejkratší cesta od kteréhokoliv vstupu (kořen, skill, předaný
 vstup); import má cenu nula, ostatní hrana jedna.
 
 Použití:
   loading.py check --entry <soubor> [--entry …] [--skills <adresář>] [--map ~/X=<adresář>] <adresář> […]
-  loading.py graph --entry <soubor> [--skills <adresář>] [--map …] [--packages | --json]
+  loading.py graph --entry <soubor> [--skills <adresář>] [--map …] [--json]
 
 `--map` přesměruje cesty `~/…` (v CI leží repozitáře jinde než v domovském
 adresáři); výchozí je `~/Context` a `~/.claude` v domovském adresáři a podle
@@ -51,8 +45,7 @@ nich se počítají i kořeny domén.
   - soubor hlouběji než MAX_DEPTH,
   - pokyn „načti si“ s cestou mimo blok,
   - blok, který není první sekcí `##` souboru.
-`graph` vypíše graf ve formátu Mermaid; `--packages` sbalí každý balíček do
-jednoho uzlu. `graph --json` vypíše data pro interaktivní stránku s grafem
+`graph` vypíše graf ve formátu Mermaid. `graph --json` vypíše data pro interaktivní stránku s grafem
 (uzly s hloubkou a skupinou, hrany s druhem) – Mermaid je u stovek uzlů
 nečitelný a stránka ho nepoužívá.
 
@@ -67,7 +60,7 @@ import sys
 from collections import deque
 from pathlib import Path
 
-MAX_DEPTH = 2
+MAX_DEPTH = 3
 BLOCK = "Kdy si co načíst"
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*$")
 FENCE = re.compile(r"^\s*(```|~~~)")
@@ -217,7 +210,7 @@ class Cascade:
         except (OSError, UnicodeDecodeError):
             return []
         out = [(t, "import") for t in self.imports(source, text)]
-        if whole or is_package_main(source):
+        if whole:
             lines = list(lines_outside_fences(text))
         else:
             _, lines = block_lines(text)
@@ -242,33 +235,15 @@ def folder_main(folder):
 
 
 def folder_targets(folder, source, line):
-    """Kam vede odkaz na adresář: hlavní soubor, části vlastního balíčku, nebo nic."""
+    """Kam vede odkaz na adresář: hlavní soubor, nebo všechny soubory, nebo nic."""
     main = folder_main(folder)
-    if main is not None and main.resolve() != source:
-        return [main.resolve()]
-    # Hlavní soubor balíčku jmenuje vlastní adresář – to jsou jeho části; adresář
-    # bez hlavního souboru jen s pokynem „načti si“ na řádku.
-    if main is not None or TRIGGER.search(line):
+    if main is not None:
+        # Hlavní soubor, který jmenuje vlastní adresář, tím na části nevede.
+        return [main.resolve()] if main.resolve() != source else []
+    # Adresář bez hlavního souboru jen s pokynem „načti si“ na řádku.
+    if TRIGGER.search(line):
         return sorted(p.resolve() for p in folder.glob("*.md"))
     return []
-
-
-def is_package_main(path):
-    return path.stem == path.parent.name
-
-
-def package_root(path):
-    """Nejbližší adresář nad souborem, který je balíčkem (`X/X.md`), nebo None."""
-    for parent in path.parents:
-        if exact_file(parent / f"{parent.name}.md"):
-            return parent
-    return None
-
-
-def in_package_of(source, target):
-    """Hrana uvnitř jednoho balíčku – z hlavního souboru i mezi částmi – má cenu nula."""
-    root = package_root(source)
-    return root is not None and target.is_relative_to(root) and target != source
 
 
 def walk(cascade, entries, skill_dirs):
@@ -292,7 +267,7 @@ def walk(cascade, entries, skill_dirs):
             if (source, target) not in seen_edges:
                 seen_edges.add((source, target))
                 edges.append((source, target, kind))
-            cost = 0 if kind == "import" or in_package_of(source, target) else 1
+            cost = 0 if kind == "import" else 1
             if kind == "import" and source in whole:
                 whole.add(target)
             new = depth[source] + cost
@@ -343,9 +318,8 @@ def check(cascade, depth, folders, whole):
         elif depth[path] > MAX_DEPTH:
             findings.append(f"{shown}: hloubka {depth[path]}, mez je {MAX_DEPTH}")
         text = path.read_text(encoding="utf-8")
-        # Kořen a co importuje, jsou celé rozcestník; hlavní soubor balíčku nese
-        # odkazy na části v textu.
-        if path not in whole and not is_package_main(path):
+        # Kořen a co importuje, jsou celé rozcestník.
+        if path not in whole:
             for number in stray_triggers(text):
                 findings.append(
                     f"{shown}:{number}: pokyn „načti si“ mimo blok `## {BLOCK}`"
@@ -380,15 +354,7 @@ def label(path, cascade):
     return cascade.shown(path).replace("~/Context/", "")
 
 
-def graph(cascade, depth, edges, roots, skill_dirs, packages):
-    def node(path):
-        if packages:
-            for parent in path.parents:
-                main = parent / f"{parent.name}.md"
-                if exact_file(main) and main != path and path.is_relative_to(parent):
-                    return main.resolve()
-        return path
-
+def graph(cascade, depth, edges, roots, skill_dirs):
     styles = {"import": "==>", "tree": "-->", "cross": "-.->", "skill": "-.->"}
     colors = {"import": "#000", "tree": "#333", "cross": "#bbb", "skill": "#3a7bd5"}
     out = ["flowchart LR"]
@@ -397,12 +363,11 @@ def graph(cascade, depth, edges, roots, skill_dirs, packages):
     def ident(path):
         if path not in ids:
             ids[path] = f"n{len(ids)}"
-            suffix = " ▣" if packages and is_package_main(path) else ""
-            out.append(f'  {ids[path]}["{label(path, cascade)}{suffix}"]')
+            out.append(f'  {ids[path]}["{label(path, cascade)}"]')
         return ids[path]
 
     for source, target, kind in edges:
-        a, b = node(source), node(target)
+        a, b = source, target
         if a == b or (a, b) in drawn:
             continue
         drawn.add((a, b))
@@ -437,7 +402,7 @@ def graph_json(cascade, entries, skill_dirs):
     hloubka od kořene bez skillů (importy mají nulu – co se načítá vždy, je na
     nulté úrovni), `eff` hloubka se skilly jako vstupy. Druh hrany: `import`,
     `tree` (hlavní strom), `cross` (přímý odkaz o úroveň níž nebo do jiné
-    domény), `skill` a `package` (uvnitř balíčku).
+    domény) a `skill`.
     """
     depth, edges, whole = walk(cascade, entries, skill_dirs)
     depth_root, _, _ = walk(cascade, entries, [])
@@ -460,7 +425,6 @@ def graph_json(cascade, entries, skill_dirs):
                     "depth": depth_root.get(path),
                     "eff": depth.get(path),
                     "import": path in whole and path not in entries and not skill,
-                    "package": is_package_main(path) and exact_file(path),
                     "skill": bool(skill),
                 }
             )
@@ -472,8 +436,6 @@ def graph_json(cascade, entries, skill_dirs):
         if skill and skill_of(target):
             continue
         kind = classify(source, target, kind, roots, skill_dirs, cascade)
-        if in_package_of(source, target):
-            kind = "package"
         if skill:
             source = skill / "SKILL.md"
         if source == target or (source, target) in seen:
@@ -506,9 +468,6 @@ def main(argv=None):
         action="append",
         default=[],
         help="~/Context=<adresář>: kam vedou cesty ~/… (výchozí ~/Context a ~/.claude v domovském adresáři)",
-    )
-    parser.add_argument(
-        "--packages", action="store_true", help="graph: sbalit balíčky do jednoho uzlu"
     )
     parser.add_argument(
         "--json",
@@ -544,7 +503,7 @@ def main(argv=None):
         print(json.dumps(data, ensure_ascii=False))
         return 0
     if args.mode == "graph":
-        print(graph(cascade, depth, edges, roots, skill_dirs, args.packages))
+        print(graph(cascade, depth, edges, roots, skill_dirs))
         return 0
     findings = check(cascade, depth, folders, whole)
     for finding in findings:

@@ -17,11 +17,9 @@ Co se uplatní jen v části situací, kdy se soubor čte, jde o úroveň níž 
 
 **Kořen** je `~/.claude/CLAUDE.md`. **Hlavní strom** vede z kořene na standardy (`~/.claude/standards/`) a hlavní soubory domén (`~/Context/<Doména>/<doména>.md`) a z hlavního souboru domény na soubory téže domény.
 
-**Hloubka je nejvýš dva kroky od kořene**, počítáno v krocích načtení, ne v adresářích: `~/Context/Analytics/diagnostics/audit.md` je druhý krok, protože na něj `analytics.md` odkazuje přímo. Hlubší soubor dostane přímý odkaz z úrovně, která se čte, nebo se doména přestaví. Pointa: každý krok je další spouštěč, který model musí rozpoznat, takže spolehlivost s hloubkou klesá. **Import se nepočítá jako krok:** hloubka 0 je všechno, co se načítá vždy – kořen i soubory, které natvrdo importuje (`rules.md`, `ptydepe.md`), stejně jako by tam stál obsah složky, kterou nástroj načítá sám.
+**Hloubka je nejvýš tři kroky od kořene**, počítáno v krocích načtení, ne v adresářích: `~/Context/Analytics/diagnostics/audit.md` je druhý krok, protože na něj `analytics.md` odkazuje přímo, `~/Context/Analytics/analysis/calculation.md` třetí, protože vede přes `analysis/analysis.md`. Čtvrtý krok je zakázaný: hlubší soubor dostane přímý odkaz z úrovně, která se čte, nebo se doména přestaví. Výjimka pro žádný druh adresáře neplatí – hlavní soubor podadresáře je krok jako každý jiný. Pointa: každý krok je další spouštěč, který model musí rozpoznat, takže spolehlivost s hloubkou klesá. **Import se nepočítá jako krok:** hloubka 0 je všechno, co se načítá vždy – kořen i soubory, které natvrdo importuje (`rules.md`, `ptydepe.md`), stejně jako by tam stál obsah složky, kterou nástroj načítá sám.
 
-**Balíček se počítá jako jeden uzel.** Balíček je adresář, jehož hlavní soubor se jmenuje jako on: ucelené podtéma domény s vlastním rozcestníkem – postup (`Marketing/methods/kotler/kotler.md`) i podoblast (`Analytics/analysis/analysis.md`). Jeho části mají hloubku hlavního souboru: kdo do podtématu vstoupil, toho jeho rozcestník vede dál. Adresář, jehož hlavní soubor se jmenuje jinak, balíčkem není a jeho soubory stojí v bloku rodiče.
-
-**Skill je vstupní bod.** Běžící skill je pro svůj běh obdobou kořene: soubor, který si skill načítá, je od něj krok jedna, a limit dvou kroků platí od skillu stejně jako od kořene.
+**Skill je vstupní bod.** Běžící skill je pro svůj běh obdobou kořene: soubor, který si skill načítá, je od něj krok jedna, a limit tří kroků platí od skillu stejně jako od kořene.
 
 **Projektové importy do hlavního stromu nepatří.** Projekt si doménu, která v něm platí vždy, importuje natvrdo ve svém `CLAUDE.md` (zakládá `/project`) – je to pojistka, že se v něm načte bez rozpoznávání situace, ne součást kaskády. Hloubka se počítá bez nich.
 
@@ -46,7 +44,7 @@ Co se uplatní jen v části situací, kdy se soubor čte, jde o úroveň níž 
 
 **Soubor, ze kterého vede podmíněný odkaz, má hned pod úvodem sekci `## Kdy si co načíst`** – výčet položek ve tvaru výš, přímé odkazy do jiných domén pod tučným řádkem **Z jiných domén:** na konci bloku. Je to **jediné místo spouštěče**: v textu smí stát odkaz na sekci podsouboru („drží `server.md`, *Tvar adresy*“), ale bez podmínky načtení. Pointa: hrany se čtou z jednoho místa, takže graf i kontrola hloubky jsou spolehlivé a soubor sám ukazuje, co z něj vede kam.
 
-**V kořeni je blokem celý soubor**, protože je celý rozcestník; jeho sekce *Závazná pravidla* a *Doménové znalosti* mají týž tvar položky. Hlavní soubor balíčku (`kotler.md`, `analysis.md`) čte kontrola celý, takže jeho odkazy na části nemusí stát v bloku – u postupu jsou obsahem, ne spouštěči.
+**V kořeni je blokem celý soubor**, protože je celý rozcestník; jeho sekce *Závazná pravidla* a *Doménové znalosti* mají týž tvar položky. **Hlavní soubor podadresáře výjimku nemá:** i u postupu je tabulka kroků (`kotler.md`) obsah a spouštěče jejích souborů stojí v bloku.
 
 ## Nový podmíněný soubor
 
@@ -63,7 +61,7 @@ Soubor, ke kterému nevede žádná cesta z kořene ani ze skillu, se nenačte n
 
 `~/.claude/skills/loading.py` čte bloky spouštěčů, importy a odkazy ze skillů:
 
-- **`check`** – soubor znalosti hlouběji než dva kroky od kořene i od každého skillu, soubor, ke kterému nevede cesta, a pokyn „načti si“ se jménem souboru mimo blok. Pouští ho test v `~/Context/.tests/` nad doménami a test v `~/.claude/tests/` nad standardy; nenulový návratový kód je nález.
+- **`check`** – soubor znalosti hlouběji než tři kroky od kořene i od každého skillu, soubor, ke kterému nevede cesta, a pokyn „načti si“ se jménem souboru mimo blok. Pouští ho test v `~/Context/.tests/` nad doménami a test v `~/.claude/tests/` nad standardy; nenulový návratový kód je nález.
 - **`graph`** – graf hran ve formátu Mermaid se čtyřmi druhy čar podle tabulky výš.
 
 **Jestli spouštěč rodiče pokrývá situace potomků, strojem ověřit nejde** – hlídá to čtenář v `/consistency`. Velikost souborů hlídá `/slim`, který při dělení souboru stojí na týchž pravidlech.
