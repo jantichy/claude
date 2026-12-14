@@ -6,10 +6,12 @@ hrany ze tří míst:
 
 1. **Vstupní soubor** (kořen `~/.claude/CLAUDE.md`, projektový `CLAUDE.md`)
    a všechno, co natvrdo importuje (`@cesta`), se čte **celé** – je to
-   rozcestník a import se do něj rozbalí. Hranou je každá cesta v backticku
-   (`` `~/Context/Web/web.md` ``) i v markdownovém odkazu (`[…](web.md)`),
-   která vede na existující `.md` nebo adresář.
-2. **Soubor skillu** (každý `.md` v adresáři skillu) se čte taky celý: skill
+   rozcestník a import se do něj rozbalí. Hranou je ale jen cesta v backticku
+   (`` `~/Context/Web/web.md` ``), ke které se váže pokyn „načti si“: hned za
+   ním, jinak nejbližší cesta před ním na témže řádku, a k tomu cesta na
+   začátku položky s pokynem. Ostatní zmínky (popis disku, odkaz na důvody)
+   hranou nejsou – rozcestník popisuje i věci, které se nenačítají.
+2. **Soubor skillu** (každý `.md` v adresáři skillu) se čte celý: skill
    si soubory načítá podle svého postupu, ne podle bloku. Je to vědomé
    nadhodnocení – zmínka bez pokynu k načtení se počítá jako hrana, takže
    kontrola může přehlédnout soubor bez cesty, ale nevyrobí falešný poplach.
@@ -23,9 +25,8 @@ Cesta se zástupným symbolem (`invoicing/<klient>.md`) znamená všechny `.md`
 v tom adresáři. Cesta končící `/` znamená hlavní soubor adresáře
 (`Analytics/` → `Analytics/analytics.md`); nemá-li adresář hlavní soubor,
 všechny jeho `.md` – ale jen stojí-li na témže řádku pokyn „načti si“. Holá
-zmínka adresáře v rozcestníku („znalost leží v `~/Context/`“) hranou není:
-vstupní soubor a skill se čtou celé a jinak by z kořene vedla hrana na každý
-soubor každého jmenovaného adresáře. Hlavní soubor podadresáře
+zmínka adresáře („znalost leží v `~/Context/`“) hranou není – ve skillu, který
+se čte celý, by jinak vedla hrana na každý soubor jmenovaného adresáře. Hlavní soubor podadresáře
 (`methods/kotler/kotler.md`) výjimku nemá: na své části vede jen z bloku.
 
 Hloubka je nejkratší cesta od kteréhokoliv vstupu (kořen, skill, předaný
@@ -74,6 +75,8 @@ PATH_REF = re.compile(r"[^\s]+(?:\.md|/)")
 PATH_AFTER = re.compile(r"`[^`\s]+\.md`|\[[^\]]*\]\([^)\s]+\.md")
 PATH_ANY = re.compile(r"`[^`\s]+\.md`|\]\([^)\s]+\.md")
 TRIGGER = re.compile(r"načti\s+si", re.IGNORECASE)
+AFTER_TRIGGER = re.compile(r"načti\s+si\s+\**`([^`]+)`", re.IGNORECASE)
+LEAD = re.compile(r"\s*[-*]\s+\**`([^`]+)`")
 PLACEHOLDER = re.compile(r"<[^>]+>")
 
 
@@ -182,6 +185,32 @@ class Cascade:
                 return [base.resolve()]
         return []
 
+    def bound_refs(self, source, text):
+        """Cesty, ke kterým se váže pokyn „načti si“ – tak se čte rozcestník.
+
+        Cesta hned za pokynem, jinak nejbližší cesta před ním („… drží `x.md`,
+        načti si ho“), a k tomu cesta na začátku položky s pokynem. Ostatní
+        zmínky na řádku (popis disku, odkaz na důvody) hranou nejsou.
+        """
+        found = []
+        for _, line in lines_outside_fences(text):
+            refs = []
+            for match in TRIGGER.finditer(line):
+                after = AFTER_TRIGGER.match(line, match.start())
+                before = CODE.findall(line[: match.start()])
+                if after:
+                    refs.append(after.group(1))
+                elif before:
+                    refs.append(before[-1])
+            lead = LEAD.match(line)
+            if lead and refs:
+                refs.append(lead.group(1))
+            for ref in refs:
+                found += [
+                    t for t in self.resolve(source, ref.strip(), line) if t != source
+                ]
+        return found
+
     def refs(self, source, lines):
         found = []
         for _, line in lines:
@@ -203,14 +232,20 @@ class Cascade:
                     out.append(target.resolve())
         return out
 
-    def edges(self, source, whole):
-        """Hrany ze souboru: (cíl, druh) – druh je 'import' nebo 'link'."""
+    def edges(self, source, mode):
+        """Hrany ze souboru: (cíl, druh) – druh je 'import' nebo 'link'.
+
+        `mode`: 'router' (kořen a co importuje – jen cesty vázané na pokyn),
+        'whole' (skill – každá zmínka) nebo 'block' (jen blok spouštěčů).
+        """
         try:
             text = source.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             return []
         out = [(t, "import") for t in self.imports(source, text)]
-        if whole:
+        if mode == "router":
+            return out + [(t, "link") for t in self.bound_refs(source, text)]
+        if mode == "whole":
             lines = list(lines_outside_fences(text))
         else:
             _, lines = block_lines(text)
@@ -246,38 +281,53 @@ def folder_targets(folder, source, line):
     return []
 
 
+class Reading:
+    """Jak se který dosažený soubor čte: rozcestník, celý, nebo jen blok."""
+
+    def __init__(self, entries):
+        self.routers = set(entries)
+        self.whole = set(entries)
+
+    def mode(self, path):
+        if path in self.routers:
+            return "router"
+        return "whole" if path in self.whole else "block"
+
+    def imported(self, source, target):
+        """Import dědí způsob čtení: co importuje rozcestník, je rozcestník."""
+        if source in self.whole:
+            self.whole.add(target)
+        if source in self.routers:
+            self.routers.add(target)
+
+
 def walk(cascade, entries, skill_dirs):
     """Nejkratší hloubka každého dosaženého souboru a seznam hran (0-1 BFS)."""
-    depth, edges, whole = {}, [], set()
-    queue = deque()
+    depth, edges, reading = {}, [], Reading(entries)
+    queue = deque(entries)
     for entry in entries:
-        whole.add(entry)
         depth[entry] = 0
-        queue.append(entry)
     for skill in skill_dirs:
         for path in sorted(skill.rglob("*.md")):
             path = path.resolve()
-            whole.add(path)
+            reading.whole.add(path)
             depth[path] = 0
             queue.append(path)
     seen_edges = set()
     while queue:
         source = queue.popleft()
-        for target, kind in cascade.edges(source, source in whole):
+        for target, kind in cascade.edges(source, reading.mode(source)):
             if (source, target) not in seen_edges:
                 seen_edges.add((source, target))
                 edges.append((source, target, kind))
             cost = 0 if kind == "import" else 1
-            if kind == "import" and source in whole:
-                whole.add(target)
+            if kind == "import":
+                reading.imported(source, target)
             new = depth[source] + cost
             if target not in depth or new < depth[target]:
                 depth[target] = new
-                if cost == 0:
-                    queue.appendleft(target)
-                else:
-                    queue.append(target)
-    return depth, edges, whole
+                (queue.appendleft if cost == 0 else queue.append)(target)
+    return depth, edges, reading.whole
 
 
 def checked_files(folders):

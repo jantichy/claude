@@ -47,7 +47,10 @@ class Fixture(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name).resolve()
-        self.write(ROOT_FILE, "# Kořen\n\n- `~/Context/Dom/dom.md` – doména\n")
+        self.write(
+            ROOT_FILE,
+            "# Kořen\n\n- `~/Context/Dom/dom.md` – doména – načti si ji, když v ní pracuješ\n",
+        )
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -151,9 +154,8 @@ class Depth(Fixture):
 
     def test_import_costs_nothing(self):
         self.write(ROOT_FILE, "# Kořen\n\n@~/Context/Dom/dom.md\n")
-        self.chain(1)
-        self.write("ctx/Dom/c1.md", "# C1\n\n## Kdy si co načíst\n\n- `c2.md`\n")
-        self.write("ctx/Dom/c2.md", "# C2\n")
+        self.chain(3)
+        self.write("ctx/Dom/dom.md", DOMAIN + "- `c1.md` – první, načti si ho\n")
         self.assertClean()
 
     def test_relative_import_costs_nothing(self):
@@ -215,10 +217,58 @@ class Block(Fixture):
             ["~/Context/Dom/b.md: nevede k němu žádná cesta z kořene ani ze skillu"],
         )
 
-    def test_root_counts_whole_file(self):
-        self.write(ROOT_FILE, "# Kořen\n\n## Cokoliv\n\nViz `~/Context/Dom/dom.md`.\n")
+    def test_root_reads_instruction_anywhere_in_file(self):
+        self.write(
+            ROOT_FILE,
+            "# Kořen\n\n## Cokoliv\n\nNačti si `~/Context/Dom/dom.md`, když měříš.\n",
+        )
         self.write("ctx/Dom/dom.md", "# Dom\n")
         self.assertClean()
+
+    def test_root_mention_without_instruction_is_no_edge(self):
+        self.write(ROOT_FILE, "# Kořen\n\nVšechno leží v `~/Context/Dom/dom.md`.\n")
+        self.write("ctx/Dom/dom.md", "# Dom\n")
+        self.assertFinding("Dom/dom.md: nevede k němu žádná cesta")
+
+    def test_root_pronoun_binds_preceding_path(self):
+        self.write(
+            ROOT_FILE,
+            "# Kořen\n\nPravidla drží `~/Context/Dom/dom.md` – načti si ho, když měříš.\n",
+        )
+        self.write("ctx/Dom/dom.md", "# Dom\n")
+        self.assertClean()
+
+    def test_root_other_path_on_instruction_line_is_no_edge(self):
+        self.write(
+            ROOT_FILE,
+            "# Kořen\n\n- `~/Context/Dom/dom.md` – doména – načti si ji, když"
+            " měříš; doklady leží v `~/Context/Dom/proof.md`\n",
+        )
+        self.files({"ctx/Dom/dom.md": "# Dom\n", "ctx/Dom/proof.md": "# Doklad\n"})
+        self.assertEqual(
+            self.findings(),
+            [
+                "~/Context/Dom/proof.md: nevede k němu žádná cesta z kořene ani ze skillu"
+            ],
+        )
+
+    def test_file_imported_into_root_reads_like_root(self):
+        self.write(
+            ROOT_FILE,
+            "# Kořen\n\n@~/.claude/standards/rules.md\n\n- `~/Context/Dom/dom.md`"
+            + " – načti si ho, když tam pracuješ"
+            + "\n",
+        )
+        self.files(
+            {
+                "claude/standards/rules.md": (
+                    "# Pravidla\n\nKatalog drží `~/Context/Dom/list.md`.\n"
+                ),
+                "ctx/Dom/dom.md": DOMAIN,
+                "ctx/Dom/list.md": "# Katalog\n",
+            }
+        )
+        self.assertFinding("Dom/list.md: nevede k němu žádná cesta")
 
     def test_skill_counts_whole_file(self):
         self.write(ROOT_FILE, "# Kořen\n")
@@ -326,7 +376,7 @@ class Paths(Fixture):
     def test_directory_mention_with_instruction_in_entry_gives_edge(self):
         self.write(
             ROOT_FILE,
-            "# Kořen\n\n- `~/Context/Dom/dom.md`\n\nNačti si `~/Context/Dom/trips/`.\n",
+            "# Kořen\n\n- `~/Context/Dom/dom.md` – načti si ho, když tam pracuješ\n\nNačti si `~/Context/Dom/trips/`.\n",
         )
         self.files(
             {
@@ -371,7 +421,8 @@ class Paths(Fixture):
 
     def test_project_claude_dir_relative_path_is_from_project_root(self):
         self.write(
-            "proj/.claude/CLAUDE.md", "# Projekt\n\n- `standards/x.md` – pravidla\n"
+            "proj/.claude/CLAUDE.md",
+            "# Projekt\n\n- `standards/x.md` – pravidla – načti si ho, když tam pracuješ\n",
         )
         self.write("proj/standards/x.md", "# X\n")
         self.assertClean(
@@ -379,7 +430,10 @@ class Paths(Fixture):
         )
 
     def test_project_claude_dir_relative_path_not_from_claude_dir(self):
-        self.write("proj/.claude/CLAUDE.md", "# Projekt\n\n- `standards/x.md`\n")
+        self.write(
+            "proj/.claude/CLAUDE.md",
+            "# Projekt\n\n- `standards/x.md` – načti si ho, když tam pracuješ\n",
+        )
         self.write("proj/standards/x.md", "# X\n")
         self.write("proj/.claude/standards/x.md", "# Jiný\n")
         lines = self.findings(
@@ -401,7 +455,7 @@ class Paths(Fixture):
     def test_short_path_resolves_from_subfolder_and_domain_root(self):
         self.files(
             {
-                ROOT_FILE: "# Kořen\n\n- `~/Context/Dom/sub/s.md`\n",
+                ROOT_FILE: "# Kořen\n\n- `~/Context/Dom/sub/s.md` – načti si ho, když tam pracuješ\n",
                 "ctx/Dom/sub/s.md": (
                     "# S\n\n## Kdy si co načíst\n\n- `near.md`\n- `other/far.md`\n"
                 ),
@@ -539,7 +593,7 @@ class Graph(Fixture):
     def test_import_is_drawn_differently_from_link(self):
         self.write(
             ROOT_FILE,
-            "# Kořen\n\n- @~/.claude/standards/rules.md\n- `~/Context/Dom/dom.md`\n",
+            "# Kořen\n\n- @~/.claude/standards/rules.md\n- `~/Context/Dom/dom.md` – načti si ho, když tam pracuješ\n",
         )
         self.files(
             {"claude/standards/rules.md": "# Pravidla\n", "ctx/Dom/dom.md": DOMAIN}

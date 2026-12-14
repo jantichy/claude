@@ -44,7 +44,7 @@ Co se uplatní jen v části situací, kdy se soubor čte, jde o úroveň níž 
 
 **Soubor, ze kterého vede podmíněný odkaz, má hned pod úvodem sekci `## Kdy si co načíst`** – výčet položek ve tvaru výš, přímé odkazy do jiných domén pod tučným řádkem **Z jiných domén:** na konci bloku. Je to **jediné místo spouštěče**: v textu smí stát odkaz na sekci podsouboru („drží `server.md`, *Tvar adresy*“), ale bez podmínky načtení. Pointa: hrany se čtou z jednoho místa, takže graf i kontrola hloubky jsou spolehlivé a soubor sám ukazuje, co z něj vede kam.
 
-**V kořeni je blokem celý soubor**, protože je celý rozcestník; jeho sekce *Závazná pravidla* a *Doménové znalosti* mají týž tvar položky. **Hlavní soubor podadresáře výjimku nemá:** i u postupu je tabulka kroků (`kotler.md`) obsah a spouštěče jejích souborů stojí v bloku.
+**V kořeni a v tom, co natvrdo importuje, je blokem celý soubor**, protože je celý rozcestník; jeho sekce *Závazná pravidla* a *Doménové znalosti* mají týž tvar položky. **Hranou je ale jen cesta, ke které se váže pokyn „načti si“** – hned za ním, jinak nejbližší cesta před ním (pokyn se zájmenem „ho“ míří na soubor jmenovaný těsně předtím), a cesta na začátku položky s pokynem. Ostatní zmínky – popis disku, odkaz na důvody, poznámka „fakt o něm leží v korpusu“ – načtení neřídí. Pointa: kořen popisuje i věci, které se nenačítají, a graf by jinak ukazoval přímé odkazy, které neexistují. **Hlavní soubor podadresáře výjimku nemá:** i u postupu je tabulka kroků (`kotler.md`) obsah a spouštěče jejích souborů stojí v bloku.
 
 ## Nový podmíněný soubor
 
