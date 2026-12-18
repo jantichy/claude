@@ -19,6 +19,7 @@ import contextlib
 import datetime
 import io
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -40,10 +41,23 @@ def git(*args):
     return done.stdout.strip() if done.returncode == 0 else None
 
 
-def session_id(scratchpad):
-    """Id je adresář nad `scratchpad` – jediný spolehlivý klíč (`session.md`)."""
+def session_id(scratchpad, env=None):
+    """Id session: adresář nad `scratchpad`, jinak `CLAUDE_CODE_SESSION_ID`.
+
+    Starší tvar cesty nese id přímo (`…/<session-id>/scratchpad`), novější
+    jen číslo (`…/s/398408224874/scratchpad`) a id pak drží proměnná
+    prostředí (`session.md`). Vrací první kandidát, ke kterému transcript
+    existuje, jinak prvního kandidáta kvůli hlášce.
+    """
+    env = os.environ if env is None else env
     path = Path(scratchpad)
-    return path.parent.name if path.name == "scratchpad" else None
+    candidates = [path.parent.name] if path.name == "scratchpad" else []
+    if env.get("CLAUDE_CODE_SESSION_ID"):
+        candidates.append(env["CLAUDE_CODE_SESSION_ID"])
+    for sid in candidates:
+        if transcript(sid):
+            return sid
+    return candidates[0] if candidates else None
 
 
 def transcript(sid):

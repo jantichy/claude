@@ -905,5 +905,39 @@ class RozdelanaPrace(unittest.TestCase):
         self.assertEqual(self.prepare.section(text, self.DECIDED), "")
 
 
+class IdSession(unittest.TestCase):
+    """`prepare.py` najde id session ze scratchpadu starého i nového tvaru."""
+
+    OLD = "11111111-1111-1111-1111-111111111111"
+    NEW = "22222222-2222-2222-2222-222222222222"
+
+    def setUp(self):
+        self.prepare = load(PREPARE, "prepare_id_module")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        projects = Path(tmp.name)
+        (projects / "-Users-x").mkdir()
+        for sid in (self.OLD, self.NEW):
+            (projects / "-Users-x" / f"{sid}.jsonl").write_text("{}\n")
+        self.prepare.PROJECTS = projects
+
+    def test_stary_tvar_bere_adresar_nad_scratchpadem(self):
+        path = f"/tmp/-Users-x/{self.OLD}/scratchpad"
+        self.assertEqual(self.prepare.session_id(path, {}), self.OLD)
+
+    def test_stary_tvar_ma_prednost_pred_promennou(self):
+        path = f"/tmp/-Users-x/{self.OLD}/scratchpad"
+        env = {"CLAUDE_CODE_SESSION_ID": self.NEW}
+        self.assertEqual(self.prepare.session_id(path, env), self.OLD)
+
+    def test_novy_tvar_bere_promennou_prostredi(self):
+        env = {"CLAUDE_CODE_SESSION_ID": self.NEW}
+        self.assertEqual(self.prepare.session_id("/tmp/s/398408224874/scratchpad", env), self.NEW)
+
+    def test_novy_tvar_bez_promenne_transcript_nenajde(self):
+        sid = self.prepare.session_id("/tmp/s/398408224874/scratchpad", {})
+        self.assertIsNone(self.prepare.transcript(sid))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -8,7 +8,7 @@ Mechanika hledání a čtení nahrané konverzace. Stojí mimo jednotlivé skill
 
 Leží v `~/.claude/projects/<working-directory-slug>/<session-id>.jsonl`, kde slug vznikne z absolutní cesty nahrazením `/` a `.` pomlčkami (`/Users/honza/Projects/Score` → `-Users-honza-Projects-Score`).
 
-**`<session-id>` si vezmi z cesty ke scratchpadu**, kterou máš v systémovém promptu – je v ní jako **předposlední** komponenta – cesta končí na `/scratchpad`, takže id je adresář nad ním (`…/-Users-honza-Projects/<session-id>/scratchpad`). To je jediný spolehlivý klíč.
+**`<session-id>` si vezmi z cesty ke scratchpadu**, kterou máš v systémovém promptu – je v ní jako **předposlední** komponenta – cesta končí na `/scratchpad`, takže id je adresář nad ním (`…/-Users-honza-Projects/<session-id>/scratchpad`). **Novější tvar cesty id nenese** – předposlední komponenta je jen číslo (`/private/tmp/claude-501/s/398408224874/scratchpad`); pak id drží proměnná prostředí `CLAUDE_CODE_SESSION_ID`. Bez ověření zůstává, jestli ji `/clear` přepíše na nové id, proto id z ní vždycky ověř tím, že transcript s tím jménem existuje a obsahuje tvoji konverzaci.
 
 **Platí jedině cesta ke scratchpadu, ne libovolná cesta pod `/private/tmp` s podobným tvarem.** Vedle scratchpadu tam leží i adresář s výstupy subagentů (`…/<session-id>/tasks/…`) a ten nese **id session, se kterou proces startoval** – po `/clear` tedy id některé předchozí session téhož projektu, protože `/clear` mění id session, ale ne adresář úloh. Kdo id vezme odtamtud, sáhne po cizím transcriptu a nic mu to neřekne – oba soubory existují a oba se parsují.
 
