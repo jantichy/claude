@@ -365,11 +365,13 @@ Neplatí-li ani jedno, patří práce do hlavní session. Zapsáno v `~/.claude/
 
 **Rozhodnuto 2. 9. 2026.** Skilly zapisovaly datum do `decisions.md` a `CLAUDE.md` podle věty „vezmi ho z `Today's date is …` v system-reminderu“.
 
-**Rozhodnutí:** takové hodnoty se **vyrábějí příkazem** (`date +%F`, `git rev-parse --short HEAD`) a instrukce ten příkaz jmenuje, místo aby popisovala, co má být uvnitř. Zapsáno v `~/.claude/standards/rules.md`, *Hodnotu, kterou čte stroj, nepiš – nech ji vyrobit příkazem*.
+**Rozhodnutí:** takové hodnoty se **vyrábějí příkazem** (`date +%F`, `git rev-parse --short HEAD`) a instrukce ten příkaz jmenuje, místo aby popisovala, co má být uvnitř. Zapsáno v `~/.claude/standards/rules.md`, *Hodnotu ani výpočet nepiš z hlavy – nech je vyrobit příkazem*.
 
 **Proč:** zapamatovaná hodnota se tiše rozejde se skutečností a nikdo si toho nevšimne, protože vypadá správně. Datum o dva měsíce vedle nikoho netrkne, ale filtr nebo řazení nad ním dá špatný výsledek. U hodnoty vyrobené příkazem je nejhorší možný výsledek to, že příkaz selže – a to je vidět.
 
 **Odkud:** z průzkumu `claude-leverage` Filipa Podstavce, kde je pravidlo zdůvodněné konkrétní chybou – obsah souboru a jeho `mtime` se rozešly o dva měsíce.
+
+**Rozšířeno 18. 12. 2026 o výpočty v textu pro člověka.** Pravidlo „model nepočítá z hlavy, číslo spočítá skript“ do té doby stálo jen ve znalostech webové analytiky, i když se stejně týká součtu na faktuře, procenta na slajdu nebo „o třetinu víc“ v článku. Protože se týká víc oblastí, přestěhovalo se jeho obecné jádro sem a analytika si nechala jen svou část (dotaz do databáze, sémantická vrstva). **Zavrženo:** samostatné pravidlo vedle tohoto, protože dvě pravidla o skoro téže věci by se časem rozešla. Podnětem byl kolující návrh pravidla „všechna čísla spočítá SQL, agent je jen okomentuje“; podmínku „SQL“ jsme nepřevzali, protože rozhoduje, že číslo spočítá kód, který jde znovu pustit, ne jazyk, ve kterém je napsaný.
 
 ### Čtyři průchody `/consistency` za sebou a co z toho plyne
 

@@ -18,7 +18,7 @@ Společná mechanika skillů, které pošlou na dokument panel agentů bez konte
 
 ## Inventura předmětu
 
-**Než pustíš panel, vyrob si inventuru předmětu příkazem** – u Markdownu nadpisy (`grep -n '^#' <cesty>`), u smlouvy články nebo body, jak je dokument čísluje – a **zapamatuj si jejich počet**. Proti němu se v *Konsolidaci* vykazuje, kolik z předmětu který člen panelu doopravdy prošel. Neodhaduj to (`~/.claude/standards/rules.md`, *Hodnotu, kterou čte stroj, nepiš – nech ji vyrobit příkazem*).
+**Než pustíš panel, vyrob si inventuru předmětu příkazem** – u Markdownu nadpisy (`grep -n '^#' <cesty>`), u smlouvy články nebo body, jak je dokument čísluje – a **zapamatuj si jejich počet**. Proti němu se v *Konsolidaci* vykazuje, kolik z předmětu který člen panelu doopravdy prošel. Neodhaduj to (`~/.claude/standards/rules.md`, *Hodnotu ani výpočet nepiš z hlavy – nech je vyrobit příkazem*).
 
 **Proč:** zadání „přečti dokument celý“ nic neměří – a posudek, který pokryl třetinu předmětu, vypadá stejně věrohodně jako úplný, protože nálezy v něm jsou pravé; chybí jen ty ostatní.
 

@@ -165,7 +165,7 @@ Sepiš `docs/demand.md`:
 
 **Co ověření nepřežije, se do dokumentu nedostane.** Vymyšlený konkurent nebo cena o řád vedle je horší než prázdné místo: postaví se na tom rozhodnutí o produktu a nikdo ho nezpochybní, protože vypadá doloženě.
 
-Zapiš do `docs/competition.md` a **u každého údaje nech datum zjištění** (`date +%F`, ne z hlavy – `~/.claude/standards/rules.md`, *Hodnotu, kterou čte stroj, nepiš*). Ceny stárnou a bez data se nepozná, co je čerstvé.
+Zapiš do `docs/competition.md` a **u každého údaje nech datum zjištění** (`date +%F`, ne z hlavy – `~/.claude/standards/rules.md`, *Hodnotu ani výpočet nepiš z hlavy*). Ceny stárnou a bez data se nepozná, co je čerstvé.
 
 ------
 

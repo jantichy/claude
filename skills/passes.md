@@ -17,7 +17,7 @@ Tvar a pravidla řádku, který si kontrolní kroky životního cyklu zapisují 
 - **2026-09-02** · `/review` · `2dfceed` · změny na větvi (14 souborů) · 12 nálezů (3 opraveno, 7 odloženo, 2 won't fix)
 ```
 
-Datum vyrob `date +%F`, hash `git rev-parse --short HEAD` – obojí příkazem, ne z kontextu (`~/.claude/standards/rules.md`, *Hodnotu, kterou čte stroj, nepiš – nech ji vyrobit příkazem*).
+Datum vyrob `date +%F`, hash `git rev-parse --short HEAD` – obojí příkazem, ne z kontextu (`~/.claude/standards/rules.md`, *Hodnotu ani výpočet nepiš z hlavy – nech je vyrobit příkazem*).
 
 **Běžel-li krok nad jiným repozitářem, než ve kterém záznam leží, uveď u hashe i zdroj:** `` `~/.claude@028bee1` `` – typicky když repozitář bez vlastního `done.md` odkládá záznamy do sousedního. **Holý hash z cizího repozitáře je horší než žádný:** příští běh ho hledá ve špatném stromu a `git log <hash>..HEAD` tam selže, nebo tiše vrátí něco jiného.
 

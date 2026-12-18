@@ -143,7 +143,7 @@ Ze surových údajů složíš **poznatky**: tvrzení o provozu, každé s čís
 
 Zapiš `docs/operation.md`. Tvar produktového podkladu drží `~/.claude/standards/product.md`, *Produktové podklady*; **existuje-li už z dřívějšího běhu, nepřepisuj ho** – přidej nové období nad starší a **nech čísla stará stát**, aby byl vidět trend. To je celý důvod, proč podklad existuje a proč poznatky nekončí jako úkoly.
 
-Hlavička nese **datum běhu a období**, za které se měří, a **vyšlo-li z ověření, že s daty není něco v pořádku, i verdikt o jejich důvěryhodnosti** (*Fáze 3*); datum vyrob příkazem (`date +%F`), nepiš ho z hlavy (`~/.claude/standards/rules.md`, *Hodnotu, kterou čte stroj, nepiš*).
+Hlavička nese **datum běhu a období**, za které se měří, a **vyšlo-li z ověření, že s daty není něco v pořádku, i verdikt o jejich důvěryhodnosti** (*Fáze 3*); datum vyrob příkazem (`date +%F`), nepiš ho z hlavy (`~/.claude/standards/rules.md`, *Hodnotu ani výpočet nepiš z hlavy*).
 
 U každého poznatku: čeho se týká, číslo, zdroj, jak se to dá zopakovat, druh, a **místo na rozhodnutí**, které se doplní ve *Fázi 5*.
 

@@ -322,7 +322,7 @@ Vypisuj to jako **Markdown, ne jako blok kódu**, a řádky nezalamuj natvrdo �
 - **YYYY-MM-DD** · `/attack` · `<short HEAD>` · <rozsah a vektory> · N nálezů (X opraveno, Y odloženo, Z won't fix)
 ```
 
-Datum vyrob `date +%F`, hash `git rev-parse --short HEAD` (`~/.claude/standards/rules.md`, *Hodnotu, kterou čte stroj, nepiš – nech ji vyrobit příkazem*).
+Datum vyrob `date +%F`, hash `git rev-parse --short HEAD` (`~/.claude/standards/rules.md`, *Hodnotu ani výpočet nepiš z hlavy – nech je vyrobit příkazem*).
 
 Zakonči jednou z těchto vět, nikdy ničím vágním mezi tím:
 

@@ -235,7 +235,7 @@ Vypisuj to jako **Markdown, ne jako blok kódu**, a řádky nezalamuj natvrdo �
 - [ ] **Vyhodnotit provoz přes `/evaluate`** – od <datum>. Nasazeno <verze> dne <datum nasazení>: <co to přineslo>.
 ```
 
-Datum vyrob příkazem, nepiš ho z hlavy (`~/.claude/standards/rules.md`, *Hodnotu, kterou čte stroj, nepiš*) – u běžného vydání `date -v+3w +%F`, u něčeho, co člověk použije zřídka, odpovídajícím delším odstupem. **Je to odstup, ne termín:** dřív vrátí `/evaluate` šum, později nic nepokazí.
+Datum vyrob příkazem, nepiš ho z hlavy (`~/.claude/standards/rules.md`, *Hodnotu ani výpočet nepiš z hlavy*) – u běžného vydání `date -v+3w +%F`, u něčeho, co člověk použije zřídka, odpovídajícím delším odstupem. **Je to odstup, ne termín:** dřív vrátí `/evaluate` šum, později nic nepokazí.
 
 **V mezeře za nasazením stojí jen `/end`, tentokrát podruhé** – nasazení vyrobilo zápisy (stav migrací, potíže, změny postupu), které má ověřit záchranná síť. Pouští se až na konci session, ne tady – sledovací okno teprve následuje. Viz `~/.claude/standards/lifecycle.md`, *Co smí stát v které mezeře*.
 
@@ -297,7 +297,7 @@ Ke každému takovému defektu proto zapiš **jeden řádek do `docs/decisions.m
 - **YYYY-MM-DD** – *<co se stalo>*: měla to chytit <vrstva>, nechytila protože <důvod> → doplněno <co>
 ```
 
-Datum vyrob `date +%F` (`~/.claude/standards/rules.md`, *Hodnotu, kterou čte stroj, nepiš – nech ji vyrobit příkazem*).
+Datum vyrob `date +%F` (`~/.claude/standards/rules.md`, *Hodnotu ani výpočet nepiš z hlavy – nech je vyrobit příkazem*).
 
 **„Doplněno“ nesmí být prázdné.** Buď z toho vzejde nová kontrola (test, semgrep pravidlo, řádek v kontraktu, položka checklistu), nebo výslovné rozhodnutí, že se ta třída chyb hlídat nebude a proč. Bez toho se soustava učí jen z chyb, které sama našla – a to je přesně ta množina, kterou už chytat umí.
 

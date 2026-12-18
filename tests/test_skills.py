@@ -1082,7 +1082,7 @@ class CoreParts(unittest.TestCase):
     def test_date_is_produced_by_command(self):
         """Zapamatované datum se tiše rozejde se skutečností a vypadá správně.
 
-        `~/.claude/standards/rules.md`, *Hodnotu, kterou čte stroj, nepiš – nech ji vyrobit
+        `~/.claude/standards/rules.md`, *Hodnotu ani výpočet nepiš z hlavy – nech je vyrobit
         příkazem*. Skill, který někam zapisuje datovaný záznam, musí ten příkaz
         jmenovat, ne popisovat, co má být uvnitř.
         """

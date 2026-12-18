@@ -59,9 +59,11 @@ Rozhodnutí něco **nemít** (vrstvu, nástroj, režim) patří do `docs/decisio
 
 Totéž o **vyvrácených domněnkách**: k věci zapiš, jak to je, i co se ukázalo jako mylné, ať tou slepou uličkou nejde další.
 
-### Hodnotu, kterou čte stroj, nepiš – nech ji vyrobit příkazem
+### Hodnotu ani výpočet nepiš z hlavy – nech je vyrobit příkazem
 
 Datum, hash, číslo verze, počet – cokoliv, s čím se dál počítá – nepiš z hlavy, ale zapiš výstup příkazu (`date +%F`, `git rev-parse --short HEAD`). Instrukce proto jmenují příkaz, ne hodnotu. Zapamatovaná hodnota se tiše rozejde se skutečností; selhání příkazu je vidět.
+
+**Totéž platí pro každý výpočet, i v textu pro člověka** – součet, rozdíl, procento, „o třetinu víc“ – a pro tvrzení o shodě („součty sedí“): spočítá ho skript nebo dotaz, ty ho jen vykládáš, a to vždy, ne až jako opravu. Pointa: číslo z hlavy vypadá stejně věrohodně jako správné a nedá se zopakovat.
 
 ### Co jsi vygeneroval, přečti zpátky, než to ohlásíš jako hotové
 
