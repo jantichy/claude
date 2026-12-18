@@ -326,6 +326,7 @@ Záznamy běhů `/review`, `/oponent`, `/consistency` a `/end` nad tímhle repoz
 - **2026-12-06** · `/end` · `5e17ced` · session `d84dea07-238c-4ab7-84aa-dcfffd3ff8dc` · prompty 21/21 · 1 téma (1 rozhodnuto, 0 bezpředmětných) · mimo rozsah: necommitnutá změna spouštěče `Training/` v kořenovém `CLAUDE.md` a rozdělaná práce v `~/Context` (`Training/courses.md`, `CLAUDE.md`, `README.md`, `AI/tools/claude-code.md`) patří souběžné session – ponechány · meze: žádné
 - **2026-12-07** · `/end` · `1413c5c` · session `d16004fb-cdc2-410b-8077-7d71b29a515a` · prompty 32/32 · 3 témata (1 rozhodnuto, 1 bezpředmětné, 1 vyřešeno teď) · mimo rozsah: CI na GitHubu padalo ve všech repozitářích (testy `/end` a `/next` předpokládaly repozitář v `~/.claude`) – opraveno v úklidu přes `tests/run.py`; odkaz „krok 7“ v `skills/deck/SKILL.md` shazuje `test_skills` po commitu souběžné session – nechán jí · meze: žádné
 - **2026-12-08** · `/end` · `8f62256` · session `97866733-8cf0-4c1e-bfa0-42f3a77742ec` · prompty 18/18 · 2 témata (2 rozhodnuto, 0 bezpředmětných) · mimo rozsah: žádné · meze: žádné
+- **2026-12-18** · `/end` · `4cf6724` · session `f4638335-dd06-4e40-a79d-f5a9d8c09840` · prompty 5/5 · 0 témat · mimo rozsah: záznam s osobními údaji v *Odvedená práce* – uživatel potvrdil, že jsou vymyšlené, ponechán · meze: žádné
 
 ## Odvedená práce
 
