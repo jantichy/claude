@@ -178,6 +178,8 @@ Jeden pojem má **jedno jméno** v kódu, dokumentaci, UI i řeči. Dvě jména 
 
 Víc variant téhož konceptu (platformy, prostředí, témata) → kanonická báze a varianty popisují **jen své odchylky** s odkazem na ni. Platí pro dokumentaci, kód, konfiguraci i CSS, pro souvisle čtenou znalost; u referenčního katalogu platí *Vše o jedné věci pohromadě u ní*.
 
+**Spouštěč je založení souboru, sekce nebo modulu pro jeden druh něčeho**, co má nebo může mít sourozence (druh smlouvy, systém, platforma, lišta, prostředí) – i u prvního druhu. Pak je první otázka, co z něj platí pro všechny druhy, a než navrhneš strukturu, podívej se, jak totéž řeší sousední domény nebo moduly (ve znalostní bázi `~/Context/CLAUDE.md`, *Druhy téže věci: báze a odchylky*). Pointa: obecné, které se usadí v prvním druhu, se pak vytahuje přestavbou a ostatní druhy mezitím čtou mantinely ze souboru, který není jejich.
+
 ### Jednoduchost před úplností
 
 Nezávislé dimenze A, B, C drž zvlášť a kombinace skládej za běhu, místo abys udržoval `A×B×C` souborů. Jedna osa variant nad společným základem → *Generic-base + delta*.
