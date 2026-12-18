@@ -73,7 +73,7 @@ Společný začátek je v `~/.claude/skills/preflight.md`. **Body 1 až 3 z něj
 
 Je-li v argumentu režim, jeď podle něj a jen ho oznam. Jinak piš text a **ptej se postupně, jednu otázku za druhou** (`~/.claude/standards/rules.md`, *Ptej se postupně, ne všechno najednou*):
 
-1. **Formát** – článek, příspěvek, vlákno. Určuje, který profil se načte. Formát, na který báze profil nemá, neslibuj: buď se text napíše podle nejbližšího a řekne se to, nebo profil vznikne v `profile`.
+1. **Formát** – článek, příspěvek, vlákno, pracovní mail. Určuje, který profil se načte. Formát, na který báze profil nemá, neslibuj: buď se text napíše podle nejbližšího a řekne se to, nebo profil vznikne v `profile`.
 2. **Vstup.** Nový text, nebo přepracování vlastního staršího – zkrácení, překlopení článku do vlákna, příspěvek postavený na starším článku. **U přepracování je zdrojem pravdy ten původní text**, ne archiv: pointa v něm už je a nevymýšlí se znovu.
 3. **Téma, publikum, kanál.**
 4. **Autorův postoj a pointa.** Tohle je jádro. Autor smí dodat cokoliv od holého tématu přes osnovu po hrubý draft – ale postoj musí přijít od něj. **Nezná-li ho ani on, ani ty, doptej se a bez odpovědi nepiš.**
