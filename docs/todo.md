@@ -8,8 +8,13 @@
 
 **Hotové věci se sem nevracejí** – jakmile je úkol hotový, přesune se do `done.md`.
 
+## Parkované v session
+
+- **Meze velikosti často čtených souborů nastavit systémověji.** Dnes je v `tests/test_size.py` ruční výčet tří souborů s mezí od oka (nově `skills/handoff.md` 11 000). Uživatel to chce probrat hlouběji – který soubor si mez zaslouží, odkud se bere její výše a jak se výčet nerozejde se skutečností.
+
 ## Potom
 
+- [ ] ○ **Od 9. 1. 2027 vyhodnotit pokus s vypnutým importem ptydepe** (19. 12. 2026). Postup a vidlička stojí v `docs/decisions.md`, *Pokus: ptydepe bez importu do každé session*: spočítat výskyty termínů z pevného seznamu v odpovědích za 19. 12. 2026 – 8. 1. 2027 proti výchozím 1,52 a 2,32 na 100 tisíc znaků, pustit `/ptydepe suggest` nad soubory změněnými za tu dobu a podle vidličky import vrátit, nebo nechat vypnutý.
 - [ ] ○ **`/slim skills/findings.md` a `/slim skills/skills.md` v samostatných sessions** (19. 12. 2026). Vytipované při `/slim` nad paušálem jako další největší často čtené soubory: `findings.md` čte každý průchod nálezy (zhruba dvacet skillů), `skills.md` každá úprava skillu. Nedělalo se v témž běhu kvůli velikosti kontextu. U obou předložit vedle komprese i rozdělení podle čtenáře a redukci na jádro.
 - [ ] ○ **`/end`: `prepare.py` nenajde transcript, když scratchpad neleží v adresáři pojmenovaném id session** (15. 12. 2026). `session_id()` bere id jako jméno adresáře nad `scratchpad`; harness ale přidělil scratchpad `/private/tmp/claude-501/s/<číslo>/scratchpad`, kde číslo id session není, a skript skončil „transcript session nenalezen“. Obešlo se to podadresářem `<scratchpad>/<id session>/scratchpad`, id se dohledalo z cesty `tool-results` v transcriptu. Opravit hledání id (třeba podle nejnovějšího transcriptu projektu, nebo z proměnné prostředí, má-li ji harness) a přidat test do `tests/test_end.py`.
 - [ ] ○ **`/deck`: slova se spojovníkem na konci řádku nedělit.** Nové pravidlo `~/Context/Text/typography.md`, *Mezery*, bod *Slovo se spojovníkem se na konci řádku nedělí* (14. 12. 2026): v HTML se slovo obalí `white-space:nowrap`, U+2011 jen při zaručeném písmu se znakem, kde HTML ani zaručené písmo není, nic. `nb_text` v `skills/deck/slides.py` dnes váže krátká slova, jména a šipku, ale slova se spojovníkem ne. Deck na claude.ai je HTML s písmem design systému, takže tam pravidlo platí; ověřit i export do `.pptx` a PDF (`~/Context/Design/claude-slides.md`, *Export*), kde písmo zaručené být nemusí. Do `.pptx` z `build.py` nic, písmo na cizím stroji zaručené není.

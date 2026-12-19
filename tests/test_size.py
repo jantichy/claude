@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RULES_LIMIT = 35_000
 
 #: Soubory, které jdou do každé session: uživatelský `CLAUDE.md` a jeho `@` importy.
-ALWAYS_LOADED = ["CLAUDE.md", "standards/rules.md", "standards/ptydepe.md"]
+ALWAYS_LOADED = ["CLAUDE.md", "standards/rules.md"]
 ALWAYS_LOADED_LIMIT = 50_000
 
 #: Soubory mimo paušál, které se přesto čtou skoro pořád: `lifecycle.md` každý

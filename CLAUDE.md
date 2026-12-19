@@ -5,7 +5,7 @@
 Následující soubory obsahují **závazná pravidla** – platí stejně jako pravidla psaná přímo v tomhle souboru. Co je uvedené `@`, se rozbalí do každé session; zbytek je **odkaz** a u každého stojí, kdy si ho načíst.
 
 - @~/.claude/standards/rules.md – obecná pravidla práce: komunikace s uživatelem, organizace souborů a obsahu, rozhodování a rozsah, práce se změnami
-- @~/.claude/standards/ptydepe.md – tabulka termínů, na kterých jsme se výslovně dohodli
+- `~/.claude/standards/ptydepe.md` – tabulka termínů, na kterých jsme se výslovně dohodli. **Odkaz, ne import** – načti si ho, když rozhoduješ o termínu samotném
 - `~/.claude/standards/structure.md` – standardní struktura projektu a co patří do kterého souboru. **Odkaz, ne import** – načti si ho, než do některého z těch souborů zapíšeš. Zadání, návrh a produktové podklady drží `~/.claude/standards/product.md` – načti si ho, než do některého z nich zapíšeš
 - `~/.claude/standards/lifecycle.md` – rozhraní kroků životního cyklu: co který dělá, co po něm platí, proč stojí v tom pořadí. **Odkaz, ne import** – načti si ho, jakmile v některém kroku stojíš
 - `~/.claude/standards/evidence.md` – zjišťování z dat: vidlička před měřením, stupně vyloučení, ověření, že ptaná věc v datech je, shoda měření s tvrzením, sčítání a průměrování metrik, ověření tvrzení z webu skriptem. **Odkaz, ne import** – načti si ho, než měříš, dotazuješ se do dat, hledáš příčinu chyby nebo zapisuješ tvrzení z webu

@@ -36,7 +36,7 @@ Obecná pravidla práce napříč všemi projekty: jak se mnou Claude komunikuje
 
 #### [`standards/ptydepe.md`](standards/ptydepe.md) – termíny, které znamenají to, co si myslíme
 
-Claude si zvykne na slovo, které v konverzaci padlo jednou a třeba omylem, a začne ho používat napříč projekty, jako by to byl zavedený pojem. Tenhle soubor je proti tomu: tabulka, co se místo čeho používá a v jakém rozsahu. Nejcennější je vždycky ten rozsah – termín se nejčastěji nekazí tím, že by se přejmenoval, ale tím, že se tiše rozšíří na příbuznou věc. Je to schválně jen tabulka: soubor se načítá do každé session, takže důvody a historie náhrad leží stranou, u skillu `/ptydepe`.
+Claude si zvykne na slovo, které v konverzaci padlo jednou a třeba omylem, a začne ho používat napříč projekty, jako by to byl zavedený pojem. Tenhle soubor je proti tomu: tabulka, co se místo čeho používá a v jakém rozsahu. Nejcennější je vždycky ten rozsah – termín se nejčastěji nekazí tím, že by se přejmenoval, ale tím, že se tiše rozšíří na příbuznou věc. Je to schválně jen tabulka: soubor se načítá do každé session, takže důvody a historie náhrad leží stranou, u skillu `/ptydepe`. Od 19. 12. 2026 běží pokus, jestli je pořád potřeba – import je vypnutý a po třech týdnech se měří, jestli se nezavedené termíny vrátily (`docs/decisions.md`).
 
 #### [`standards/evidence.md`](standards/evidence.md) – měřit tak, aby výsledek něco rozhodl
 

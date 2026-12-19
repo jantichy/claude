@@ -2854,3 +2854,19 @@ Pravidla, která mají držet i proti agentovi, stojí navíc v managed settings
 **Zamítnuto – pravidla o stavbě struktury do podmíněného standardu** (*Vše o jedné věci*, *Cílová skupina*, *Naming*, *Generic-base*, *Jednoduchost*, „co se týká víc oblastí“, zhruba 2 200 znaků): je to prevence pro činnost, která se děje skoro v každé session, a spouštěč by se při zakládání souboru přehlédl.
 
 **Výsledek:** paušál 50 489 → 47 659 znaků, `.claude/CLAUDE.md` 12 039 → 10 403, `handoff.md` 15 868 → 10 385 (`continue.md` 4 510). Odhad byl kolem 43 500; komprese `rules.md` dala méně, než se čekalo, protože většina jeho textu jsou podmínky a rozsahy, ne vata. Čtenář bez kontextu našel pět ztracených podmínek a všechny se vrátily: hloubka delegace v paušálu (čte ji i subagent), „buď připravené na demo, nebo se smí rozbít“, doporučená délka `header`, obsah nabídky přerušení, který hláška hooku nad 400k nenese, a pravidlo lintru ve spouštěči `quality.md`. `handoff.md` dostal mez 11 000 v `tests/test_size.py`.
+
+### Pokus: ptydepe bez importu do každé session
+
+**Rozhodnuto 19. 12. 2026, rozhodl uživatel.** `standards/ptydepe.md` vznikl proto, že se Claude chytal náhodných slov z konverzace a používal je napříč projekty, až mluvil nesrozumitelně. Otázka zní, jestli je tabulka v každé session pořád potřeba. Introspekcí se to rozhodnout nedá: model se mezi sessions nic neučí, takže dnešní čistá řeč je dílem tabulky v kontextu, vyčištěných souborů a novějšího modelu – a co z toho by stačilo samo, ukáže jen měření.
+
+**Pokus:** import z `CLAUDE.md` je od 19. 12. 2026 vypnutý; soubor zůstává a vede na něj odkaz se spouštěčem „když rozhoduješ o termínu samotném“, takže `/ptydepe` ho čte i zapisuje dál. Obecné pravidlo *Nezaváděj neustálené termíny* v `rules.md` platí dál. Paušál se tím zmenšil o 6 774 znaků. Vyhodnocení od 9. 1. 2027 (`docs/todo.md`).
+
+**Měření.** (1) Výskyty termínů v textu odpovědí hlavní session ve všech transcriptech `~/.claude/projects/**/*.jsonl` (bez subagentů), bez odpovědí, které zmiňují `ptydepe` nebo `terms.md`, na 100 tisíc znaků. Pevný seznam kořenů, malými písmeny a ne uprostřed slova či cesty: baseline, debrief, drift, explorer, fan-out, fresh-reader, frontmatter, chirurgick, koncové věty, koncových vět, pre-flight, preflight, próz, ráčn, rodný list, rodného listu, skeptik, sond, stub, šťastn, tabulky/tabulka švů, viséc/viséč, vizitk, zelená linka, zelené linky, zamluven, kotv, ukotv, tah/tahu/tahy. Termíny s běžným legitimním užitím (brána, role, standard, úhel, voda, plot) se nepočítají. Výchozí stav se zapnutým importem: 28. 11. – 18. 12. 2026 **2,32** (67 výskytů, 37 z nich „baseline“, 18 „kotv“), 7. 11. – 27. 11. 2026 **1,52** (47). (2) `/ptydepe suggest` nad soubory změněnými během pokusu – hledá i termíny, které v tabulce nejsou, a to je hlavní riziko.
+
+**Vidlička:**
+- **do 3 na 100 tisíc a `/ptydepe suggest` nenajde nový nezavedený termín rozšířený do souborů** → import zůstává vypnutý; tabulka žije jako podkladový soubor `/ptydepe`.
+- **3 až 5 na 100 tisíc** → rozhodne ruční prohlídka výskytů: legitimní užití (kotva odkazu, baseline v analytice) se nepočítá; zbývá-li drift, import se vrací.
+- **nad 5 na 100 tisíc, nebo nový nezavedený termín ve dvou a více souborech či projektech** → import se vrací hned a pokus se uzavře jako vyvrácený.
+- **Všimne-li si uživatel během pokusu rozjetého termínu**, import se vrací okamžitě, bez čekání na měření.
+
+Slabina měření: počítá jen známé termíny, takže hlavní signál o nových slovech dává `/ptydepe suggest`; a období pokusu spadá do svátků, kdy se pracuje méně – proto se normuje na znaky, ne na čas.
