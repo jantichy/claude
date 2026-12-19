@@ -334,6 +334,10 @@ Pět skillů nálezy nejen hlásí, ale i opravuje, a hranice mezi „opravím s
 
 Každý krok končí odstavcem *Kudy dál*, ve kterém stojí konkrétní pokračování – a u kroku, který se nemá pouštět v téže konverzaci, celý postup včetně jejího ukončení. Bez toho se navigace vejde jen do jednoduchých případů: dokud vede dál jediná cesta, unese ji závěrečná věta, ale jakmile se mezi kroky vejde nový start, tiše z ní vypadne. Druhá polovina souboru řeší opačný konec téhož problému – dlouhý seznam nálezů, který se probírá tak dlouho, až konverzace naroste do velikosti, ve které se pracuje pomalu a nepřesně. Skill v tu chvíli nabídne přerušení a zbývající nálezy uloží celé, i s tím, co je u nich potřeba rozhodnout, takže se pokračuje s čistou hlavou a nic se neztratí.
 
+#### [`skills/continue.md`](skills/continue.md) – co si vložit do nové session
+
+Když session končí, uzavírací skill pod poslední odrážku vypíše jednu dvě věty, které stačí po `/clear` vložit a nová session ví, kde navázat – bez opisování kontextu, jen s odkazem na to, co je zapsané v souborech. Soubor drží jejich přesný tvar: jeden kód v řádku bez vnořených apostrofů, aby ho terminál vykreslil jednou barvou a šel zkopírovat celý. Čtou ho jen dva uzavírací skilly, proto stojí zvlášť a ostatní skilly ho na konci běhu nečtou.
+
 #### [`agents/`](agents/) – posuzovatel, který nemá čím zapisovat
 
 Definice dvou typů subagentů, kterými si skilly vyžádají posudek – sedm z nich to dělá. Liší se jedinou věcí: jestli agent smí na web. Ani jeden nemá shell, takže posudek nemůže sáhnout na to, co posuzuje. Berte si je spolu se skilly; bez nich musí skill sáhnout po náhradní cestě, kterou pro ten případ popisuje.

@@ -537,8 +537,8 @@ class GlobalHookDeployment(unittest.TestCase):
     `core.hooksPath` je stav stroje, ne repozitáře: nová instalace systému, jiný
     počítač nebo přepsaný `~/.gitconfig` hook odpojí, a nic o tom nedá vědět –
     merge prostě zase začne procházet s defaultní zprávou. Je to přesně ten tichý
-    směr selhání, kvůli kterému `~/.claude/standards/rules.md`, *Ověřitelná kontrola místo
-    dojmu*, žádá test k vynucovací vrstvě hned.
+    směr selhání, kvůli kterému `~/Context/Coding/quality.md`, *Vynucovací vrstva se testuje
+    jako kód, obousměrně*, žádá test k vynucovací vrstvě hned.
 
     Selhání tu není falešný poplach ani po čerstvém klonu: hook v tu chvíli
     opravdu nasazený není a zpráva říká, čím to napravit.
@@ -621,8 +621,8 @@ class VerifyHookIsRegistered(unittest.TestCase):
     Ztráta té registrace je nejtišší možné selhání celé vrstvy: nic nespadne,
     nic nezčervená, jen se od té chvíle nekontroluje nic a každé „hotovo“ stojí
     nad neověřeným stavem. Přesně ten směr selhání, kvůli kterému
-    `~/.claude/standards/rules.md`, *Ověřitelná kontrola místo dojmu*, žádá test
-    k vynucovací vrstvě hned, ne až se ukáže, že nefunguje.
+    `~/Context/Coding/quality.md`, *Vynucovací vrstva se testuje jako kód,
+    obousměrně*, žádá test k vynucovací vrstvě hned, ne až se ukáže, že nefunguje.
 
     Hlídá se i timeout: `verify.sh` si sám dává `LIMIT` na krok a počítá
     s tím, že se tři kroky do timeoutu hooku vejdou. Timeout kratší než to by

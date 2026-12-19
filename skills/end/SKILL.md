@@ -252,7 +252,7 @@ Pak se zeptej **přes tool `AskUserQuestion`** – jedno volání na položku, `
 
 ## Fáze 7 – Git a závěr
 
-**Nejdřív sestav prompt pro novou session**, patří-li do závěru (`~/.claude/skills/handoff.md`, *Prompt pro novou session*) – vynutí-li si zápis navíc, musí jít do commitu.
+**Nejdřív sestav prompt pro novou session**, patří-li do závěru (`~/.claude/skills/continue.md`) – vynutí-li si zápis navíc, musí jít do commitu.
 
 **Pak připrav tři soubory jedním voláním:**
 
@@ -311,7 +311,7 @@ Zakonči jednou z těchto vět, nikdy ničím vágním mezi tím:
 
 **Kudy dál** je poslední blok odpovědi, za verdiktem – tvar a pravidla, kdy odrážka musí vypsat celý řetěz včetně ukončení session, drží `~/.claude/skills/handoff.md`. Odtud vede:
 
-- **zapsal-li se přerušený běh, nebo vede-li z práce session zjevné pokračování** – odrážka s promptem přesně podle šablony níž; kdy prompt vzniká a co nese, drží `~/.claude/skills/handoff.md`, *Prompt pro novou session*
+- **zapsal-li se přerušený běh, nebo vede-li z práce session zjevné pokračování** – odrážka s promptem přesně podle šablony níž; kdy prompt vzniká a co nese, drží `~/.claude/skills/continue.md`
 - **stojíš-li na pushnuté větvi a v `docs/todo.md` není `## Přerušený běh`** – `/merge`, je-li větev hotová; úklid, který právě proběhl, pozná podle průchodu v `done.md` a znovu ho nepustí. Nabídni to jednou odrážkou, neptej se na to dialogem
 - **zbyla-li rozbitá věc** – pojmenuj ji a řekni, že ji vyřeší příští session, nebo ji doděláte teď
 - **jinak** – zavřít session; a míří-li práce dál na kontrolní krok, patří do odrážky celý řetěz s `/clear`, protože tenhle skill běží právě proto, že kontext nabyl

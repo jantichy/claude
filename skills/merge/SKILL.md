@@ -157,7 +157,7 @@ Zakonči jednou z těchto vět, nikdy ničím vágním mezi tím:
 - vede-li ze sloučené práce zjevné pokračování – odrážka s promptem přesně podle šablony níž, místo té předchozí
 - zbývá-li k témuž záměru další větev, pojmenuj ji
 
-**Prompt pro novou session** – kdy vzniká a co nese, včetně cesty `<container>/main`, kterou ve worktree layoutu začíná – drží `~/.claude/skills/handoff.md`, *Prompt pro novou session*. Přerušená práce tu nenastane – ta merge zastaví. Jediný povolený tvar odrážky:
+**Prompt pro novou session** – kdy vzniká a co nese, včetně cesty `<container>/main`, kterou ve worktree layoutu začíná – drží `~/.claude/skills/continue.md`. Přerušená práce tu nenastane – ta merge zastaví. Jediný povolený tvar odrážky:
 
 ```
 **Kudy dál**

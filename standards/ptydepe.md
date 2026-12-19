@@ -1,6 +1,6 @@
 # Ptydepe
 
-Termíny, na kterých jsme se výslovně dohodli. Řeší jedinou vadu: **beru za termín, co byl jen náhodné slovo v konverzaci**, a pak ho používám napříč projekty, jako by byl zavedený. Jméno je po umělém jazyce z Havlova *Vyrozumění*: řeč, které nikdo nerozumí, ale všichni předstírají, že ano. Spravuje ho skill `/ptydepe`.
+Termíny, na kterých jsme se výslovně dohodli. Řeší jedinou vadu: **beru za termín, co byl jen náhodné slovo v konverzaci**, a pak ho používám napříč projekty, jako by byl zavedený. Spravuje ho skill `/ptydepe`.
 
 Je to data k pravidlům *Nezaváděj neustálené termíny* a *Jeden termín pro jednu věc* v `~/.claude/standards/rules.md`. Doménové glosáře projektů (`docs/glossary.md`) tím nejsou dotčené – tady je jen to, co platí **napříč** projekty.
 
@@ -11,7 +11,7 @@ Je to data k pravidlům *Nezaváděj neustálené termíny* a *Jeden termín pro
 - **Chystáš-li se použít termín, který v oboru zavedený není a není ani tady**, řekni rovnou, co jím myslíš, a navrhni ho zapsat.
 - **Neptej se na týž termín podruhé.** Co je tady, je rozhodnuté.
 
-**Proč tenhle soubor neobsahuje důvody:** importuje se do každé session, takže by rostl v kontextu s každým dalším termínem. Úvahy, zamítnuté varianty, historii náhrad i rozhodnutí, že se termín **ponechává**, drží `~/.claude/skills/ptydepe/terms.md`, který se neimportuje nikam a čte ho `/ptydepe`. Sáhni tam, když se rozhoduje o termínu samotném – ne když ho jen používáš.
+Úvahy, zamítnuté varianty, historii náhrad i rozhodnutí, že se termín **ponechává**, drží `~/.claude/skills/ptydepe/terms.md` – sáhni tam, když se rozhoduje o termínu samotném, ne když ho jen používáš.
 
 ## Termíny
 

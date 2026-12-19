@@ -20,11 +20,12 @@ ALWAYS_LOADED = ["CLAUDE.md", "standards/rules.md", "standards/ptydepe.md"]
 ALWAYS_LOADED_LIMIT = 50_000
 
 #: Soubory mimo paušál, které se přesto čtou skoro pořád: `lifecycle.md` každý
-#: krok cyklu, `structure.md` každý zápis do `docs/`. Bez meze se vrátí
-#: nabobtnání, které z nich `/slim` uklidil.
+#: krok cyklu, `structure.md` každý zápis do `docs/`, `handoff.md` konec skoro
+#: každého běhu skillu. Bez meze se vrátí nabobtnání, které z nich `/slim` uklidil.
 OFTEN_READ_LIMITS = {
     "standards/lifecycle.md": 14_000,
     "standards/structure.md": 12_500,
+    "skills/handoff.md": 11_000,
 }
 
 

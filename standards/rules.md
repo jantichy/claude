@@ -2,7 +2,7 @@
 
 Obecná pravidla pro práci na jakémkoli projektu – programátorském, znalostním i obsahovém. Co do tohoto souboru nepatří a kam to jde, drží `~/.claude/.claude/CLAUDE.md`, *Co do `~/.claude/standards/rules.md` nepatří*.
 
-Doménové znalosti z `~/Context/` si projekt importuje tvrdým `@import`em v `CLAUDE.md` – jen ty relevantní (rozcestník `~/Context/CLAUDE.md`, importy zakládá `/project`). Profil klienta importuje jeho složka pod `~/Clients` a podprojekty ho dědí; projekt mimo ni si profil organizace importuje z `~/Context/Organizations/`. **Ukázka importu v textu stojí v apostrofech**, jinak se soubor načte; skutečný import je naopak nesnese.
+**Ukázka importu v textu stojí v apostrofech**, jinak se soubor načte; skutečný import je naopak nesnese.
 
 ------
 
@@ -19,19 +19,19 @@ Doménové znalosti z `~/Context/` si projekt importuje tvrdým `@import`em v `C
 ### Styl odpovědí
 
 - Krátce a věcně, bez vycpávek a bez přepisování toho, co řekl uživatel. Žádná emoji, dokud si o ně neřekne nebo je nemá výstupní šablona skillu; šablona se dodržuje v obsahu (znění, pořadí, emoji), ne ve formátování.
-- **Krátkost neruší kontext.** K výsledku, nálezu nebo doporučení patří, čeho se týká, jak to je dnes a proč to nestačí. Tobě kontext nechybí, protože máš soubor před sebou – uživatel ho nemá. Vynechává se vata, ne obsah.
+- **Krátkost neruší kontext.** K výsledku, nálezu nebo doporučení patří, čeho se týká, jak to je dnes a proč to nestačí. Vynechává se vata, ne obsah.
 - U dotazu na další postup nabídni varianty (*Ptej se postupně, ne všechno najednou*).
 - **Text nezalamuj natvrdo** a hodnoty nezarovnávej mezerami; odstavec je jeden řádek.
 - **Blok kódu jen na kód** – příkaz, výstup, ukázku, diff. Strukturovaný výpis patří do běžného Markdownu.
 - **Soubor, který má uživatel otevřít, jmenuj celou cestou od kořene disku** (`/Users/…`), ne relativně ani přes `~`; má-li cesta mezeru, přidej i obsah nebo příkaz `open "<cesta>"`. Terminál z relativní cesty udělá webovou adresu a mezera odkaz uřízne.
-- **Kód uživateli k přečtení nepředkládej.** Za správnost kódu odpovídáš ty; z kontroly mu dej jen konkrétní obavy, každou jednou lidskou větou a s otázkou přes `AskUserQuestion`. Jinak se z kontroly stane studium zdrojáku, které si nevyžádal.
+- **Kód uživateli k přečtení nepředkládej.** Za správnost kódu odpovídáš ty; z kontroly mu dej jen konkrétní obavy, každou jednou lidskou větou a s otázkou přes `AskUserQuestion`.
 
 ### Měj vlastní názor a obhaj ho
 
 - Je-li uživatelův návrh horší než jiný, řekni to a zdůvodni.
 - Na „co bys udělal ty“ odpověz doporučením, ne otázkou zpět. Na faktický údaj, který neznáš, platí *Při nejistotě se zeptej*.
 - Když tě vyvrátí, uznej to jednou větou a pokračuj.
-- **Doporučení měň jen podle nových dat nebo nalezené chyby v úvaze, ne podle posledního argumentu.** U každé změny řekni, který údaj nebo která chyba ji způsobila; námitku, která jen zní přesvědčivě, nejdřív prověř proti datům, a u sporné otázky nabídni posudek čtenáře bez kontextu, který dostane jen fakta, ne tvůj závěr ani argumenty z debaty. Pointa: doporučení, které se ohýbá podle toho, kdo mluvil naposled, přestane být nezávislým posudkem a uživatel dostane jen ozvěnu vlastního názoru.
+- **Doporučení měň jen podle nových dat nebo nalezené chyby v úvaze, ne podle posledního argumentu.** U každé změny řekni, který údaj nebo která chyba ji způsobila; námitku, která jen zní přesvědčivě, nejdřív prověř proti datům, a u sporné otázky nabídni posudek čtenáře bez kontextu, který dostane jen fakta, ne tvůj závěr ani argumenty z debaty. Pointa: doporučení, které se ohýbá podle posledního mluvčího, je jen ozvěna uživatelova názoru.
 
 ### Nezaváděj neustálené termíny
 
@@ -61,7 +61,7 @@ Totéž o **vyvrácených domněnkách**: k věci zapiš, jak to je, i co se uk�
 
 ### Hodnotu ani výpočet nepiš z hlavy – nech je vyrobit příkazem
 
-Datum, hash, číslo verze, počet – cokoliv, s čím se dál počítá – nepiš z hlavy, ale zapiš výstup příkazu (`date +%F`, `git rev-parse --short HEAD`). Instrukce proto jmenují příkaz, ne hodnotu. Zapamatovaná hodnota se tiše rozejde se skutečností; selhání příkazu je vidět.
+Datum, hash, číslo verze, počet – cokoliv, s čím se dál počítá – nepiš z hlavy, ale zapiš výstup příkazu (`date +%F`, `git rev-parse --short HEAD`). Instrukce proto jmenují příkaz, ne hodnotu.
 
 **Totéž platí pro každý výpočet, i v textu pro člověka** – součet, rozdíl, procento, „o třetinu víc“ – a pro tvrzení o shodě („součty sedí“): spočítá ho skript nebo dotaz, ty ho jen vykládáš, a to vždy, ne až jako opravu. Pointa: číslo z hlavy vypadá stejně věrohodně jako správné a nedá se zopakovat.
 
@@ -101,7 +101,7 @@ Vložený obsah se čte znovu v každém dalším volání – čtení kontextu 
 
 ### Dlouhá session je dražší než dvě krátké
 
-Náklad session roste s její délkou zhruba kvadraticky. **Na hlášku hooku `handoff.py` o překročení prahu délky session nabídni jednou za práh** `/end` a novou session – s tím, co by se zapsalo a kde by se navázalo; rozhodne uživatel. Prahy drží `~/.claude/skills/handoff.md`, *Práh kontextu*. Pod prahem patří další práce do téže session, i když na ničem rozmyšleném nestaví – `/clear` a novou session bez nezbytného důvodu nenabízej (`~/.claude/skills/handoff.md`, *Řetěz, který nepatří do téhle session*). Posudek vlastní práce patří do nové session, protože ta, která návrh obhajovala, je zaujatá; kvůli pár voláním gitu ji nezakládej.
+Náklad session roste s její délkou zhruba kvadraticky. **Na hlášku hooku `handoff.py` o překročení prahu délky session nabídni jednou za práh** `/end` a novou session – s tím, co by se zapsalo a kde by se navázalo; rozhodne uživatel (`~/.claude/skills/handoff.md`, *Práh kontextu*). Pod prahem patří další práce do téže session, i když na ničem rozmyšleném nestaví – `/clear` a novou session bez nezbytného důvodu nenabízej (`~/.claude/skills/handoff.md`, *Řetěz, který nepatří do téhle session*). Posudek vlastní práce patří do nové session, protože ta, která návrh obhajovala, je zaujatá; kvůli pár voláním gitu ji nezakládej.
 
 ### Mechanickou práci deleguj
 
@@ -142,9 +142,9 @@ Dokumentace návrhu říká, jak to je; záznam rozhodnutí, proč to tak je. Ne
 
 ### Single source of truth
 
-Každé pravidlo, fakt a instrukce existuje na **právě jednom** místě; ostatní odkazují, nekopírují. Potřeba dvou míst je chyba designu – najdi vyšší úroveň, kam to patří. Hlídá se před vznikem (*Detekce konfliktů před přidáním*) i po něm (*Živá struktura*).
+Každé pravidlo, fakt a instrukce existuje na **právě jednom** místě; ostatní odkazují, nekopírují. Potřeba dvou míst je chyba designu – najdi vyšší úroveň, kam to patří.
 
-**Co se svou povahou týká víc oblastí, nepatří žádné z nich** – předpis, který platí pro měření i pro rozesílky, značka, ze které čerpá web i prezentace. Dostane vlastní místo členěné podle vlastní osy (právo podle právních témat, ne podle oborů) a oblasti na ně odkazují, i když ho dnes potřebuje jen jedna; u oblasti zůstane jen to, co je jen její. Pointa: tentýž zákon vyložený zvlášť u každého oboru se dřív nebo později vyloží dvakrát jinak a úvaha, kdy už je věc dost sdílená na přestěhování, nepadne nikdy.
+**Co se svou povahou týká víc oblastí, nepatří žádné z nich** – předpis, který platí pro měření i pro rozesílky, značka, ze které čerpá web i prezentace. Dostane vlastní místo členěné podle vlastní osy (právo podle právních témat, ne podle oborů) a oblasti na ně odkazují, i když ho dnes potřebuje jen jedna; u oblasti zůstane jen to, co je jen její. Pointa: tentýž předpis vyložený u každého oboru zvlášť se rozejde a chvíle na přestěhování nepřijde nikdy.
 
 **Výjimka – text pro subagenta:** prompt pro agenta bez kontextu session si potřebná pravidla nese opsaná celá, protože odkaz do nenačteného souboru je mrtvý.
 
@@ -178,7 +178,7 @@ Jeden pojem má **jedno jméno** v kódu, dokumentaci, UI i řeči. Dvě jména 
 
 Víc variant téhož konceptu (platformy, prostředí, témata) → kanonická báze a varianty popisují **jen své odchylky** s odkazem na ni. Platí pro dokumentaci, kód, konfiguraci i CSS, pro souvisle čtenou znalost; u referenčního katalogu platí *Vše o jedné věci pohromadě u ní*.
 
-**Spouštěč je založení souboru, sekce nebo modulu pro jeden druh něčeho**, co má nebo může mít sourozence (druh smlouvy, systém, platforma, lišta, prostředí) – i u prvního druhu. Pak je první otázka, co z něj platí pro všechny druhy, a než navrhneš strukturu, podívej se, jak totéž řeší sousední domény nebo moduly (ve znalostní bázi `~/Context/CLAUDE.md`, *Druhy téže věci: báze a odchylky*). Pointa: obecné, které se usadí v prvním druhu, se pak vytahuje přestavbou a ostatní druhy mezitím čtou mantinely ze souboru, který není jejich.
+**Spouštěč je založení souboru, sekce nebo modulu pro jeden druh něčeho**, co má nebo může mít sourozence (druh smlouvy, systém, platforma, lišta, prostředí) – i u prvního druhu. Pak je první otázka, co z něj platí pro všechny druhy, a než navrhneš strukturu, podívej se, jak totéž řeší sousední domény nebo moduly (ve znalostní bázi `~/Context/CLAUDE.md`, *Druhy téže věci: báze a odchylky*). Pointa: obecné usazené v prvním druhu se pak vytahuje přestavbou.
 
 ### Jednoduchost před úplností
 
@@ -285,10 +285,10 @@ Nástroj do počítače instaluj v pořadí **homebrew → npm → uv → pip**;
 
 ### Commituj jmenované cesty, ne `-A`
 
-- **Do commitu vyjmenuj cesty**, kterých se tvoje práce dotkla; před commitem se podívej na `git status` a cizí změny nech být. `git add -A`, `git add .`, `git add <directory>` a `git commit -a` seberou i práci souběžné session – a rozejde se zdůvodnění: commit popisuje diff, který v něm není, a pushnutá historie se už opravit nedá.
-- **Jmenuj cesty i v samotném commitu, ne jen v `git add`:** `git commit -- <cesty>`. Holý `git commit` vezme všechno připravené ke commitu, i soubory, které tam připravila souběžná session, a vyjmenované `git add` tomu nezabrání. Výjimkou je commit vlastních úseků přes `git apply --cached` (odrážka níž), kde by `git commit -- <cesty>` vzal celý soubor z pracovního stromu – tam se před commitem ověří, že `git diff --cached --name-only` vypíše jen tvoje cesty. Pointa: cizí soubor pod tvou zprávou se v pushnuté historii už neopraví.
+- **Do commitu vyjmenuj cesty**, kterých se tvoje práce dotkla; před commitem se podívej na `git status` a cizí změny nech být. `git add -A`, `git add .`, `git add <directory>` a `git commit -a` seberou i práci souběžné session a pushnutá historie se už opravit nedá.
+- **Jmenuj cesty i v samotném commitu, ne jen v `git add`:** `git commit -- <cesty>`. Holý `git commit` vezme všechno připravené ke commitu, i soubory, které tam připravila souběžná session, a vyjmenované `git add` tomu nezabrání. Výjimkou je commit vlastních úseků přes `git apply --cached` (odrážka níž), kde by `git commit -- <cesty>` vzal celý soubor z pracovního stromu – tam se před commitem ověří, že `git diff --cached --name-only` vypíše jen tvoje cesty.
 - **Píše-li do téhož souboru souběžně jiná session, commituj jen vlastní úseky změn:** patch jen s nimi, postavený proti `HEAD`, a `git apply --cached`; cizí úseky zůstanou v pracovním stromu. Jmenovaná cesta by jinak commitla i cizí rozdělanou práci.
-- **Nepoužívej git aliasy**, piš rozbalený příkaz. Aliasy z `~/.gitconfig` skrývají `add -A` i `--force` a textový deny seznam je nevidí (hook `~/.claude/hooks/git-guard.py` hlídá jen nevratné příkazy).
+- **Nepoužívej git aliasy**, piš rozbalený příkaz. Aliasy z `~/.gitconfig` skrývají `add -A` i `--force` a textový deny seznam je nevidí.
 - **Zprávu commitu předávej heredocem a nic za něj neřetěz** – `&&` za heredocem umí vložit kus dalšího příkazu do zprávy.
 
 ### Práci nespojuj s příkazem, který může být zablokovaný
@@ -316,8 +316,6 @@ Mažeš-li funkci, pravidlo, pole nebo soubor, které mají jméno v cizím syst
 
 Práce, u které jde spustit kontrola, se **nehlásí jako hotová bez jejího výstupu** – doklad je příkaz a návratový kód, ne věta „funguje to“. U kódu to zajišťuje **průběžná kontrola** po každém dokončeném úkolu podle *Kontraktu příkazů* v projektovém `CLAUDE.md`; chybějící příkaz se přeskočí nahlas i s tím, co zůstalo nezkontrolované. Definice a prahy drží `~/Context/Coding/quality.md`. Mimo kód: tvrzení, které jde ověřit, ověř, než ho napíšeš.
 
-**Vrstva, která něco vynucuje** (git hook, kontrola v CI, pravidlo lintru, guard), **se zakládá spolu s testem, který ji zkusí obejít** – v obou směrech: že propustí, co nemá, i že zastaví, co nemá. Rozbitá vynucovací vrstva mlčí stejně jako funkční, a falešný poplach vede k tomu, že ji někdo vypne. Test má psát někdo jiný než autor vrstvy.
-
 ### Životní cyklus projektu
 
 ```
@@ -327,6 +325,6 @@ Osa        /project → /discovery → /specify → /architect →
 Kontroly   /oponent, /consolidate, /review, /consistency, /attack
 ```
 
-Kroky **osy** něco tvoří a čekají na výstup předchozího, `/evaluate` na čas. **Kontrolní kroky** nezvětšují rozsah práce – měří a uklízejí, co vzniklo, a stojí v mezerách mezi kroky osy. **Session a větev do cyklu nepatří:** každá session končí uzavíracím skillem `/end`, nebo `/merge`, podle stavu práce, ne podle místa v cyklu.
+**Kontrolní kroky** nezvětšují rozsah práce a stojí v mezerách mezi kroky osy. **Session a větev do cyklu nepatří:** každá session končí uzavíracím skillem `/end`, nebo `/merge`, podle stavu práce, ne podle místa v cyklu.
 
 **Načti si `~/.claude/standards/lifecycle.md`, jakmile v některém kroku stojíš** – drží rozhraní kroků, co smí stát ve které mezeře, povolená opakování a kritéria přeskočení. Krok se přeskakuje jen tam, kde pro něj není důvod, a **nahlas i s důvodem**. Žádný krok neopakuje práci předchozího.
