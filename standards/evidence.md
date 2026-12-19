@@ -85,6 +85,7 @@ Odkaz, který vrátí agent, je tvrzení, a jeho „ověřil jsem to“ taky –
 - **Každý jiný verdikt znamená „neověřeno (důvod)“**, nikdy „nepodložené“ ani „nepravdivé“ – nikdo stránku nečetl.
 - **U každého tvrzení stojí, odkud se ví:** *změřeno* (spustil jsi to, nebo je to doložené přesně pro tenhle případ), *doloženo* (někdo to postavil nebo zjistil a napsal o tom – s URL), *úsudek* (tvoje odvození, ne nález). Nižší stupeň se za vyšší nevydává; neobsahuje-li rešerše doporučení, řekni to, místo abys ho odvodil.
 - **Tvrzení bez zdroje se nezahazuje ani nedoplňuje**, hlásí se jako „bez ověřitelného zdroje“. Domyšlená URL je horší než žádná, protože na ni čtenář klikne.
+- **Mlčení dokumentace tvrzení neoslabuje.** Stojí-li tvrzení na tom, co uživatel sám ověřil v praxi, je to *změřeno*, i když ho výrobce nikde neuvádí; k tvrzení se jen připíše, že dokumentace o něm mlčí, a neověřené zůstávají jen dílčí údaje, které nezná ani uživatel. „Nenašel jsem v dokumentaci“ není vyvrácení. Pointa: rešerše, která přeřadí ověřenou zkušenost mezi neověřené, zhorší bázi proti stavu před sebou.
 - **Podmínky plánu služby se ověřují na stránce dokumentace funkce, ne v ceníku.** Ceník funkci zamlčí nebo zjednoduší – uvede ji jako zahrnutou i v plánu, kde ji dokumentace podmiňuje vyšším –, a tabulkový ceník navíc vrací úryvky slepené z víc buněk.
 - **Zařazení je slabší než fakt.** Agent spolehlivěji sesbírá, co produkt umí, než ho správně zařadí („X je nejbližší konkurent Y“, „X je lídr trhu“). Zařazení ověř nad primárními zdroji – že ty dvě věci opravdu dělají totéž.
 
