@@ -2870,3 +2870,9 @@ Pravidla, která mají držet i proti agentovi, stojí navíc v managed settings
 - **Všimne-li si uživatel během pokusu rozjetého termínu**, import se vrací okamžitě, bez čekání na měření.
 
 Slabina měření: počítá jen známé termíny, takže hlavní signál o nových slovech dává `/ptydepe suggest`; a období pokusu spadá do svátků, kdy se pracuje méně – proto se normuje na znaky, ne na čas.
+
+### `/slim skills/findings.md`: redukce na jádro bez dělení
+
+**Rozhodnuto 19. 12. 2026, rozhodl uživatel.** `skills/findings.md` čte celý každý skill, který prochází nálezy (zhruba dvacet souborů skillů na něj odkazuje). Byl psaný jako obhajoba – skoro každé pravidlo neslo odstavec „proč“ a několik jich říkalo totéž dvakrát. **Redukce na jádro** nechala pravidla, podmínky, výjimky, tabulky a šablony, sloučila *Pracnost není spornost* s *Objem důvod k dotazu není*, z *Ohlášené akce* nechala jen deltu k `rules.md` a výjimku pro zadání subagentů odkazem na `rules.md`, *Single source of truth*. Nadpisy zůstaly beze změny. 25 003 → 19 629 znaků (odhad byl 16–17 k; *Zapracování* a zápisy jsou skoro celé podmínky). Čtenář bez kontextu našel pět posunů a všechny se vrátily: běžné kritérium u vedlejších vad `/consolidate` a u nálezů čtenářů `/end`, zákaz převlečené trojice voleb a mřížky i proti šabloně skillu, rozsah „celý tvar platí na každou položku“ a příklad odborného pravidla.
+
+**Zamítnuto – oddělit *Zapracování* do podsouboru:** čtou ho všechny skilly, které jdou po kolech, ve stejném běhu jako zbytek; ušetřilo by to jen `/audit` a `/legal`.
