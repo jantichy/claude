@@ -328,6 +328,8 @@ Záznamy běhů `/review`, `/oponent`, `/consistency` a `/end` nad tímhle repoz
 - **2026-12-08** · `/end` · `8f62256` · session `97866733-8cf0-4c1e-bfa0-42f3a77742ec` · prompty 18/18 · 2 témata (2 rozhodnuto, 0 bezpředmětných) · mimo rozsah: žádné · meze: žádné
 - **2026-12-18** · `/end` · `4cf6724` · session `f4638335-dd06-4e40-a79d-f5a9d8c09840` · prompty 5/5 · 0 témat · mimo rozsah: záznam s osobními údaji v *Odvedená práce* – uživatel potvrdil, že jsou vymyšlené, ponechán · meze: žádné
 
+- **2026-12-19** · `/end` · `681ae72` · session `28cb5c78-989f-4362-a455-4459a5461733` · prompty 17/17 · 1 téma (1 rozhodnuto, 0 bezpředmětných) · mimo rozsah: žádné · meze: žádné
+
 ## Odvedená práce
 
 - [x] **Vymazané osobní údaje Jana Nováka** (8. 12. 2026). Z konfigurace zmizely údaje klienta, které nám v předchozích commitech nechtěně proklouzly: Jan Novák, Smyšlená 1, 999 99 Neexistov, tel. +420 123 456 789, narozen 1. dubna 1970.
@@ -870,3 +872,6 @@ Záznamy běhů `/review`, `/oponent`, `/consistency` a `/end` nad tímhle repoz
 
 - [x] **CI na GitHubu znovu prochází testy `/end` a `/next`** (2026-12-07). Skripty skillů adresují sousedy přes `~/.claude/…` (cesta z `__file__` je v nich zakázaná testem `test_scripts_do_not_derive_target_from_location`), takže na runneru, kde repozitář leží jinde, `skills/end/scripts/finish.py` nenašel `extract.py` a test `/next` nenašel `collect.py` – sada padala v každém běhu. `tests/run.py` teď modulům dá dočasný `HOME` s `.claude` ukazujícím na testovaný strom, kdykoli `~/.claude` není on; lokálně se nemění nic. Ověřeno simulací CI v kopii mimo `~/.claude` s prázdným `HOME`.
 - [x] **Kontrola kaskády bere z kořene jen cesty vázané na pokyn k načtení** (2026-12-14). Kořen a soubory, které importuje, se dál čtou celé, ale hranou je jen cesta hned za „načti si“, nejbližší cesta před ním a cesta na začátku položky s pokynem (`skills/loading.py`, `standards/loading.md`, *Blok spouštěčů*). Popis disku (`~/Speaking`, `~/Depot`), odkazy na důvody a poznámky v položkách přestaly být hranou, takže na hloubce 1 zůstaly jen standardy, hlavní soubory domén a přímé odkazy na `Text/typography.md`, `Text/copy.md` a `Coding/quality.md`; katalog obratů a slajdy spadly na hloubku 2.
+- [x] **`/slim` nad paušálem a `handoff.md`** (2026-12-19). Paušál 50 489 → 47 659 znaků (test velikosti zase zelený), prompt pro novou session z `skills/handoff.md` do `skills/continue.md`, výklad ke kontraktu do `tests/README.md`, pointa vynucovací vrstvy do `~/Context/Coding/quality.md`, záznamy *Review* zkrácené; `handoff.md` dostal mez 11 000. Rozhodnutí v `decisions.md`, *Čtvrtý `/slim` nad paušálem*.
+- [x] **`/slim skills/findings.md`** (2026-12-19). Redukce na jádro, 25 003 → 19 629 znaků, nadpisy beze změny (`decisions.md`, *`/slim skills/findings.md`: redukce na jádro bez dělení*).
+- [x] **Pokus s vypnutým importem ptydepe spuštěný** (2026-12-19). Import z `CLAUDE.md` vypnutý, výchozí stav změřený, vyhodnocení od 9. 1. 2027 (úkol v `todo.md`, připomínka v Things).

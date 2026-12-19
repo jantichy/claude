@@ -8,9 +8,9 @@
 
 **Hotové věci se sem nevracejí** – jakmile je úkol hotový, přesune se do `done.md`.
 
-## Parkované v session
+## Teď
 
-- **Meze velikosti často čtených souborů nastavit systémověji.** Dnes je v `tests/test_size.py` ruční výčet tří souborů s mezí od oka (nově `skills/handoff.md` 11 000). Uživatel to chce probrat hlouběji – který soubor si mez zaslouží, odkud se bere její výše a jak se výčet nerozejde se skutečností.
+- [ ] ○ **Meze velikosti často čtených souborů nastavit systémověji** (2026-12-19). Dnes je v `tests/test_size.py` ruční výčet tří souborů s mezí od oka (nově `skills/handoff.md` 11 000). Uživatel to chce probrat hlouběji – který soubor si mez zaslouží, odkud se bere její výše a jak se výčet nerozejde se skutečností.
 
 ## Potom
 
