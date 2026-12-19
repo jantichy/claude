@@ -11,6 +11,7 @@
 ## Teď
 
 - [ ] ○ **Meze velikosti často čtených souborů nastavit systémověji** (2026-12-19). Dnes je v `tests/test_size.py` ruční výčet tří souborů s mezí od oka (nově `skills/handoff.md` 11 000). Uživatel to chce probrat hlouběji – který soubor si mez zaslouží, odkud se bere její výše a jak se výčet nerozejde se skutečností.
+  - **Rozhodnuto 19. 12. 2026 – které soubory:** mez musí mít povinně každý soubor paušálu, všechno v `standards/`, každý sdílený `skills/*.md`, `~/Context/CLAUDE.md`, hlavní soubor každé domény v Context a každý soubor čtený v aspoň 5 % sessions (bez `docs/` a dat). Skupiny podle úrovní test odvodí z adresářů a spadne na soubor bez meze; soubory nad 5 % se vyjmenují ručně a pokrytí kontroluje lokálně příkaz `measure.py` nad transcripty, ne CI. Testy se dělí podle repozitáře: `tests/test_size.py` a `~/Context/.tests/test_size.py`. **Zamítnuto:** společná mez pro celou úroveň – velké soubory hned shodí, malým dá zbytečnou volnost. Otevřené: výše meze, chybějící `Compose/compose.md`.
 
 ## Potom
 
