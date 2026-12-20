@@ -170,7 +170,7 @@ Po repozitářích, v každém stejně:
 |---|---|---|---|
 | <soubor> | <znaky> | <znaky> | <co se stalo, půl věty> |
 
-**Součet:** <před> → <po> znaků v <N> souborech · paušál <znaky> proti pevné mezi <M> z `tests/test_size.py` · mez Claude Code <L>
+**Součet:** <před> → <po> znaků v <N> souborech · paušál <znaky> proti pevné mezi <M> z `tests/test_size.py`
 
 **Slíbeno × skutečnost:** <odchylky nad třetinu a proč, nebo „v mezích“>
 
