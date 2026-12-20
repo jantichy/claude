@@ -20,6 +20,8 @@ souboru (`sudo nano`). Komentář místo přípony nejde – soubor je JSON a ma
 settings, které nejdou načíst, nespustí žádnou session. Zapnuté pravidlo
 zastaví nástroje Edit a Write, přesměrování i `sed -i`, ne skript, který
 soubor otevře sám; a Claude si pak nastavení neupraví ani na žádost.
+`--check` bere zapnutou i vypnutou podobu toho pravidla jako shodnou a stav jen
+vypíše – jinak by zapnuté pravidlo hlásilo rozdíl pořád a skutečný by se ztratil.
 
 Použití:
   python3 tools/managed.py OUT        zapíše výtah do souboru OUT
@@ -38,6 +40,7 @@ SETTINGS = ROOT / "settings.json"
 INSTALLED = Path("/Library/Application Support/ClaudeCode/managed-settings.json")
 SELECTION = ROOT / "tools" / "managed.json"
 SELF_EDIT_RULE = "Edit(~/.claude/settings.json.DISABLED)"
+SELF_EDIT_RULE_ENABLED = "Edit(~/.claude/settings.json)"
 
 
 def load_selection(path=SELECTION):
@@ -116,6 +119,41 @@ def install_command(out):
     return f"osascript -e 'do shell script \"{script}\" with administrator privileges'"
 
 
+def as_disabled(installed):
+    """Nainstalovaný výtah s pravidlem proti úpravě `settings.json` ve vypnuté podobě.
+
+    Vrátí dvojici (výtah k porovnání, je-li pravidlo zapnuté). Zapíná se ručně
+    v nainstalovaném souboru, výtah ho nese vždy vypnuté – rozdílem to není.
+    """
+    perms = installed.get("permissions") if isinstance(installed, dict) else None
+    deny = perms.get("deny") if isinstance(perms, dict) else None
+    if not isinstance(deny, list) or SELF_EDIT_RULE_ENABLED not in deny:
+        return installed, False
+    swapped = [SELF_EDIT_RULE if r == SELF_EDIT_RULE_ENABLED else r for r in deny]
+    return {**installed, "permissions": {**perms, "deny": swapped}}, True
+
+
+def check(installed_text, built):
+    """Porovná nainstalovaný soubor s výtahem; vypíše výsledek a vrátí návratový kód."""
+    try:
+        installed = json.loads(installed_text)
+    except json.JSONDecodeError as e:
+        print(f"Nainstalované managed settings nejsou platný JSON: {e}")
+        return 1
+    if not isinstance(installed, dict):
+        print("Nainstalované managed settings nejsou objekt JSON.")
+        return 1
+    compared, enabled = as_disabled(installed)
+    state = "zapnuté" if enabled else "vypnuté"
+    print(f"Pravidlo proti úpravě settings.json je {state}.")
+    if compared != built:
+        print("Nainstalované managed settings se liší od výtahu ze settings.json.")
+        print_diff(compared, built)
+        return 1
+    print("Nainstalované managed settings sedí se settings.json.")
+    return 0
+
+
 def print_diff(installed, built):
     """Které zákazy by reinstalace ze zdi vyřadila a které přidala."""
     now = installed.get("permissions", {}).get("deny", [])
@@ -151,13 +189,7 @@ def main(argv):
         if not INSTALLED.exists():
             print(f"Managed settings nejsou nainstalované: {INSTALLED}")
             return 1
-        installed = INSTALLED.read_text(encoding="utf-8")
-        if installed != managed:
-            print("Nainstalované managed settings se liší od výtahu ze settings.json.")
-            print_diff(json.loads(installed), json.loads(managed))
-            return 1
-        print("Nainstalované managed settings sedí se settings.json.")
-        return 0
+        return check(INSTALLED.read_text(encoding="utf-8"), json.loads(managed))
     out = Path(argv[1]).resolve()
     out.write_text(managed, encoding="utf-8")
     print(f"Výtah zapsaný do {out}. Nainstaluje ho (s heslem správce):")

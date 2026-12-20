@@ -9,7 +9,9 @@ bypass musí být ve výtahu vždycky, i když `settings.json` žádné `deny` n
 Spouští se: python3 -m unittest discover -s tests -q
 """
 
+import contextlib
 import importlib.util
+import io
 import json
 import unicodedata
 import unittest
@@ -848,6 +850,72 @@ class Escape2(unittest.TestCase):
                     blocks(settings_with(rule), {"wall": [], "outside": outside}),
                     "Zákaz odeslání mailu jde ze zdi vyřadit bez jediného slova důvodu.",
                 )
+
+
+class Check(unittest.TestCase):
+    """`--check`: zapnuté pravidlo proti úpravě `settings.json` rozdílem není, skutečný rozdíl ano."""
+
+    SETTINGS = {
+        "permissions": {"deny": ["Read(//**/.env)", "mcp__claude_ai_Gmail__reply"]}
+    }
+
+    def run_check(self, installed):
+        built = build(self.SETTINGS)
+        text = installed if isinstance(installed, str) else managed.render(installed)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = managed.check(text, built)
+        return code, out.getvalue()
+
+    def enabled(self, deny):
+        return [
+            managed.SELF_EDIT_RULE_ENABLED if r == managed.SELF_EDIT_RULE else r
+            for r in deny
+        ]
+
+    def test_enabled_form_is_the_disabled_one_without_suffix(self):
+        self.assertEqual(
+            managed.SELF_EDIT_RULE.replace(".DISABLED", ""),
+            managed.SELF_EDIT_RULE_ENABLED,
+        )
+        self.assertNotEqual(managed.SELF_EDIT_RULE, managed.SELF_EDIT_RULE_ENABLED)
+
+    def test_disabled_rule_matches(self):
+        code, out = self.run_check(build(self.SETTINGS))
+        self.assertEqual(code, 0, out)
+        self.assertIn("je vypnuté", out)
+
+    def test_enabled_rule_matches_and_is_reported(self):
+        installed = build(self.SETTINGS)
+        installed["permissions"]["deny"] = self.enabled(
+            installed["permissions"]["deny"]
+        )
+        code, out = self.run_check(installed)
+        self.assertEqual(code, 0, out)
+        self.assertIn("je zapnuté", out)
+        self.assertNotIn("vypadl", out)
+
+    def test_real_difference_shows_with_enabled_rule(self):
+        installed = build({"permissions": {"deny": ["Read(//**/.env)"]}})
+        installed["permissions"]["deny"] = self.enabled(
+            installed["permissions"]["deny"]
+        )
+        code, out = self.run_check(installed)
+        self.assertEqual(code, 1, out)
+        self.assertIn("do zdi by přibyl: mcp__claude_ai_Gmail__reply", out)
+        self.assertNotIn("settings.json)", out.split("liší")[1])
+
+    def test_both_forms_at_once_are_a_difference(self):
+        installed = build(self.SETTINGS)
+        installed["permissions"]["deny"].append(managed.SELF_EDIT_RULE_ENABLED)
+        code, out = self.run_check(installed)
+        self.assertEqual(code, 1, out)
+
+    def test_invalid_installed_file_fails(self):
+        for text in ("{", "[]"):
+            with self.subTest(text=text):
+                code, _ = self.run_check(text)
+                self.assertEqual(code, 1)
 
 
 if __name__ == "__main__":
