@@ -479,6 +479,47 @@ class CallerWorkflow(unittest.TestCase):
                     code, out = check_caller(path)
                     self.assertEqual(expected, code, out)
 
+    def test_daily_run_only_in_content_project(self):
+        """Denní běh místo pushe smí jen obsahový projekt (`.tests/` v kořeni),
+        a jen s cronem, který platí každý den, a s ručním spuštěním."""
+        good = CALLER.read_text(encoding="utf-8")
+        push = "on:\n  push:\n  pull_request:\n"
+        self.assertIn(push, good, "změnil se tvar spouštěčů – uprav mutace")
+
+        def daily(cron="17 3 * * *", dispatch=True):
+            on = f"on:\n  schedule:\n    - cron: '{cron}'\n"
+            bare = good.replace("  workflow_dispatch:\n", "")
+            return bare.replace(push, on + ("  workflow_dispatch:\n" if dispatch else ""))
+
+        cases = {
+            "obsah: denní běh": (True, daily(), 0),
+            "obsah: běh po pushi": (True, good, 0),
+            "obsah: cron jednou měsíčně": (True, daily("17 3 1 * *"), 1),
+            "obsah: cron jen v pondělí": (True, daily("17 3 * * 1"), 1),
+            "obsah: nečitelný cron": (True, daily("@daily"), 1),
+            "obsah: bez ručního spuštění": (True, daily(dispatch=False), 1),
+            "obsah: schedule bez cronu": (
+                True,
+                good.replace("  workflow_dispatch:\n", "").replace(
+                    push, "on:\n  schedule:\n  workflow_dispatch:\n"
+                ),
+                1,
+            ),
+            "vývoj: denní běh": (False, daily(), 1),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, (content, text, expected) in cases.items():
+                with self.subTest(case=name):
+                    root = Path(tmp) / name
+                    workflows = root / ".github" / "workflows"
+                    workflows.mkdir(parents=True)
+                    if content:
+                        (root / ".tests").mkdir()
+                    path = workflows / "verify.yml"
+                    path.write_text(text, encoding="utf-8")
+                    code, out = check_caller(path)
+                    self.assertEqual(expected, code, out)
+
     def test_checker_reports_unreadable_file(self):
         code, _ = check_caller(Path("/nonexistent/verify.yml"))
         self.assertEqual(2, code)

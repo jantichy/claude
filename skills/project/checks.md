@@ -80,6 +80,17 @@ jobs:
 
 Ten jeden SHA připíná workflow i nástroje: job si `jantichy/claude` naklonuje přesně v téhle verzi (`job.workflow_sha`) do `~/.claude` na runneru – tam, kde ho testy projektu hledají i lokálně. Volání přes `@main` nebo značku workflow odmítne. Projekt **nekopíruje workflow, runner ani jejich testy** – kopie se rozejdou.
 
+**Obsahový projekt** (testy ve skrytém `.tests/`) **běží jednou denně, ne po každém pushi** – místo `push` a `pull_request` má v `on:` denní plán, ruční spuštění zůstává:
+
+```yaml
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+```
+
+Minuty Actions v soukromém repozitáři se počítají za každý běh a s autocommitem je běh skoro za každý commit; obsahový projekt se nenasazuje a jeho testy běží lokálně po každé odpovědi, takže den zpoždění nic nerozbije. Cron musí platit každý den – den v měsíci, měsíc i den v týdnu jsou `*` – a minuta mimo celou hodinu, kdy GitHub plánované běhy zdržuje. Tvar hlídá `~/.claude/.github/caller.py`, vývojovému projektu denní běh odmítne.
+
 Volání se liší jen vstupy:
 
 1. **`runs-on`** – výchozí `ubuntu-latest`; `macos-latest` jen tam, kde to kontrakt vyžaduje (Swift, Xcode).

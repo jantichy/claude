@@ -2973,3 +2973,12 @@ Závěr `/slim` hlásil součet proti mezi Claude Code (150 000), kterou `measur
 **Rozhodnutí:** workflow klonuje konfigurační vrstvu do `~/.claude` na runneru a testy projektů čtou `~/.claude` natvrdo, lokálně i v CI. Proměnná zmizela, takže není co podvrhnout ani co hlásit; test, že chybějící skript v CI test shodí, podvrhuje `HOME`. Že se `CLAUDE_CONFIG` do workflow nevrátí, hlídá `tests/test_ci.py`.
 
 **Zamítnuto – výjimka `# nosemgrep` u každého volání:** řeší následek na každém místě zvlášť, opisuje se do každého projektu a šablony a každé nové volání potřebuje další. **Zamítnuto – načítat skripty importem místo spuštění:** kód by dál běžel z cesty dané proměnnou, jen by to analyzátor neviděl, a test by neměřil skript tou cestou, kterou ho volá CI. **Zamítnuto – vypnout pravidlo ve sdíleném workflow:** přestalo by hlídat i aplikační kód projektů.
+
+### Obsahový projekt pouští CI jednou denně, ne po každém pushi
+
+**Rozhodnuto 20. 12. 2026, rozhodl uživatel.** Účet na GitHub Free má na soukromé repozitáře společný měsíční limit minut Actions a každý job se účtuje nejméně minutou. S autocommitem je běh skoro za každý commit: v prosinci dva obsahové repozitáře tvořily 77 % spotřeby a v říjnu jeden vývojový projekt vyčerpal limit sám, takže se na zbytek měsíce zablokovaly běhy všech soukromých repozitářů.
+
+**Rozhodnutí:** obsahový projekt (testy ve skrytém `.tests/`, `~/Context/Coding/quality.md`) volá sdílený workflow podle denního plánu a ručně, ne po pushi. `caller.py` to obsahovému projektu dovolí jen s cronem, který platí každý den, a s `workflow_dispatch`; vývojovému projektu denní běh odmítne. Obsahový projekt se nenasazuje a jeho testy běží lokálně po každé odpovědi, takže CI je v něm hlavně nezávislá vrstva pro změny mimo session (úprava v Obsidianu) a pro gitleaks a semgrep – den zpoždění jí nevadí.
+
+**Zamítnuto – CI v obsahových projektech vypnout:** zmizela by jediná kontrola, která běží bez ohledu na to, kdo a odkud commitoval. **Zamítnuto – nechat CI jen ve vývojových projektech:** spotřebu určuje počet pushů, ne počet projektů, a limit vyčerpal i jeden vývojový projekt sám.
+
