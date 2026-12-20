@@ -334,6 +334,7 @@ Záznamy běhů `/review`, `/oponent`, `/consistency` a `/end` nad tímhle repoz
 - **2026-12-20** · `/end` · `56e2857` · session `9916bdf9-38a1-438c-80ed-6553baedc163` · prompty 6/6 · 0 témat · mimo rozsah: žádné · meze: žádné
 - **2026-12-20** · `/end` · `a96067f` · session `10c64cac-a011-4bde-b44a-7a69abdb5788` · prompty 17/17 · 0 témat · mimo rozsah: žádné · meze: žádné
 - **2026-12-20** · `/end` · `d19cffc` · session `804af55f-862c-447e-8f7a-d415fb78e71a` · prompty 7/7 · 0 témat · mimo rozsah: podíl session v `measure.py limits` počítá jen hlavní transcripty, bez subagentů – zapsáno do `docs/todo.md` · meze: žádné
+- **2026-12-20** · `/end` · `cfb95dd` · session `23e1e727-034f-46a1-b3aa-c6e1e14e171e` · prompty 6/6 · 0 témat · mimo rozsah: žádné · meze: žádné
 
 ## Odvedená práce
 
