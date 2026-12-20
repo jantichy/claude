@@ -2941,6 +2941,10 @@ Slabina měření: počítá jen známé termíny, takže hlavní signál o nov�
 
 Závěr `/slim` hlásil součet proti mezi Claude Code (150 000), kterou `measure.py tree` bere jako výchozí, a tak paušál vypadal daleko pod limitem. Šablona teď uvádí jen paušál proti pevné mezi z testu. **Mez Claude Code se v závěru neuvádí ani obecně netestuje:** platí pro součet všeho, co se v konkrétním projektu načte hned při startu, takže je v každém projektu jiná podle toho, co jeho `CLAUDE.md` importuje, a jejím překročením Claude Code sám ohlásí na začátku session.
 
+### `loading.md`: nový podmíněný soubor nejde do doménové mapy
+
+**Rozhodnuto 20. 12. 2026, rozhodl uživatel** během `/slim ~/Context/CLAUDE.md`. `standards/loading.md`, *Nový podmíněný soubor*, bod 4, žádal ke každému novému podmíněnému souboru odstavec „v `README.md` nebo v doménové mapě“ – mapa v `~/Context/CLAUDE.md` tím nesla výčet souborů každé domény, který je zároveň v bloku `## Kdy si co načíst` jejího hlavního souboru, a za tři týdny ji nafoukla na 14 619 znaků. Mapa teď jmenuje jen domény a jejich hranice; soubory drží blok (bod 1). Rozbor v `~/Context/decisions.md`, *`CLAUDE.md` zredukovaný na jádro, mapa domén nese jen obor a hranice*.
+
 ### Ručně pouštěné nástroje v `tools/`, logika git hooku u něj v `githooks/`
 
 **Rozhodnuto 20. 12. 2026.** V `hooks/` ležely vedle hooků Claude Code, které pouští harness podle registrace v `settings.json`, dva skripty, které s nimi nesouvisí: `managed.py` (výtah zákazů do managed settings, pouští ho člověk) a `clients.py` (logika git hooku `pre-push`, pouští ho git). Kdo hledal, co běží automaticky nad každým voláním nástroje, musel u každého souboru zjišťovat, jestli je zaregistrovaný.

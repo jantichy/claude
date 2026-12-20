@@ -54,7 +54,7 @@ Vzniká-li soubor o úroveň níž, musí dostat:
 1. **Spouštěč** v bloku rodiče – a situaci ve spouštěči každého předka, kterou dosud nepokrýval.
 2. **Úvod**, který říká, co soubor drží a kdo ho načítá kdy.
 3. **Řádek v rozřazovací sekci** rodiče a repozitáře („co sem nepatří“), má-li ji – jinak se příští pravidlo vrátí do rodiče.
-4. **Odstavec v `README.md` nebo v doménové mapě**, vede-li repozitář soupis součástí.
+4. **Odstavec v `README.md`**, vede-li repozitář soupis součástí. Doménová mapa v `~/Context/CLAUDE.md` jmenuje jen domény a jejich hranice, ne jejich soubory – ty vypisuje blok hlavního souboru domény (bod 1).
 
 Soubor, ke kterému nevede žádná cesta z kořene ani ze skillu, se nenačte nikdy – takový soubor shodí kontrola níž.
 
