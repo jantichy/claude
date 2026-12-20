@@ -20,7 +20,7 @@ Za režimem smí stát **jméno klienta**. S ním jede skill jen přes něj, bez
 
 **Jen u `recover` smí za jménem klienta stát ještě období** (`2026-05`), kterým se přebije výchozí rozsah. **`sync` období nepřijímá** – to, do čeho smí sáhnout, si určuje sám z otevřeného okna a přebít se nedá.
 
-**Skill je rámec, ne pravidla.** Zákonná pravidla DPH žijí v `~/Context/Legal/tax.md`, agregace, šablony, promítnutí daně do dokladu a dohody s jednotlivými klienty v `~/Context/Business/invoicing.md` a v souboru `invoicing.md` v klientské složce; **sazebník má vlastní soubor `~/Context/Business/pricing.md`**. Bez nich skill nemá podle čeho fakturovat a neběží.
+**Skill je rámec, ne pravidla.** Zákonná pravidla DPH žijí v `~/Context/Legal/vat.md`, agregace, šablony, promítnutí daně do dokladu a dohody s jednotlivými klienty v `~/Context/Business/invoicing.md` a v souboru `invoicing.md` v klientské složce; **sazebník má vlastní soubor `~/Context/Business/pricing.md`**. Bez nich skill nemá podle čeho fakturovat a neběží.
 
 ## Co skill nedělá
 
@@ -55,7 +55,7 @@ Za režimem smí stát **jméno klienta**. S ním jede skill jen přes něj, bez
 
 Společný začátek je v `~/.claude/skills/preflight.md`. **Body 1 až 3 se tady vynechávají** – skill nepracuje nad projektem, pouští se odkudkoli a nesahá na kód, což je případ, který `preflight.md` výslovně předvídá. Místo nich:
 
-1. **Načti `~/Context/Business/invoicing.md` celý** a k němu **`~/Context/Business/pricing.md`** a **`~/Context/Legal/tax.md`**. Nespoléhej na paměť – sazby a dohody se mění. Chybí-li `invoicing.md`, řekni to a **skonči**; skill bez něj nemá podle čeho fakturovat. `pricing.md` drží sazebník pro klienty, kteří vlastní sazbu zapsanou nemají.
+1. **Načti `~/Context/Business/invoicing.md` celý** a k němu **`~/Context/Business/pricing.md`** a **`~/Context/Legal/vat.md`**. Nespoléhej na paměť – sazby a dohody se mění. Chybí-li `invoicing.md`, řekni to a **skonči**; skill bez něj nemá podle čeho fakturovat. `pricing.md` drží sazebník pro klienty, kteří vlastní sazbu zapsanou nemají.
 2. **Zjisti dnešní datum** příkazem `date +%F` (`~/.claude/standards/rules.md`, *Hodnotu ani výpočet nepiš z hlavy – nech je vyrobit příkazem*).
 3. **Ověř přístupy k timetrackingu i fakturačnímu systému** dřív, než začneš cokoliv počítat – způsobem, který popisuje `~/Context/Business/invoicing.md`, *Přístupy*. **Selže-li kterýkoli přístup, skonči a řekni který** – běh, který spočítá podklad a pak nemá čím vystavit, je jen ztracená práce. **Projdi zároveň seznam `~/Context/Business/invoicing.md`, *Co ještě není vyplněné*** – je nadřazený a nese i blokátory, které se jinak projeví až uprostřed běhu nebo po vystavení dokladu. Nedořešená položka není důvod skončit, ale **musí zaznít předem**, ne ve chvíli, kdy už doklad existuje.
 4. **Urči rozsah.** Rozsahem je klient z argumentu, nebo všichni, kdo mají `~/Clients/<Client>/invoicing.md`. Klient se jmenuje podle své složky; jméno z argumentu s ní porovnej bez ohledu na velikost písmen. **Jinde se soubor klienta nehledá** – každý fakturovaný klient má klientskou složku a druhé umístění by se muselo pamatovat. V `~/Context/Business/invoicing/` leží jen odkaz pro člověka. Bod 5 i závěr přípravy s rozsahem počítají, proto se určuje už tady.
@@ -81,7 +81,7 @@ Tvar toho záznamu i důvod, proč se dělá takhle, drží `~/Context/Business/
 
 **Klienta vynech, jen když mu podle jeho souboru za období nepatří na doklad nic**, a řekni to. Faktura na nula hodin je chyba, ne prázdná faktura. Prázdný timetracking ale k vynechání nestačí. Paušál, pevná částka nebo čekající položka mimo timetracking (*Fáze 2*) vyrobí doklad i bez jediné hodiny.
 
-**Hlídej zákonnou lhůtu na vystavení.** Je to **15 dnů od DUZP** (`~/Context/Legal/tax.md`, *Lhůta na vystavení daňového dokladu*). DUZP je konec fakturovaného období, takže se to dá spočítat hned tady.
+**Hlídej zákonnou lhůtu na vystavení.** Je to **15 dnů od DUZP** (`~/Context/Legal/vat.md`, *Lhůta na vystavení daňového dokladu*). DUZP je konec fakturovaného období, takže se to dá spočítat hned tady.
 
 **Přesáhne-li prodleva 14 dnů, je to blokující otázka ve *Fázi 4***, ne poznámka na okraj – viz tam.
 
@@ -180,9 +180,9 @@ Za každého klienta:
    **Splatnost běží od data vystavení na dokladu**, ne od dneška. Jak je dlouhá, určuje **žebřík podle prodlevy** mezi tím datem a dnem, kdy doklad doopravdy vzniká. **Sjednaná splatnost v souboru klienta žebřík přebíjí** – je to dohoda s protistranou, ne odhad, a automatika ji přepsat nesmí. Hodnota `standardní` v souboru klienta znamená, že žádná dohoda není a jede se podle žebříku. **Pokrývá-li doklad víc než jeden kalendářní měsíc, je splatnost měsíc bez ohledu na prodlevu** – žebřík měří rozdíl dat, ne velikost faktury. Čísla drží `invoicing.md`, *Daně a náležitosti*; **nedomýšlej je a neopisuj sem**.
 
    **Vyjde-li splatnost dřív než dnešek, nevystavuj a zeptej se** přes `AskUserQuestion`, jaké datum splatnosti nastavit. Náhradní datum si nedopočítávej – je to doklad, který by klient dostal už propadlý.
-2. **Vystavuješ-li víc než 14 dnů po DUZP – nebo pokrývá-li doklad víc než jeden kalendářní měsíc – zastav se a vyžádej si potvrzení.** Zákonná lhůta 15 dnů od DUZP (`~/Context/Legal/tax.md`, *Lhůta na vystavení daňového dokladu*) tím právě uplyne. Řekni to nahoře a zeptej se přes `AskUserQuestion` **explicitně na to, jestli je takový postup s klientem domluvený, jestli s ním počítá a jestli ho odsouhlasil.** Bez potvrzení nevystavuj – **ticho ani „jeď dál“ potvrzení není** a domýšlet si ho nesmíš. Je to jediné místo, kde se skill ptá na něco, co se nedá vyčíst z dat.
+2. **Vystavuješ-li víc než 14 dnů po DUZP – nebo pokrývá-li doklad víc než jeden kalendářní měsíc – zastav se a vyžádej si potvrzení.** Zákonná lhůta 15 dnů od DUZP (`~/Context/Legal/vat.md`, *Lhůta na vystavení daňového dokladu*) tím právě uplyne. Řekni to nahoře a zeptej se přes `AskUserQuestion` **explicitně na to, jestli je takový postup s klientem domluvený, jestli s ním počítá a jestli ho odsouhlasil.** Bez potvrzení nevystavuj – **ticho ani „jeď dál“ potvrzení není** a domýšlet si ho nesmíš. Je to jediné místo, kde se skill ptá na něco, co se nedá vyčíst z dat.
 
-   **Delší období se ptá vždycky, i když výpočet vyjde v pořádku** – DUZP je konec období, takže u dohnané fakturace se prodleva spočítá z posledního měsíce a lhůta vypadá dodržená. Proč to tak je, vysvětluje `~/Context/Legal/tax.md`, *DUZP u dokladu za delší období*.
+   **Delší období se ptá vždycky, i když výpočet vyjde v pořádku** – DUZP je konec období, takže u dohnané fakturace se prodleva spočítá z posledního měsíce a lhůta vypadá dodržená. Proč to tak je, vysvětluje `~/Context/Legal/vat.md`, *DUZP u dokladu za delší období*.
 
 3. **Před zpětným datem ověř číselnou řadu:** v systému nesmí být žádná faktura s pozdějším datem vystavení, než jaké chceš nastavit – **napříč celým účtem, ne jen u toho klienta**. Není-li tam žádná, vystav se zpětným datem. **Je-li tam, nevystavuj a zeptej se přes `AskUserQuestion`**, jaké datum vystavení použít; jako první volbu nabídni dnešek. DUZP se tou otázkou nemění – zůstává posledním dnem fakturovaného období.
 
@@ -193,7 +193,7 @@ Za každého klienta:
    - **Text položky slož** podle *Z timetrackingu na fakturu* v témže souboru: typ práce **zobecni** z popisků v Clockify, neopisuj je. Pokrývá-li období víc měsíců, řiď se navíc volbou z *Fáze 3*.
    - **Položky, které nevznikly z timetrackingu**, tedy paušál, pevnou částku, fázi nebo jiné ujednání, vyplň tak, jak je předepisuje soubor klienta. Částku ani text si nedomýšlej. Nepředepisuje-li soubor text, použij ten, který uživatel odsouhlasil ve *Fázi 3*.
    - **Položky mimo timetracking** odsouhlasené ve *Fázi 3* přidej každou jako samostatný řádek dokladu. Nesčítej je s hodinami z timetrackingu, ani když mají stejný projekt a sazbu. Do interní poznámky `clockify:` se nepromítají.
-   - **Daňový režim a povinné údaje** ber ze souboru klienta, z *Daně a náležitosti* a z `~/Context/Legal/tax.md`, *Plátce DPH a daňový režim odběratele* – **nedomýšlej je**.
+   - **Daňový režim a povinné údaje** ber ze souboru klienta, z *Daně a náležitosti* a z `~/Context/Legal/vat.md`, *Plátce DPH a daňový režim odběratele* – **nedomýšlej je**.
 5. **Zapiš do dokladu období strojově čitelně.** Bez toho příští běh neví, odkud počítat, a začne se ptát na něco, co se dalo zapsat teď.
 6. Přečti doklad zpátky ze systému a ověř číslo, částku, odběratele, období **a všechna tři data – vystavení, DUZP i splatnost**. Splatnost se posílá v jiné jednotce, než v jaké se ukázala ve *Fázi 3* (dny místo data), takže je to jediné pole, kde se chyba o den jinak nemá jak projevit. Nespoléhej na to, že zápis prošel.
 7. **Byla na dokladu položka mimo timetracking, smaž ji teď ze sekce v souboru klienta.** Do deníku výjimek k ní zapiš, na kterém dokladu skončila. Obojí commitni jmenovanou cestou. Dokud položka v sekci zůstává, příští běh ji přidá znovu. Ze sekce ji proto smaž, až když je doklad zpátky přečtený.
