@@ -237,6 +237,8 @@ Ve skillu se píše **jen delta** proti tabulce v `~/.claude/standards/delegatio
 
 Odchylku odůvodni **tím, čí vstup to je**: chyba v návrhu nebo v ověření nálezu se násobí do všeho, co po ní přijde, kdežto chyba v mechanickém sběru se pozná hned.
 
+**Skill, který pouští panel agentů, vypíše do souhrnu jejich počet a konfiguraci** – kolik jich bylo, na jakém modelu a effortu a kolik byli ověřovatelé. Tokeny nepředstírá. U jednoho agenta se to nevypisuje.
+
 **Deleguj kvůli kontextu, ne kvůli úspoře.** Rozeslání práce agentům šetří kontext hlavní session, celkové tokeny spíš zvýší.
 
 **Agent, který nemá co spouštět, se volá typem bez `Bash`.** Jsou na to dva: **`reader`** (`Read, Grep, Glob`) a **`researcher`**, což je týž typ plus `WebSearch` a `WebFetch` pro posudek, který si musí dohledat podklad venku. Ani jeden nemá shell. Platí to všude, kde je úkolem **úsudek nad hotovým textem**: čtenář bez kontextu, nezávislý posudek, kontrola tvaru. Věta „nezapisuj do žádného souboru“ v zadání totiž nic nedrží – je to text pro model, ne mechanismus (`~/.claude/standards/rules.md`, *Přednost pravidel*), a `Explore` sice nemá `Edit` ani `Write`, ale **`Bash` má**, takže jím zapsat i commitnout lze. V projektu se zapnutým autocommitem to znamená pushnutou změnu, kterou nikdo neschválil.

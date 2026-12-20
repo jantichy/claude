@@ -2889,3 +2889,14 @@ Slabina měření: počítá jen známé termíny, takže hlavní signál o nov�
 - **Společná mez pro celou úroveň**, s výjimkami nebo bez – velké soubory hned shodí a malým dá zbytečnou volnost; úroveň 2 má rozpětí 2 345–41 800 znaků a hlavní soubory domén 2 450–37 261 bez jasného shluku.
 - **Výběr jen podle naměřené četnosti** – seznam by se mezi přegenerováními rozešel; četnost proto jen doplňuje povinné úrovně.
 - **Nejdřív `/slim` všech souborů, teprve pak meze** – zhruba padesát samostatných session a celou tu dobu bez meze. Západka dá stejný výsledek, mez z optimalizované velikosti, a soubory přestanou růst hned.
+
+### `/slim standards/delegation.md`: komprese a přesun dvou odrážek k jejich čtenářům
+
+**Rozhodnuto 20. 12. 2026, rozhodl uživatel.** `standards/delegation.md` se čte ve 32 % session, nejčastěji ze souborů mimo paušál, a za dva měsíce narostl z 4 651 na 6 373 znaků. Žádné pravidlo text navíc nevyrábělo – přibývaly poznatky z incidentů jako nové odrážky. Výsledek 6 373 → 5 345 znaků:
+
+- **Úvodní věta sekce *Velké průzkumné úkoly deleguj*** („nabídni delegaci“) se rozcházela s paušálním `standards/rules.md`, *Mechanickou práci deleguj*, který mechanickou práci deleguje vždy a výjimku žádá nahlas. Platí `rules.md`; úvod se mu přizpůsobil.
+- **Odrážka o agentovi v pomocném worktree** (zablokované úpravy shellem) se přesunula do `skills/findings.md`, *Zapracování* – jediné místo, které agenty v pomocném worktree pouští.
+- **Odrážka o souhrnu panelu** (počet agentů, model a effort) se přesunula do `skills/skills.md`, *Model, effort a delegace* – je to norma tvaru výstupu skillu, ne pokyn pro chvíli puštění agenta; řádek *Spotřeba* nesou šablony panelových skillů a tvar hlídá `tests/test_skills.py`.
+- **Komprese:** trojí opakování „chyba v návrhu a ověření se násobí“ sloučené do úvodu sekce *Model a effort podle úkolu*, zkrácená zdůvodnění, vypuštěné odkazy na dokumentaci modelů pod tabulkou. Ověřovací čtenář našel pět posunů významu (uzavřený výčet místo „ke každé realistické situaci“, vypadlý verdikt o iterativním kódu, pokyn vytěžit strop souběhu, diagnóza „špatně dělí práci“ a tři věty pointy) a všechny se vrátily.
+
+**Zamítnuto – smazat odrážky *Deleguj kvůli kontextu, ne kvůli úspoře* a *Co už víš, předej***, které se překrývají s popisem nástroje `Agent` v systémovém promptu Claude Code (asi 400 znaků): ten se mění s verzemi a nedá se na něj odkázat, na první odrážku odkazuje `/evaluate` a druhá je konkrétnější (kontrakt, konvence z `CLAUDE.md`).
