@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Změří, co se v projektu načítá do každé session, a kde v tom leží místo.
 
-Čtyři režimy:
+Pět režimů:
 
 - `tree [adresář]` – strom načítání: uživatelský `CLAUDE.md`, projektové
   `CLAUDE.md` z adresáře a všech nad ním, rules bez `paths` v hlavičce
@@ -18,6 +18,13 @@
   importem, ale pokynem „načti si `cesta`“, a kdo ten pokyn dává. Počet
   načítajících je vodítko, jak často se soubor čte; dvojice načítající → cíl
   jsou hrany rodič → podmíněné dítě, nad kterými se hledají duplicity.
+- `limits [--write soubor ...] [--raise]` – meze velikosti z `tests/size.json`
+  v `~/.claude` a `.tests/size.json` v `~/Context` proti dnešní velikosti
+  a proti vzorci (velikost + 10 %, nahoru na násobek 2 500). Z transcriptů
+  posledních třiceti dní najde soubory čtené v aspoň 5 % session a v projektech
+  soubory korpusu importované natvrdo (repozitáře podle odrážky *Všechny
+  repozitáře* v `~/.claude/CLAUDE.md`), které mez nemají, a skončí kódem 1. `--write` přepíše mez souboru na hodnotu ze
+  vzorce, jen dolů – zvýšení chce `--raise`, protože mez se nezvedá mimochodem.
 
 Počítají se **znaky, ne bajty** – limit Claude Code je ve znacích a u češtiny
 dělá rozdíl kolem deseti procent. Import uvnitř bloku kódu nebo v apostrofech
@@ -25,10 +32,12 @@ se nepočítá, protože ho Claude Code nevyhodnotí.
 """
 
 import argparse
+import json
 import re
+import time
 import subprocess
 import sys
-from collections import deque
+from collections import Counter, deque
 from pathlib import Path
 
 LIMIT = 150_000
@@ -46,6 +55,15 @@ CORPUS = (".claude", "Context")
 SKIP = ("/projects/", "/plugins/", "/node_modules/", "/archive/", "superpowers/")
 # Záznamy o práci pokyn k načtení jen citují, nedávají ho.
 RECORDS = ("decisions.md", "done.md", "todo.md", "backlog.md")
+# Kde leží meze velikosti každého repozitáře korpusu.
+LIMIT_FILES = {".claude": "tests/size.json", "Context": ".tests/size.json"}
+READ_SHARE = 0.05
+READ_DAYS = 30
+REPOS_LINE = re.compile(r"^- \*\*Všechny repozitáře:\*\*(.*)$", re.M)
+HOME_PATH = re.compile(r"`(~/[^`\s]+)`")
+HARD_IMPORT = re.compile(r"^(?:- )?@(~/(?:\.claude|Context)/\S+\.md)", re.M)
+SHELL_READ = re.compile(r"\b(cat|sed -n|head|tail)\b")
+SHELL_PATH = re.compile(r"(?:~|/Users/[^/\s]+)/(?:\.claude|Context)/[\w./-]+\.md")
 MARKERS = {
     "datum": re.compile(r"\b\d{1,2}\. ?\d{1,2}\. ?20\d\d\b"),
     "doloženo": re.compile(r"Doložen[oa]"),
@@ -227,6 +245,165 @@ def cmd_refs(args) -> int:
     return 0
 
 
+def limit_for(size: int) -> int:
+    """Mez ze vzorce: velikost + 10 %, nahoru na násobek 2 500."""
+    return -(-size * 11 // 25_000) * 2_500
+
+
+def limit_files() -> dict:
+    """Repozitář → (cesta k `size.json`, jeho obsah)."""
+    home = Path.home()
+    found = {}
+    for repo, rel in LIMIT_FILES.items():
+        path = home / repo / rel
+        if path.is_file():
+            found[repo] = (path, json.loads(read(path)))
+    return found
+
+
+def tool_paths(item: dict) -> list:
+    """Cesty souborů, které jedno volání nástroje přečetlo."""
+    inp = item.get("input") or {}
+    if item.get("name") == "Read":
+        return [inp.get("file_path", "")]
+    command = inp.get("command", "") if item.get("name") == "Bash" else ""
+    return SHELL_PATH.findall(command) if SHELL_READ.search(command) else []
+
+
+def session_reads(transcript: Path) -> set:
+    """Soubory korpusu, které session aspoň jednou přečetla."""
+    home = Path.home()
+    seen = set()
+    for line in transcript.open(encoding="utf-8", errors="ignore"):
+        if '"tool_use"' not in line:
+            continue
+        try:
+            content = (json.loads(line).get("message") or {}).get("content")
+        except (ValueError, AttributeError):
+            continue
+        for item in content if isinstance(content, list) else []:
+            if isinstance(item, dict) and item.get("type") == "tool_use":
+                for raw in tool_paths(item):
+                    seen.add(Path(raw.replace("~", str(home), 1)).resolve())
+    return {p for p in seen if any(p.is_relative_to(home / b) for b in CORPUS)}
+
+
+def read_shares(days: int) -> tuple:
+    """Počet session za posledních `days` dní a v kolika z nich se který soubor četl."""
+    cut = time.time() - days * 86_400
+    transcripts = [
+        t
+        for t in (Path.home() / ".claude/projects").glob("*/*.jsonl")
+        if t.stat().st_mtime > cut
+    ]
+    counts = Counter()
+    for transcript in transcripts:
+        counts.update(session_reads(transcript))
+    return len(transcripts), counts
+
+
+def repo_of(path: Path) -> tuple:
+    """Repozitář korpusu a cesta souboru v něm."""
+    home = Path.home()
+    for repo in CORPUS:
+        if path.is_relative_to(home / repo):
+            return repo, str(path.relative_to(home / repo))
+    return None, None
+
+
+def often_read_without_limit(found: dict, days: int) -> list:
+    """Soubory čtené v aspoň `READ_SHARE` session, které nemají mez."""
+    total, counts = read_shares(days)
+    missing = []
+    for path, count in counts.most_common():
+        if not total or count / total < READ_SHARE:
+            break
+        repo, rel = repo_of(path)
+        if any(s in str(path) for s in SKIP) or path.name in RECORDS:
+            continue
+        if path.is_file() and rel not in found.get(repo, (None, {}))[1]:
+            missing.append((count / total, short(path)))
+    return missing
+
+
+def project_files(root: Path, depth: int = 4) -> list:
+    """Projektové `CLAUDE.md` pod kořenem, nanejvýš `depth` adresářů hluboko."""
+    found = []
+    for path in root.rglob("CLAUDE*.md"):
+        rel = path.relative_to(root)
+        if len(rel.parts) <= depth + 1 and not any(s in str(path) for s in SKIP):
+            found.append(path)
+    return found
+
+
+def imported_without_limit(found: dict) -> list:
+    """Soubory korpusu, které si některý projekt importuje natvrdo, a mez nemají."""
+    line = REPOS_LINE.search(read(Path.home() / ".claude/CLAUDE.md"))
+    roots = HOME_PATH.findall(line.group(1)) if line else []
+    targets = set()
+    for root in roots:
+        base = Path(root).expanduser()
+        for path in project_files(base) if base.is_dir() else []:
+            targets |= set(HARD_IMPORT.findall(read(path)))
+    missing = []
+    for raw in sorted(targets):
+        path = Path(raw).expanduser().resolve()
+        repo, rel = repo_of(path)
+        known = {k.lower() for k in found.get(repo, (None, {}))[1]}
+        # Disk na macOS nerozlišuje velikost písmen, import `coding/` platí jako `Coding/`.
+        if repo and path.is_file() and rel.lower() not in known:
+            missing.append(short(path))
+    return sorted(set(missing))
+
+
+def write_limits(found: dict, files: list, allow_raise: bool) -> int:
+    """Přepíše meze vyjmenovaných souborů na hodnotu ze vzorce."""
+    status = 0
+    for name in files:
+        repo, rel = repo_of(Path(name).expanduser().resolve())
+        if repo not in found:
+            print(f"{name}: není v repozitáři s mezemi", file=sys.stderr)
+            status = 1
+            continue
+        path, limits = found[repo]
+        new = limit_for(len(read(Path.home() / repo / rel)))
+        old = limits.get(rel)
+        if old is not None and new > old and not allow_raise:
+            print(
+                f"{rel}: vzorec dává {new} nad dnešní mez {old}; zvýšení chce --raise",
+                file=sys.stderr,
+            )
+            status = 1
+            continue
+        limits[rel] = new
+        path.write_text(
+            json.dumps(dict(sorted(limits.items())), ensure_ascii=False, indent=2)
+            + "\n",
+            encoding="utf-8",
+        )
+        print(f"{repo}/{rel}: {old} → {new}")
+    return status
+
+
+def cmd_limits(args) -> int:
+    found = limit_files()
+    if args.write:
+        return write_limits(found, args.write, args.raise_)
+    print(f"{'znaků':>7} {'mez':>7} {'vzorec':>7}  soubor")
+    for repo, (_, limits) in found.items():
+        for rel, limit in limits.items():
+            path = Path.home() / repo / rel
+            size = len(read(path)) if path.is_file() else 0
+            print(f"{size:>7} {limit:>7} {limit_for(size):>7}  ~/{repo}/{rel}")
+    often = often_read_without_limit(found, args.days)
+    for share, name in often:
+        print(f"bez meze, čten v {share:.1%} session: {name}")
+    imported = imported_without_limit(found)
+    for name in imported:
+        print(f"bez meze, projekt ho importuje natvrdo: {name}")
+    return 1 if often or imported else 0
+
+
 def cmd_sections(args) -> int:
     text = read(Path(args.file))
     marks = headings(text)
@@ -292,12 +469,17 @@ def main() -> int:
     history.add_argument("--days", type=int, default=30)
     refs = sub.add_parser("refs")
     refs.add_argument("files", nargs="*")
+    limits = sub.add_parser("limits")
+    limits.add_argument("--write", nargs="+", metavar="soubor")
+    limits.add_argument("--raise", dest="raise_", action="store_true")
+    limits.add_argument("--days", type=int, default=READ_DAYS)
     args = parser.parse_args()
     return {
         "tree": cmd_tree,
         "sections": cmd_sections,
         "history": cmd_history,
         "refs": cmd_refs,
+        "limits": cmd_limits,
     }[args.mode](args)
 
 

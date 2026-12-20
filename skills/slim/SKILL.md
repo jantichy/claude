@@ -66,12 +66,14 @@ python3 ~/.claude/skills/slim/scripts/measure.py tree <kořen projektu>
 python3 ~/.claude/skills/slim/scripts/measure.py sections <soubor>
 python3 ~/.claude/skills/slim/scripts/measure.py history <soubor>
 python3 ~/.claude/skills/slim/scripts/measure.py refs [<soubor> …]
+python3 ~/.claude/skills/slim/scripts/measure.py limits
 ```
 
 - **`tree`** – strom s hloubkou, velikostí a tím, kdo soubor importuje; součet proti limitu. Výstup ulož do `<scratchpad>/slim-before.txt` – je to výchozí stav pro závěr.
 - **`sections`** na každý soubor nad zhruba 5 000 znaků, s argumentem jen na cíl.
 - **`history`** na soubory, které za poslední týdny výrazně rostly – odpoví, proč se varování objevilo teď, a ukáže, co přirůstá.
 - **`refs`** – kdo které soubory načítá odkazem („načti si `…`“). Ukáže často čtené soubory mimo paušál a hrany rodič → podmíněné dítě, nad kterými se v *Fázi 3* hledají duplicity. Velký soubor s pokynem v `preflight.md` nebo v paušálu patří do rozboru stejně jako paušál.
+- **`limits`** – meze velikosti v obou repozitářích proti dnešní velikosti a soubory, které mez mít mají a nemají (čtené v aspoň 5 % session, importované natvrdo). Soubor, který je přes mez nebo těsně pod ní, je kandidát na cíl stejně jako paušál.
 - **Druhá řada** – popisy skillů vypíše `tree`; pluginy, MCP a systémový prompt ukáže `/context`, který si uživatel pustí sám. Nabídni to, netlač na to.
 
 Uživateli vypiš tabulku stromu, často čtené soubory z `refs` a jednou větou, kde leží největší páky.
@@ -131,6 +133,7 @@ Po repozitářích, v každém stejně:
 3. **Kaskáda načítání** – `python3 ~/.claude/skills/loading.py check` s parametry jako test `Cascade` v `~/Context/.tests/test_docs.py` (`--entry`, `--skills`, `--map` a adresáře dotčených domén či standardů). Nenulový návratový kód je nález: soubor, ke kterému nevede cesta, soubor příliš hluboko, nebo spouštěč mimo blok.
 4. **Odkazy a kontrakt** – `links.py` nad změněnými Markdowny (seznam předej přes `xargs`, ať nezáleží na tom, jestli shell dělí proměnné na slova), `order.py` nad změněnými `done.md` a `decisions.md`, kontrakt příkazů každého dotčeného repozitáře. Čistý výsledek je jedině návratový kód `0`.
 5. **Přeměření** – `measure.py tree` znovu a srovnání se `slim-before.txt`, u souboru čteného odkazem i jeho velikost a velikost nových dětí; u každého řádku plánu odhadnutá proti skutečné úspoře. Odchylka nad třetinu se v závěru pojmenuje i s důvodem.
+6. **Západka meze** – `measure.py limits --write <soubor>` nad každým zmenšeným souborem, který mez má, a nad každým novým souborem v hlídané skupině. Mez se tím přepočítá z nové velikosti a jde jen dolů; zvýšení (`--raise`) je rozhodnutí uživatele, ne krok úklidu. Bez toho by mez dál hájila starou velikost a soubor by tiše dorostl zpátky.
 
 **`/context` v téže session úsporu neukáže** – instrukce se načítají při startu. Ověření patří do nové session; řekni to, jinak to vypadá jako neúspěch zásahu.
 
@@ -138,7 +141,7 @@ Po repozitářích, v každém stejně:
 
 Úklid bez pojistky se vrátí. Nabídni po jednom:
 
-- **Test velikosti** v repozitáři, jehož soubor se čistil, má-li repozitář testy: mez na soubor a na součet paušálu plus kontrola, že seznam paušálních souborů sedí s importy. Vzor je `~/.claude/tests/test_size.py`.
+- **Test velikosti** v repozitáři, jehož soubor se čistil, má-li repozitář testy a nemá ho: vlastní mez každého souboru v `size.json` a povinná mez celých úrovní hlavního stromu. Vzor je `~/.claude/tests/test_size.py`; do `LIMIT_FILES` v `measure.py` přibude jeho `size.json`.
 - **Rozřazovací sekce „co sem nepatří“** doplněná o větev „platí jen při činnosti X → podmíněný soubor, v paušálu spouštěč“, nemá-li ji.
 - **Revize nabobtnávacích pravidel z *Fáze 2***, pokud se v *Fázi 4* odložila.
 

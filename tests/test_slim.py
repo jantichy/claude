@@ -10,6 +10,7 @@ import importlib.util
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -174,6 +175,42 @@ class History(unittest.TestCase):
             git("commit", "-q", "-m", "b")
             names = [n for _, _, n in measure.revisions(repo / "standards/a.md")]
             self.assertEqual(names, ["standards/a.md", "rules/a.md"])
+
+
+class Limits(unittest.TestCase):
+    """Mez ze vzorce a západka: `--write` mez sníží, zvýší jen s `--raise`."""
+
+    def setUp(self):
+        self.home = Path(tempfile.mkdtemp()).resolve()
+        (self.home / ".claude/tests").mkdir(parents=True)
+        self.doc = self.home / ".claude/a.md"
+        self.json = self.home / ".claude/tests/size.json"
+
+    def write(self, size, limit, allow_raise=False):
+        self.doc.write_text("x" * size, encoding="utf-8")
+        found = {".claude": (self.json, {"a.md": limit})}
+        with (
+            mock.patch.object(measure.Path, "home", return_value=self.home),
+            mock.patch("sys.stdout"),
+        ):
+            status = measure.write_limits(found, [str(self.doc)], allow_raise)
+        return status, found[".claude"][1]["a.md"]
+
+    def test_formula_rounds_up_to_2500(self):
+        self.assertEqual(measure.limit_for(2_345), 5_000)
+        self.assertEqual(measure.limit_for(12_491), 15_000)
+        self.assertEqual(measure.limit_for(22_727), 25_000)  # 25 000 přesně
+        self.assertEqual(measure.limit_for(22_728), 27_500)
+
+    def test_write_lowers_limit(self):
+        self.assertEqual(self.write(5_000, 20_000), (0, 7_500))
+
+    def test_write_refuses_raise(self):
+        with mock.patch("sys.stderr"):
+            self.assertEqual(self.write(20_000, 10_000), (1, 10_000))
+
+    def test_raise_is_explicit(self):
+        self.assertEqual(self.write(20_000, 10_000, allow_raise=True), (0, 22_500))
 
 
 if __name__ == "__main__":

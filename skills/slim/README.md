@@ -12,6 +12,7 @@ Claude Code načítá na začátku každé session váš `CLAUDE.md` a všechno,
 - **Hledá duplicity mezi soubory, které se načítají spolu**, a rozhodne, kde má pravidlo zůstat – často to není smazat kopii, ale přesunout pravidlo tam, kde se jediné uplatní.
 - **Navrhne zrušit pravidla, která nic nerozhodují**, a hlavně ta, **kvůli kterým soubory bobtnají** – jinak se úklid do měsíce vrátí.
 - **Provede to napříč repozitáři** včetně přesměrování odkazů a ověří, že se po cestě neztratilo žádné pravidlo.
+- **Hlídá, aby soubory nedorostly zpátky:** každý často čtený soubor má vlastní mez velikosti, kterou test kontroluje, a po úklidu ji skill sníží na novou velikost. Zvýšit ji smí jen uživatel. Ukáže taky soubory, které se čtou v aspoň 5 % session nebo je projekty importují, a mez zatím nemají.
 - `/slim` projde to, co se načítá v aktuálním projektu; `/slim ~/.claude/standards/rules.md` se soustředí na jeden soubor.
 
 ## Proč zrovna tenhle
