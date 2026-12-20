@@ -2912,6 +2912,17 @@ Slabina měření: počítá jen známé termíny, takže hlavní signál o nov�
 
 **Zamítnuto:** varianta A, jen škrt zdůvodnění (7 139 znaků, −10 %), a varianta B, redukce bez přesunu bodu 5 (5 776, −27 %) – bod 5 je jediná velká sekce, kterou většina čtenářů výslovně nepotřebuje.
 
+### `/slim skills/end/break.md`: redukce na jádro bez dělení
+
+**Rozhodnuto 20. 12. 2026, rozhodl uživatel** (varianta B ze dvou). `skills/end/break.md` čte jen `/end` ve *Fázi 3*, když najde rozdělanou práci – zhruba 12 % session –, a v té situaci platí celý, takže dělení podle čtenáře nepřichází v úvahu. Výsledek 11 870 → 8 169 znaků:
+
+- **Duplicity s rodičem `skills/end/SKILL.md`**, který se načítá vždy s ním: co je rozdělaná práce, že se zbytek fronty při přerušení nedoklepává, a že se zápis commitne hned před frontou rozhodnutí. Pryč i úvodní shrnutí, které opakovalo obsah souboru.
+- **Sekce *Časté chyby*** – všech pět položek je selhání, kterému brání pravidlo, které v textu zůstává (inventura před zápisem, nadpis bloku, celá položka, co předchází, kontrakt). Ověřovací čtenář ke každé to pravidlo dohledal. Historie selhání zůstává v gitu.
+- **Sloupec „Proč to nová session potřebuje“** v tabulce podkladů a výklad mechanismu (co dělá klíč `interrupted` – drží `skills/skills.md`, *Běhový stav* –, proč je pořadí bloku pevné). Zdůvodnění zůstalo jen u dvou řádků, kde není samozřejmé.
+- Ověřovací čtenář našel čtyři posuny (vypadlé „než začne“, uzávěra „co nejde provést jako první krok, tam nepatří“, podmínka „nese-li přerušený skill frontu tam“, vymezení, které doporučení se zapisuje); všechny se vrátily v původním znění.
+
+**Zamítnuto:** varianta A, jen duplicity s rodičem (11 128 znaků, −6 %).
+
 ### Ručně pouštěné nástroje v `tools/`, logika git hooku u něj v `githooks/`
 
 **Rozhodnuto 20. 12. 2026.** V `hooks/` ležely vedle hooků Claude Code, které pouští harness podle registrace v `settings.json`, dva skripty, které s nimi nesouvisí: `managed.py` (výtah zákazů do managed settings, pouští ho člověk) a `clients.py` (logika git hooku `pre-push`, pouští ho git). Kdo hledal, co běží automaticky nad každým voláním nástroje, musel u každého souboru zjišťovat, jestli je zaregistrovaný.
