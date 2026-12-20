@@ -127,7 +127,7 @@ U lineárního skillu bez příloh se nic nemění a `## Časté chyby` zůstáv
 
 **Kritérium, kdy sem sekce smí:** vztahuje se k **víc než jedné fázi**. Co platí pro jedinou fázi, patří do ní – sekce před fázemi ji jinak odtrhne od místa, kde se používá, a čtenář ji tam nenajde. Nespleť si to s **přílohou**: ta stojí za závěrem, protože se čte jen někdy; tenhle blok se čte vždycky a proto stojí před fázemi.
 
-**`## Fáze 0 – Příprava`** – odkaz na `~/.claude/skills/preflight.md` a **jen odchylky tohohle skillu**. Nikdy sem neopisuj obsah odtamtud.
+**`## Fáze 0 – Příprava`** – odkaz na `~/.claude/skills/preflight.md` a **jen to, co má tenhle skill vlastního**: odchylky od bodů přípravy a co dalšího si musí načíst, co ověřit, na co se zeptat. Nikdy sem neopisuj obsah odtamtud a nic z Fáze 0 nepiš zpátky do `preflight.md`. **Skill, který nad projektem neběží** – pouští se odkudkoliv a nepracuje nad kódem projektu –, body 1 až 3 vynechá, **řekne to ve Fázi 0 výslovně**, ať je poznat, že se na ně nezapomnělo, a nahradí je vlastními předpoklady: co si musí načíst, aby měl podle čeho jednat, a co musí být dostupné, aby běh nespadl v půlce. **Zapisuje-li přesto do repozitáře** (deník v `~/Context/`), řekne, jestli svůj zápis commituje, nebo nechá v pracovním stromu – jinak ho posbírá autocommit cizí session spolu s něčím nesouvisejícím.
 
 **`## Fáze 1..N`** – vlastní postup.
 
@@ -176,7 +176,7 @@ Skill, který volí „krok“, to musí ve svých zásadách zdůvodnit tímhle
 
 **Neodkazuj se na číslo fáze cizího skillu.** Cizí fáze se přečíslují a odkaz tiše ukáže jinam. **Na jméno sekce odkazovat lze** – to se mění zřídka a při změně je to vidět; rozhoduje křehkost odkazu, ne to, že vede jinam.
 
-**Potřebují-li tentýž obsah dva skilly, nepatří ani do jednoho.** Patří do sdíleného souboru přímo v `skills/` – tak vznikly `preflight.md` (začátek běhu), `session.md` (čtení nahrané konverzace), `severity.md` (škála závažnosti nálezu), `findings.md` (kdo o nálezu rozhoduje) a `panel.md` (panel agentů bez kontextu a ověření jeho nálezů). Odkaz do přílohy souseda je horší než odkaz na jeho sekci: tváří se jako detail, ale ve skutečnosti si dva skilly sdílejí obsah, o kterém ani jeden neví, že ho sdílí.
+**Potřebují-li tentýž obsah dva skilly, nepatří ani do jednoho.** Patří do sdíleného souboru přímo v `skills/` – tak vznikly `preflight.md` (začátek běhu), `scope.md` (rozsah změn na větvi), `session.md` (čtení nahrané konverzace), `severity.md` (škála závažnosti nálezu), `findings.md` (kdo o nálezu rozhoduje) a `panel.md` (panel agentů bez kontextu a ověření jeho nálezů). Odkaz do přílohy souseda je horší než odkaz na jeho sekci: tváří se jako detail, ale ve skutečnosti si dva skilly sdílejí obsah, o kterém ani jeden neví, že ho sdílí.
 
 **Jeden termín pro jednu věc** (`~/.claude/standards/rules.md`, *Jeden termín pro jednu věc*). Ve skillech to platí navíc **napříč nimi**, ne jen uvnitř jednoho: skilly se čtou jeden po druhém v jednom životním cyklu a rozdílné pojmenování téhož kroku vypadá jako rozdílný krok.
 

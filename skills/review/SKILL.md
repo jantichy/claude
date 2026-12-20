@@ -52,7 +52,7 @@ U `full` na starším projektu počítej s tím, že vyplave existující dluh. 
 
 ## Fáze 0 – Příprava
 
-**Společný začátek drží `~/.claude/skills/preflight.md`** – načti si ho a řiď se jím. **Bod 5 je pro tenhle skill klíčový**: rozsah souborů se určuje přesně jím, včetně toho, co dělat, když `merge-base` neuspěje, a co znamená odskočená hlavní větev. Neopisuj ho sem; review platí pro stav, který půjde do hlavní větve, ne pro svůj výchozí bod. **Bod 4 odpadá** – deterministické kontroly jsou vlastní fází tohohle skillu, ne přípravou na ni.
+**Společný začátek drží `~/.claude/skills/preflight.md`** – načti si ho a řiď se jím. **Bod 5 je pro tenhle skill klíčový** – načti si `~/.claude/skills/scope.md`, na který odkazuje: rozsah souborů se určuje přesně jím, včetně toho, co dělat, když `merge-base` neuspěje, a co znamená odskočená hlavní větev. Neopisuj ho sem; review platí pro stav, který půjde do hlavní větve, ne pro svůj výchozí bod. **Bod 4 odpadá** – deterministické kontroly jsou vlastní fází tohohle skillu, ne přípravou na ni.
 
 Ve **worktree layoutu** (`~/.claude/standards/worktree.md`) to pouštěj ve worktree větve. V kořeni kontejneru `git diff` i `git status` spadnou, protože kořen není pracovní strom.
 

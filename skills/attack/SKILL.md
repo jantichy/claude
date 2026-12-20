@@ -80,11 +80,11 @@ Platí bez výjimky:
 
 ## Fáze 0 – Příprava
 
-**Společný začátek drží `~/.claude/skills/preflight.md`** – načti si ho a řiď se jím; bod 5 je rovnou první položkou níž. Bod 4 odpadá: kontroly nad kódem pustil `/review` dávno a tenhle skill kód nečte, ale spouští.
+**Společný začátek drží `~/.claude/skills/preflight.md`** – načti si ho a řiď se jím; bod 5 (`~/.claude/skills/scope.md`) je rovnou první položkou níž. Bod 4 odpadá: kontroly nad kódem pustil `/review` dávno a tenhle skill kód nečte, ale spouští.
 
 Navíc si zjisti tohle – a teprve pak se ptej na potvrzení:
 
-1. **Rozsah změn** – **postupem z `~/.claude/skills/preflight.md`, bod 5**, včetně toho, co dělat, když se hlavní větev nenajde. Neopisuj ho sem: dřív tu stál zkrácený řetěz bez `master` a bez poslední větve, takže `/attack` selhal tam, kde `/review` prošel, přestože obojí tvrdí „stejně“.
+1. **Rozsah změn** – **postupem z `~/.claude/skills/scope.md`** – načti si ho –, včetně toho, co dělat, když se hlavní větev nenajde. Neopisuj ho sem: dřív tu stál zkrácený řetěz bez `master` a bez poslední větve, takže `/attack` selhal tam, kde `/review` prošel, přestože obojí tvrdí „stejně“.
    *Worktree layout* (`~/.claude/standards/worktree.md`): pouštěj to ve worktree větve, ne v kořeni kontejneru.
 
 2. **Jak se to spouští** – z `## Kontrakt příkazů` v projektovém `CLAUDE.md` (*Kontrakt příkazů*). Zajímá tě `dev`, případně `build`. **Chybí-li, nevymýšlej příkaz** – zeptej se, čím se aplikace lokálně spouští, a nabídni, že to rovnou doplníš do kontraktu.

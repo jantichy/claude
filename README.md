@@ -312,7 +312,11 @@ Norma tvaru vlastních skillů: kdy skill vůbec zakládat a kdy to patří jina
 
 #### [`skills/preflight.md`](skills/preflight.md) – společný začátek běhu
 
-Kořen projektu, worktree layout, co se čte z projektového `CLAUDE.md`, stav pracovního stromu, průběžná kontrola a určení rozsahu z gitu. Čtrnáct skillů to mělo každý svoje, což je nejhrubší porušení „single source of truth“, jakého jsem se v téhle konfiguraci dopustil. Teď je to sepsané na jednom místě a skill si má psát jen svoje odchylky. Převedená je celá sada a nové skilly vznikají rovnou podle normy. Výčet, kdo je kde, tady schválně není: rozešel by se po každém dalším převodu.
+Kořen projektu, worktree layout, co se čte z projektového `CLAUDE.md`, stav pracovního stromu a průběžná kontrola; rozsah změn na větvi si skill, který ho potřebuje, načte zvlášť ze `skills/scope.md`. Čtrnáct skillů to mělo každý svoje, což je nejhrubší porušení „single source of truth“, jakého jsem se v téhle konfiguraci dopustil. Teď je to sepsané na jednom místě a skill si má psát jen svoje odchylky. Převedená je celá sada a nové skilly vznikají rovnou podle normy. Výčet, kdo je kde, tady schválně není: rozešel by se po každém dalším převodu.
+
+#### [`skills/scope.md`](skills/scope.md) – co se na větvi změnilo
+
+Skilly, které prověřují jen změny, musí určit rozsah stejně: proti bodu, ve kterém větev vznikla, včetně necommitnutých změn, s varováním, když hlavní větev mezitím odskočila, a s otázkou místo odhadu, když se hlavní větev najít nedá. Dřív to stálo ve společném začátku, který ale čte skoro každý skill, kdežto rozsah větve potřebují jen tři. Proto je to samostatný soubor, který si načítají jen ty tři.
 
 #### [`skills/session.md`](skills/session.md) – jak se čte nahraná konverzace
 

@@ -43,13 +43,13 @@ V *Životním cyklu projektu* (`~/.claude/standards/rules.md`) je to kontrolní 
 
 ## Fáze 0 – Příprava: kontext a konvence
 
-**Společný začátek drží `~/.claude/skills/preflight.md`** – načti si ho a řiď se jím; krok *Urči rozsah* níž rozvíjí jeho bod 5 o druhý půlkruh. Bod 4 se řídí tím, jestli stav pracovního stromu už někdo ověřil, ne tím, který krok běžel před tímhle: **má-li projekt průběžnou kontrolu zapnutou** (souhlas vypíše `~/.claude/hooks/verify.sh --list`), pustil ji `Stop` hook nad aktuálním stromem po poslední odpovědi a znovu se nepouští; **nemá-li ji, pusť ji podle bodu 4**, dřív než se dotkneš prvního souboru.
+**Společný začátek drží `~/.claude/skills/preflight.md`** – načti si ho a řiď se jím; krok *Urči rozsah* níž rozvíjí jeho bod 5, tedy `~/.claude/skills/scope.md`, o druhý půlkruh. Bod 4 se řídí tím, jestli stav pracovního stromu už někdo ověřil, ne tím, který krok běžel před tímhle: **má-li projekt průběžnou kontrolu zapnutou** (souhlas vypíše `~/.claude/hooks/verify.sh --list`), pustil ji `Stop` hook nad aktuálním stromem po poslední odpovědi a znovu se nepouští; **nemá-li ji, pusť ji podle bodu 4**, dřív než se dotkneš prvního souboru.
 
 Nad rámec toho nasbírej konvence projektu, ať má agent proti čemu měřit.
 
 ### 0.1 Urči rozsah
 
-**Postupem z `~/.claude/skills/preflight.md`, bod 5** – včetně toho, co dělat, když se hlavní větev nenajde nebo je diff prázdný. Neopisuj ho sem; jeden postup, jedno místo.
+**Postupem z `~/.claude/skills/scope.md`** – načti si ho –, včetně toho, co dělat, když se hlavní větev nenajde nebo je diff prázdný. Neopisuj ho sem; jeden postup, jedno místo.
 
 K souborům z diffu přidej **druhý půlkruh: soubory, které na ně odkazují.** Bez něj rozsah nedává smysl, protože nekonzistence skoro nikdy nežije v jednom souboru, ale mezi změněným a tím, co o něm mluví. Hledej je takhle:
 

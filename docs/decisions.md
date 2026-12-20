@@ -2902,6 +2902,16 @@ Slabina měření: počítá jen známé termíny, takže hlavní signál o nov�
 
 **Zamítnuto – smazat odrážky *Deleguj kvůli kontextu, ne kvůli úspoře* a *Co už víš, předej***, které se překrývají s popisem nástroje `Agent` v systémovém promptu Claude Code (asi 400 znaků): ten se mění s verzemi a nedá se na něj odkázat, na první odrážku odkazuje `/evaluate` a druhá je konkrétnější (kontrakt, konvence z `CLAUDE.md`).
 
+### `/slim skills/preflight.md`: rozsah větve do `skills/scope.md`, pravidla pro autora skillu do `skills.md`
+
+**Rozhodnuto 20. 12. 2026, rozhodl uživatel** (varianta C ze tří). `skills/preflight.md` čte v přípravě skoro každý skill, zhruba pětina session. Výsledek 7 903 → 4 006 znaků (−49 %):
+
+- **Bod 5 (rozsah změn na větvi) se beze změny přesunul do nového `skills/scope.md`.** Potřebují ho jen `/review`, `/attack` a `/consistency` (a `/architect` pro určení hlavní větve), ostatní skilly si psaly „bod 5 odpadá“, ale četly ho celý. Nadpis bodu 5 v `preflight.md` zůstal s odkazem, takže věty „bod 5 odpadá“ ve skillech dál platí; čtyři skilly, které ho používají, si `scope.md` načítají samy.
+- **Pravidla pro autora skillu** – co smí stát ve Fázi 0, zákaz opisovat oběma směry, kritérium a předpoklady skillu, který nad projektem neběží, a povinnost říct, co udělá se zápisem do repozitáře mimo projekt – šla do `skills/skills.md`, *Povinné sekce a jejich pořadí*. Platí, když se skill píše, ne když běží. Dvě znění („jen odchylky“ v `skills.md`, „jen to, co má vlastního“ v `preflight.md`) se sjednotila na druhé, s odchylkami jako jeho částí.
+- **Redukce na jádro:** vypadla rozvedená zdůvodnění („opsaný seznam by zestárnul“, „neimportuje se paušálně…“) a výklad mechanismu; podmínky, zákazy a spouštěče zůstaly. Ověřovací čtenář našel čtyři posuny u pravidel o Fázi 0 a druhý čtenář jeden zbylý; všechny se vrátily do `skills.md`.
+
+**Zamítnuto:** varianta A, jen škrt zdůvodnění (7 139 znaků, −10 %), a varianta B, redukce bez přesunu bodu 5 (5 776, −27 %) – bod 5 je jediná velká sekce, kterou většina čtenářů výslovně nepotřebuje.
+
 ### Ručně pouštěné nástroje v `tools/`, logika git hooku u něj v `githooks/`
 
 **Rozhodnuto 20. 12. 2026.** V `hooks/` ležely vedle hooků Claude Code, které pouští harness podle registrace v `settings.json`, dva skripty, které s nimi nesouvisí: `managed.py` (výtah zákazů do managed settings, pouští ho člověk) a `clients.py` (logika git hooku `pre-push`, pouští ho git). Kdo hledal, co běží automaticky nad každým voláním nástroje, musel u každého souboru zjišťovat, jestli je zaregistrovaný.
