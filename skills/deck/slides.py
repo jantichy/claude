@@ -80,14 +80,36 @@ ADDRESS = re.compile(
 )
 
 
+# Slovo se spojovníkem se na konci řádku nedělí (~/Context/Text/typography.md, Mezery): v HTML ho drží
+# white-space:nowrap, ne nezlomitelný spojovník, který by v exportu bez zaručeného písma vykreslilo náhradní.
+# Adresy a identifikátory se neváží: slovo, které sousedí s tečkou, lomítkem, zavináčem, dvojtečkou nebo
+# podtržítkem, je kus adresy, cesty nebo jména souboru; obsah <code> a <pre> se nechává, jak je.
+HYPHENATED = re.compile(r"(?<![\w./@:-])[^\W_]+(?:-[^\W_]+)+(?![\w/@:-]|\.\w)")
+NOWRAP = '<span style="white-space:nowrap">'
+VERBATIM = re.compile(r"<(/?)(code|pre)\b", re.IGNORECASE)
+
+
+def nowrap(text):
+    return HYPHENATED.sub(lambda m: NOWRAP + m.group(0) + "</span>", text)
+
+
 def nb(html):
     if ADDRESS.fullmatch(html.strip()):
         # prostý text, ne odkaz: claude.ai odkaz vždy podtrhne barvou odstavce (decisions.md)
         return f'<span style="color:#6EB5E7">{html.strip()}</span>'
-    parts = re.split(r"(<[^>]+>)", html)
-    return "".join(p if p.startswith("<") else nb_text(p) for p in parts).replace(
-        "\u00a0", "&nbsp;"
-    )
+    out, verbatim, prev = [], 0, ""
+    for p in re.split(r"(<[^>]+>)", html):
+        if p.startswith("<"):
+            tag = VERBATIM.match(p)
+            if tag:
+                verbatim = max(verbatim + (-1 if tag.group(1) else 1), 0)
+            out.append(p)
+        elif verbatim or prev == NOWRAP:  # už vázané slovo se nebalí podruhé
+            out.append(p)
+        else:
+            out.append(nowrap(nb_text(p)))
+        prev = p
+    return "".join(out).replace("\u00a0", "&nbsp;")
 
 
 # Kostra slajdu: poznámky řečníka, nadpis, odrážky a celé slajdy podle typu.
