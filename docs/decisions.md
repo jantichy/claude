@@ -2980,6 +2980,8 @@ Závěr `/slim` hlásil součet proti mezi Claude Code (150 000), kterou `measur
 
 **Rozhodnutí:** obsahový projekt (testy ve skrytém `.tests/`, `~/Context/Coding/quality.md`) volá sdílený workflow podle denního plánu a ručně, ne po pushi. `caller.py` to obsahovému projektu dovolí jen s cronem, který platí každý den, a s `workflow_dispatch`; vývojovému projektu denní běh odmítne. Obsahový projekt se nenasazuje a jeho testy běží lokálně po každé odpovědi, takže CI je v něm hlavně nezávislá vrstva pro změny mimo session (úprava v Obsidianu) a pro gitleaks a semgrep – den zpoždění jí nevadí.
 
+**Vývojové projekty zůstávají u běhu po každém pushi, vědomě (rozhodl uživatel 21. 12. 2026).** Výsledek CI je u nich hned po pushi a běžný měsíc se do limitu vejde s rezervou. Riziko zůstává v měsíci intenzivní práce na jednom projektu; pojistkou je mail GitHubu při 90 % limitu. **Zamítnuto – pushovat v dávkách:** jediná páka, která běhy opravdu sníží, ale oddálí zálohu na GitHubu i výsledek CI ve všech projektech. **Zamítnuto – rušit starší běh při novém pushi:** zrušený job se účtuje nejméně minutou a běhy jsou krátké, takže ušetří málo.
+
 **Zamítnuto – CI v obsahových projektech vypnout:** zmizela by jediná kontrola, která běží bez ohledu na to, kdo a odkud commitoval. **Zamítnuto – nechat CI jen ve vývojových projektech:** spotřebu určuje počet pushů, ne počet projektů, a limit vyčerpal i jeden vývojový projekt sám.
 
 ### Gitleaks běží i před pushem
