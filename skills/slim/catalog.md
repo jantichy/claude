@@ -32,6 +32,7 @@ Paušál je to, co se načte do každé session bez ptaní – soubory, které C
 **Soubor mimo paušál není mimo rozsah.** Neimportovaný soubor, který si čte skoro každý skill (`structure.md` přes přípravu), stojí kontext skoro v každé práci – jen ne hned na startu. Rozhoduje **velikost × jak často se čte**, ne to, jestli ho najde `tree`.
 
 - **Jak často se čte, ukáže `measure.py refs`** – kdo dává pokyn „načti si `…`“. Počet je vodítko, ne četnost: pokyn v `preflight.md` platí pro skoro každý skill, pokyn v jednom `SKILL.md` jen pro ten běh.
+- **Kolik se z něj opravdu přečte, ukáže `measure.py reads`** – přečtené znaky a podíl session, které čtou soubor celý, proti těm, které čtou po částech. Rozdělení podle čtenáře slibuje úsporu jen čtenářům po částech; kdo soubor čte celý, protože potřebuje všechno, přečte po rozdělení totéž.
 - **Často čtený soubor se rozebírá stejně důkladně jako paušál** – rozdělením podle čtenáře a redukcí na jádro, ne jen kompresí. Komprese sama dá kolem desetiny; zbytek leží v textu, který v typické situaci nikdo nepotřebuje.
 
 ## Rozdělení podle čtenáře

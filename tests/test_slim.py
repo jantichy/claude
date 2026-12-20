@@ -292,3 +292,52 @@ class LimitsGuards(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Reads(unittest.TestCase):
+    """Přečtené znaky: co vrátil Read, bez čísel řádků, subagent k session."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.target = (self.dir / "a.md").resolve()
+        self.target.write_text("".join(f"řádek {i}\n" for i in range(1, 11)))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def transcript(self, path: Path, calls: list) -> Path:
+        """Transcript s voláním Read a jeho výsledkem pro každé (offset, limit, text, chyba)."""
+        lines = []
+        for n, (offset, limit, text, error) in enumerate(calls):
+            inp = {"file_path": str(self.target)}
+            if offset:
+                inp |= {"offset": offset, "limit": limit}
+            call = {"type": "tool_use", "id": f"t{n}", "name": "Read", "input": inp}
+            result = {"type": "tool_result", "tool_use_id": f"t{n}", "content": text}
+            if error:
+                result["is_error"] = True
+            lines.append({"cwd": str(self.dir), "message": {"content": [call]}})
+            lines.append({"message": {"content": [result]}})
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(measure.json.dumps(x) for x in lines))
+        return path
+
+    def test_line_numbers_are_not_counted(self):
+        t = self.transcript(
+            self.dir / "s.jsonl", [(2, 2, "2\třádek 2\n3\třádek 3", False)]
+        )
+        chars, lines = measure.transcript_volumes(t, {self.target})[self.target]
+        self.assertEqual(chars, len("řádek 2\nřádek 3"))
+        self.assertEqual(lines, {2, 3})
+
+    def test_refused_read_counts_nothing(self):
+        t = self.transcript(
+            self.dir / "s.jsonl", [(0, 0, "File content exceeds maximum", True)]
+        )
+        self.assertEqual(measure.transcript_volumes(t, {self.target}), {})
+
+    def test_subagent_belongs_to_its_session(self):
+        sub = self.dir / "sess" / "subagents" / "agent-x.jsonl"
+        self.assertEqual(measure.session_of(sub), "sess")
+        self.assertEqual(measure.session_of(self.dir / "sess.jsonl"), "sess")

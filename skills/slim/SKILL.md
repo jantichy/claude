@@ -67,6 +67,7 @@ python3 ~/.claude/skills/slim/scripts/measure.py sections <soubor>
 python3 ~/.claude/skills/slim/scripts/measure.py history <soubor>
 python3 ~/.claude/skills/slim/scripts/measure.py refs [<soubor> …]
 python3 ~/.claude/skills/slim/scripts/measure.py limits
+python3 ~/.claude/skills/slim/scripts/measure.py reads [<soubor> …]
 ```
 
 - **`tree`** – strom s hloubkou, velikostí a tím, kdo soubor importuje; součet proti limitu. Výstup ulož do `<scratchpad>/slim-before.txt` – je to výchozí stav pro závěr.
@@ -74,6 +75,7 @@ python3 ~/.claude/skills/slim/scripts/measure.py limits
 - **`history`** na soubory, které za poslední týdny výrazně rostly – odpoví, proč se varování objevilo teď, a ukáže, co přirůstá.
 - **`refs`** – kdo které soubory načítá odkazem („načti si `…`“). Ukáže často čtené soubory mimo paušál a hrany rodič → podmíněné dítě, nad kterými se v *Fázi 3* hledají duplicity. Velký soubor s pokynem v `preflight.md` nebo v paušálu patří do rozboru stejně jako paušál.
 - **`limits`** – meze velikosti v obou repozitářích proti dnešní velikosti a soubory, které mez mít mají a nemají (čtené v aspoň 5 % session, importované natvrdo). Soubor, který je přes mez nebo těsně pod ní, je kandidát na cíl stejně jako paušál.
+- **`reads`** – kolik se ze souboru za posledních třicet dní opravdu přečetlo a jak: přečtené znaky, session, medián na session a kolik session četlo přes 80 %, 30–80 % a nejvýš 30 % souboru. Pořadí cílů mimo paušál dává tohle, ne velikost krát podíl session: soubor, který jeho čtenáři čtou celý, protože potřebují všechno, dělení podle čtenáře skoro nezmenší – pomůže jen tam, kde se čte po částech.
 - **Druhá řada** – popisy skillů vypíše `tree`; pluginy, MCP a systémový prompt ukáže `/context`, který si uživatel pustí sám. Nabídni to, netlač na to.
 
 Uživateli vypiš tabulku stromu, často čtené soubory z `refs` a jednou větou, kde leží největší páky.
