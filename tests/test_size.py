@@ -31,7 +31,9 @@ measure = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(measure)
 
 #: Součet všeho, co jde do každé session: uživatelský `CLAUDE.md`, rules a importy.
-ALWAYS_LOADED_LIMIT = 47_500
+#: Pevná mez, rozhodnutá uživatelem: po `/slim` se nesnižuje – západka platí jen
+#: pro vlastní meze souborů v `size.json`.
+ALWAYS_LOADED_LIMIT = 50_000
 
 #: Sdílené soubory, které musí mít mez celé: každý `.md` přímo v adresáři.
 REQUIRED_DIRS = ["standards", "skills"]

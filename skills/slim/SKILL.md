@@ -133,7 +133,7 @@ Po repozitářích, v každém stejně:
 3. **Kaskáda načítání** – `python3 ~/.claude/skills/loading.py check` s parametry jako test `Cascade` v `~/Context/.tests/test_docs.py` (`--entry`, `--skills`, `--map` a adresáře dotčených domén či standardů). Nenulový návratový kód je nález: soubor, ke kterému nevede cesta, soubor příliš hluboko, nebo spouštěč mimo blok.
 4. **Odkazy a kontrakt** – `links.py` nad změněnými Markdowny (seznam předej přes `xargs`, ať nezáleží na tom, jestli shell dělí proměnné na slova), `order.py` nad změněnými `done.md` a `decisions.md`, kontrakt příkazů každého dotčeného repozitáře. Čistý výsledek je jedině návratový kód `0`.
 5. **Přeměření** – `measure.py tree` znovu a srovnání se `slim-before.txt`, u souboru čteného odkazem i jeho velikost a velikost nových dětí; u každého řádku plánu odhadnutá proti skutečné úspoře. Odchylka nad třetinu se v závěru pojmenuje i s důvodem.
-6. **Západka meze** – `measure.py limits --write <soubor>` nad každým zmenšeným souborem, který mez má, a nad každým novým souborem v hlídané skupině. Mez se tím přepočítá z nové velikosti a jde jen dolů; zvýšení (`--raise`) je rozhodnutí uživatele, ne krok úklidu. Bez toho by mez dál hájila starou velikost a soubor by tiše dorostl zpátky.
+6. **Západka meze** – `measure.py limits --write <soubor>` nad každým zmenšeným souborem, který mez má, a nad každým novým souborem v hlídané skupině. Mez se tím přepočítá z nové velikosti a jde jen dolů; zvýšení (`--raise`) je rozhodnutí uživatele, ne krok úklidu. Bez toho by mez dál hájila starou velikost a soubor by tiše dorostl zpátky. **Společná mez paušálu** (`ALWAYS_LOADED_LIMIT` v `~/.claude/tests/test_size.py`) je pevná a po úklidu se nesnižuje.
 
 **`/context` v téže session úsporu neukáže** – instrukce se načítají při startu. Ověření patří do nové session; řekni to, jinak to vypadá jako neúspěch zásahu.
 
@@ -170,7 +170,7 @@ Po repozitářích, v každém stejně:
 |---|---|---|---|
 | <soubor> | <znaky> | <znaky> | <co se stalo, půl věty> |
 
-**Součet:** <před> → <po> znaků v <N> souborech · limit <L> · <pod limitem / nad limitem o X>
+**Součet:** <před> → <po> znaků v <N> souborech · paušál <znaky> proti pevné mezi <M> z `tests/test_size.py` · mez Claude Code <L>
 
 **Slíbeno × skutečnost:** <odchylky nad třetinu a proč, nebo „v mezích“>
 
@@ -191,7 +191,7 @@ Vypisuj to jako **Markdown, ne jako blok kódu**, a řádky nezalamuj natvrdo �
 
 Zakonči jednou z těchto vět, nikdy ničím vágním mezi tím:
 
-- `Instrukce jsou zeštíhlené a ověřené – <po> znaků proti limitu <L>, v nové session to potvrdí /context.`
+- `Instrukce jsou zeštíhlené a ověřené – paušál <znaky> proti mezi <M>, v nové session to potvrdí /context.`
 - `Zeštíhlené to není celé – brání tomu: <konkrétní seznam>.`
 
 **Kudy dál** je poslední blok odpovědi, za verdiktem – tvar drží `~/.claude/skills/handoff.md`. Odtud vede:
