@@ -18,7 +18,7 @@ Když identifikuješ obecné pravidlo platné napříč projekty, u kterého nev
 
 ## Doménové znalosti
 
-Aplikují se podmíněně – jen když pracuju v dané doméně. **Co která doména obsahuje, drží doménová mapa v `~/Context/CLAUDE.md`; tady stojí, kdy co načíst, a hranice a přednost mezi doménami** – ostatní podmíněné soubory domény jmenuje její hlavní soubor.
+Aplikují se podmíněně – jen když pracuju v dané doméně. **O čem která doména je a kde končí, drží doménová mapa v `~/Context/CLAUDE.md`; tady stojí, kdy co načíst, a hranice a přednost mezi doménami** – ostatní podmíněné soubory domény jmenuje její hlavní soubor.
 
 Projekt si doménu, která v něm platí vždy, importuje natvrdo ve svém `CLAUDE.md` (zakládá `/project`).
 
