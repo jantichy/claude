@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LIMITS = json.loads((ROOT / "tests/size.json").read_text(encoding="utf-8"))
 
 #: Součet všeho, co jde do každé session: uživatelský `CLAUDE.md` a jeho `@` importy.
-ALWAYS_LOADED_LIMIT = 50_000
+ALWAYS_LOADED_LIMIT = 47_500
 
 #: Sdílené soubory, které musí mít mez celé: každý `.md` přímo v adresáři.
 REQUIRED_DIRS = ["standards", "skills"]
