@@ -138,7 +138,14 @@ unlock() {
     print -r -- "Vedle obrazu leží nešifrovaná složka „$name“ – obraz do ní nepřipojím. Rozhodni, co s ní."
     return 1
   fi
-  diskutil image attach --mountPoint "$mp" "$dir/$name.sparsebundle" >/dev/null || return 1
+  # Složku pro připojení zakládáme sami: novější macOS si ji vytvoří, starší
+  # (runner CI) odmítne připojit do neexistující. Při selhání ji uklidíme,
+  # aby nezůstala prázdná složka, do které by se dalo psát nešifrovaně.
+  mkdir "$mp" || return 1
+  if ! diskutil image attach --mountPoint "$mp" "$dir/$name.sparsebundle" >/dev/null; then
+    rmdir "$mp" 2>/dev/null
+    return 1
+  fi
   print -r -- "Klient „$name“ je odemčený: $mp"
   cd "$mp"
 }
@@ -183,6 +190,8 @@ lock() {
     print -r -- "Klienta „$name“ nejde zamknout – něco v něm běží."
     return 1
   fi
+  # Složku, kterou si `unlock` založil sám, odpojení nesmaže; `rmdir` smaže jen prázdnou.
+  [[ -d $mp ]] && rmdir "$mp" 2>/dev/null
   print -r -- "Klient „$name“ je zamčený."
 }
 
