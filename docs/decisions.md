@@ -2934,9 +2934,9 @@ Slabina měření: počítá jen známé termíny, takže hlavní signál o nov�
 
 **Zamítnuto:** jen škrt vysvětlujících vět (9 595 znaků) a redukce bez rozdělení (8 463 znaků pro oba čtenáře).
 
-### Společná mez paušálu je pevných 50 000 znaků
+### Společná mez paušálu je pevných 45 000 znaků
 
-**Rozhodnuto 20. 12. 2026, rozhodl uživatel.** Reviduje větu o společné mezi v *Meze velikosti podle úrovní načítání a vlastní mez každého souboru*: součet uživatelského `CLAUDE.md` s importy (`ALWAYS_LOADED_LIMIT` v `tests/test_size.py`) má pevnou mez 50 000 místo 47 500 ze vzorce a **`/slim` ji nesnižuje**. Západka – přepočet meze z nové velikosti, jen dolů – platí jen pro vlastní meze jednotlivých souborů v `tests/size.json`. Společná mez je rozpočet paušálu jako celku; kdyby klesala s každým úklidem, nedalo by se místo uvolněné v jednom souboru použít pro pravidlo v jiném.
+**Rozhodnuto 20. 12. 2026, rozhodl uživatel.** Reviduje větu o společné mezi v *Meze velikosti podle úrovní načítání a vlastní mez každého souboru*: součet uživatelského `CLAUDE.md` s importy (`ALWAYS_LOADED_LIMIT` v `tests/test_size.py`) má pevnou mez 45 000 místo 47 500 ze vzorce a **`/slim` ji nesnižuje**. Je schválně těsnější než dosavadní meze: houkne dřív, a když bude přírůstek oprávněný, zvedne se rozhodnutím uživatele. Západka – přepočet meze z nové velikosti, jen dolů – platí jen pro vlastní meze jednotlivých souborů v `tests/size.json`. Společná mez je rozpočet paušálu jako celku; kdyby klesala s každým úklidem, nedalo by se místo uvolněné v jednom souboru použít pro pravidlo v jiném.
 
 Závěr `/slim` hlásil součet proti mezi Claude Code (150 000), kterou `measure.py tree` bere jako výchozí, a tak paušál vypadal daleko pod limitem. Šablona teď uvádí jen paušál proti pevné mezi z testu. **Mez Claude Code se v závěru neuvádí ani obecně netestuje:** platí pro součet všeho, co se v konkrétním projektu načte hned při startu, takže je v každém projektu jiná podle toho, co jeho `CLAUDE.md` importuje, a jejím překročením Claude Code sám ohlásí na začátku session.
 
