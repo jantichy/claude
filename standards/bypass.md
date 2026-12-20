@@ -44,6 +44,18 @@ Tahle vrstva nic nehlídá, ale **sama je výjimkou z kontroly**: deny `Edit(//*
 | Hook běží nad každým repozitářem na stroji a mohl by zasáhnout mimo layout | Spustí se jen při nulovém předchozím HEAD (založení worktree) a jen tehdy, když je společný git adresář `<kontejner>/.bare` a vedle leží `main/`; existující soubor ve větvi nepřepíše | hlídáno, `tests/test_hooks.py` |
 | Vlastní `core.hooksPath` v projektu | Nic – hook se nespustí a větev vznikne bez `.env` | **accepted**: projekt s vlastními hooky si je volí sám; `worktree.md` říká, že chybějící převzetí se ohlásí, ne obchází ručně. |
 
+## Tajemství v pushi (`githooks/pre-push`, `githooks/leaks.py`)
+
+Hook při každém pushi, v každém repozitáři, pustí gitleaks nad commity, které push posílá, a s nálezem push zastaví. Výjimky bere z `.gitleaksignore` projektu. Brání tomu, aby tajemství vůbec opustilo stroj; CI ho hledá taky, ale až na GitHubu.
+
+| Čím se obejde | Co to chytí | Stav |
+|---|---|---|
+| `--no-verify` a vypnutí hooků z Claude (`core.hooksPath`, `GIT_CONFIG_*`, `HOME`) | `git-guard.py` takový push zastaví – týž hook jako u jmen klientů | hlídáno, `tests/test_hooks.py` |
+| `git push --no-verify` nebo vypnutí hooků z terminálu | CI v projektu – gitleaks nad celou historií | **accepted**: falešný poplach se trvale řeší otiskem v `.gitleaksignore`, obejití je vědomá volba člověka. |
+| Gitleaks není nainstalovaný | Push se zastaví s návodem na instalaci | hlídáno, `tests/test_leaks.py` |
+| Tajemství už na remote leží (pushnuté dřív, jinou cestou) | Nic – hook prochází jen nové commity | **accepted**: na remote ho najde CI; hook má zastavit nový únik, ne opakovaně hlásit starý. |
+| Druh tajemství, který pravidla gitleaks neznají | Nic | **accepted**: kontrola je tak úplná jako sada pravidel gitleaks. |
+
 ## Jména klientů v pushi do veřejného repozitáře (`githooks/pre-push`)
 
 Hook při pushi na GitHub zjistí, jestli je repozitář veřejný, a projde odcházející commity – přidané řádky, cesty souborů a popisy. Najde-li jméno klienta, push zastaví. Jména bere za běhu ze soukromých zdrojů mimo repozitář, logiku drží `githooks/clients.py`. Brání omylu, ne úmyslu: kdo jméno schválně zkomolí, projde.

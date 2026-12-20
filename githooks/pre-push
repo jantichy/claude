@@ -1,5 +1,6 @@
 #!/bin/sh
-# Zastaví push do veřejného repozitáře na GitHubu, který nese jméno klienta.
+# Zastaví push, který nese tajemství (každý repozitář), nebo jméno klienta
+# (veřejný repozitář na GitHubu).
 #
 # Push do veřejného repozitáře vzít zpátky nejde – historie zůstane ve forcích
 # i ve veřejném záznamu událostí GitHubu. Pravidlo v textu to neudrží, protože
@@ -21,4 +22,6 @@ if [ -x "$local_hook" ] && [ "$local_hook" != "$0" ]; then
 fi
 
 hook_dir="$(cd "$(dirname "$0")" && pwd)"
+# Tajemství v pushovaných commitech, ve všech repozitářích – `githooks/leaks.py`.
+printf '%s\n' "$input" | python3 -I "$hook_dir/leaks.py" "$@" || exit $?
 printf '%s\n' "$input" | exec python3 -I "$hook_dir/clients.py" "$@"

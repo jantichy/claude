@@ -27,4 +27,5 @@ jobs:
       install: |
         command -v shellcheck >/dev/null || brew install shellcheck
         command -v gtimeout >/dev/null || brew install coreutils
+        command -v gitleaks >/dev/null || brew install gitleaks
         python3 -m pip install --quiet ruff

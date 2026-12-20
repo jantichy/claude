@@ -2982,3 +2982,11 @@ Závěr `/slim` hlásil součet proti mezi Claude Code (150 000), kterou `measur
 
 **Zamítnuto – CI v obsahových projektech vypnout:** zmizela by jediná kontrola, která běží bez ohledu na to, kdo a odkud commitoval. **Zamítnuto – nechat CI jen ve vývojových projektech:** spotřebu určuje počet pushů, ne počet projektů, a limit vyčerpal i jeden vývojový projekt sám.
 
+### Gitleaks běží i před pushem
+
+**Rozhodnuto 21. 12. 2026, rozhodl uživatel.** Gitleaks běžel jen v CI, tedy nad tím, co už leží na GitHubu – tajemství z pushe se pak musí vyměnit, smazání nepomůže. S denním během CI v obsahových projektech by tam navíc leželo až den, než se na něj přijde.
+
+**Rozhodnutí:** globální `githooks/pre-push` pouští `githooks/leaks.py`, který projde gitleaks commity, jež push posílá (u nové větve vše, co remote nemá), s výjimkami z `.gitleaksignore` projektu. Bez gitleaks push zastaví s návodem na instalaci – tichý přeskok kontroly tajemství by se od prošlé nepoznal. CI gitleaks pouští dál jako nezávislou vrstvu nad celou historií. Skript se nejmenuje `secrets.py`, protože takové jméno zakazuje deny seznam pro soubory s tajemstvím.
+
+**Zamítnuto – nechat jen CI:** chytí tajemství až po úniku. **Zamítnuto – gitleaks před commitem:** zastavil by i lokální rozdělanou práci, která nikam neodchází; push je chvíle, kdy data opouštějí stroj.
+
