@@ -100,6 +100,8 @@ def test_ci_caller(self):
     self.assertEqual(0, done.returncode, done.stdout + done.stderr)
 ```
 
+**Vede-li projekt výjimky gitleaks v `.gitleaksignore`**, pouští týmž způsobem i `~/.claude/.github/gitleaksignore.py <kořen>`: ověří, že cesta v každém otisku v jeho commitu existuje, takže výjimku rozbitou přejmenováním chytí průběžná kontrola, ne až CI po pushi.
+
 Stejně se v testech projektu dostane k `skills/links.py` a `order.py` – přes `CLAUDE_CONFIG`, ne přes kopii. **V CI chybějící skript test shodí, nepřeskočí** (`os.environ.get("CI")`): zelený běh, který nic nezkontroloval, se od kontroly nepozná.
 
 **Po změně sdíleného CI se SHA v projektech posouvá ručně.** Dependabot to neudělá, protože `jantichy/claude` nemá vydání ani značky; workflow proto vypíše varování, když od připnutého commitu přibyla změna ve workflow, runneru, `verify.sh`, `links.py` nebo `order.py`.

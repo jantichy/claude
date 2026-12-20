@@ -293,6 +293,94 @@ class ReusableWorkflow(unittest.TestCase):
         )
 
 
+IGNORE_CHECK = ROOT / ".github" / "gitleaksignore.py"
+
+
+class GitleaksExceptions(unittest.TestCase):
+    """Otisky výjimek gitleaks – tenhle repozitář i každý projekt, který je vede.
+
+    Kontrolu drží `.github/gitleaksignore.py`; projekty ji pouštějí ze svých
+    testů, takže tady se měří ona, ne její kopie.
+    """
+
+    def run_check(self, root):
+        done = subprocess.run(
+            [sys.executable, str(IGNORE_CHECK), str(root)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return done.returncode, done.stdout + done.stderr
+
+    def test_own_exceptions_pass(self):
+        code, out = self.run_check(ROOT)
+        self.assertEqual(0, code, out)
+
+    def test_checker_rejects_and_accepts(self):
+        """Oba směry selhání, i tou cestou, kterou chybu udělá přejmenování."""
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+
+            def git(*args):
+                subprocess.run(
+                    ["git", "-C", str(repo), *args],
+                    check=True,
+                    capture_output=True,
+                    env={
+                        **os.environ,
+                        "GIT_AUTHOR_NAME": "t",
+                        "GIT_AUTHOR_EMAIL": "t@example.com",
+                        "GIT_COMMITTER_NAME": "t",
+                        "GIT_COMMITTER_EMAIL": "t@example.com",
+                    },
+                )
+
+            git("init", "-q")
+            (repo / "archive").mkdir()
+            (repo / "archive" / "a.md").write_text("1\n2\n3\n", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-q", "-m", "a")
+            sha = subprocess.run(
+                ["git", "-C", str(repo), "rev-parse", "HEAD"],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout.strip()
+            # Souborový systém macOS nerozlišuje velikost písmen: přes mezikrok.
+            git("mv", "archive", "tmp")
+            git("mv", "tmp", "Archive")
+            git("commit", "-q", "-m", "přejmenování")
+            cases = {
+                "bez souboru výjimek": (None, 0),
+                "komentář a prázdný řádek": ("# x\n\n", 0),
+                "historická cesta": (f"{sha}:archive/a.md:generic-api-key:3\n", 0),
+                "otisk bez commitu": ("Archive/a.md:generic-api-key:2\n", 0),
+                "cesta přepsaná přejmenováním": (
+                    f"{sha}:Archive/a.md:generic-api-key:3\n",
+                    1,
+                ),
+                "řádek za koncem souboru": (
+                    f"{sha}:archive/a.md:generic-api-key:4\n",
+                    1,
+                ),
+                "neexistující commit": (
+                    "0" * 40 + ":archive/a.md:generic-api-key:1\n",
+                    1,
+                ),
+                "chybí číslo řádku": (f"{sha}:archive/a.md:generic-api-key\n", 1),
+                "bez commitu, soubor pryč": ("gone/a.md:generic-api-key:1\n", 1),
+            }
+            ignore = repo / ".gitleaksignore"
+            for name, (text, expected) in cases.items():
+                with self.subTest(case=name):
+                    if text is None:
+                        ignore.unlink(missing_ok=True)
+                    else:
+                        ignore.write_text(text, encoding="utf-8")
+                    code, out = self.run_check(repo)
+                    self.assertEqual(expected, code, out)
+
+
 CALLER_CHECK = ROOT / ".github" / "caller.py"
 
 

@@ -113,7 +113,7 @@ Hranice slova není totéž jako začátek řetězce. `port` je uvnitř `portál
 
 Zeptej se přes `AskUserQuestion`, které tvary zahrnout, jsou-li sporné. Rozhodni sám tam, kde je to jednoznačné.
 
-**Vymez, kam se nesahá:** `.git/`, `node_modules/`, `dist/`, generované soubory, `docs/research/` a jiné archivy cizích podkladů, historické záznamy, které mají zůstat v původním znění. **Cesta k přejmenovanému souboru nebo adresáři se ale přepisuje i v uzavřeném záznamu** (`done.md`, deník) – stará by ukazovala, kam na disku nic není, a historii jména drží git a `decisions.md`. V původním znění zůstává jen tam, kde text mluví o volbě slova, ne o cestě.
+**Vymez, kam se nesahá:** `.git/`, `node_modules/`, `dist/`, generované soubory, `docs/research/` a jiné archivy cizích podkladů, historické záznamy, které mají zůstat v původním znění. **Cesta k přejmenovanému souboru nebo adresáři se ale přepisuje i v uzavřeném záznamu** (`done.md`, deník) – stará by ukazovala, kam na disku nic není, a historii jména drží git a `decisions.md`. V původním znění zůstává jen tam, kde text mluví o volbě slova, ne o cestě. **Cesta v otisku výjimky `.gitleaksignore` (`commit:soubor:pravidlo:řádek`) je cesta v tom commitu, ne na disku** – přejmenování ji nemění, přepsaná výjimku tiše rozbije a hlídá ji `.github/gitleaksignore.py`.
 
 ------
 
