@@ -52,5 +52,31 @@
     "mcp__claude_ai_Gmail__trash_message",
     "mcp__claude_ai_Gmail__trash_thread"
   ],
-  "outside": {}
+  "outside": {
+    "Bash(git push --force:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git push -f:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git reset --hard:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git clean:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git filter-branch:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git branch -D:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git checkout --:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git worktree remove --force:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git config --global:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git restore:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git checkout .:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git worktree remove -f:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git branch --delete --force:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git branch -d --force:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git stash clear:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git stash drop:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git reflog expire:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git update-ref -d:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git gc --prune:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git cc:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git pf:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git rh:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git rmb:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git test:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce.",
+    "Bash(git selenium:*)": "Hlídá historii gitu, ne únik tajemství; do nepřebitelné politiky nepatří, aby šel v nouzi vypnout bez hesla správce."
+  }
 }

@@ -8,11 +8,10 @@ i když agent přepíše `~/.claude/settings.json`, se proto kopírují tam.
 Zdrojem zůstává `settings.json` – managed soubor je jeho výtah, aby pravidla
 stála na jednom místě. Které zákazy z `permissions.deny` do výtahu jdou, se
 neodvozuje z tvaru zápisu, ale stojí výslovně v `tools/managed.json`: seznam
-`wall` (do zdi) a `outside` (vypadá ochranně, ale zůstává jen v uživatelském
-nastavení, s důvodem). Zákaz, který vypadá ochranně (`looks_protective`) a
-není ani v jednom, nebo položka seznamu, která v `deny` není, zastaví výrobu
-výtahu i `--check` – zapomenutá značka se ozve, místo aby zákaz tiše zůstal
-venku. K tomu vždycky vypnutý režim bypass.
+`wall` (do zdi) a `outside` (zůstává jen v uživatelském nastavení, s důvodem).
+Rozhodnutý musí být každý zákaz: nerozhodnutý zákaz, položka výběru, která v
+`deny` není, nebo vadný vstup výrobu výtahu zastaví – zapomenuté rozhodnutí se
+ozve, místo aby zákaz tiše zůstal venku. K tomu vždycky vypnutý režim bypass.
 
 Navíc stojí v managed souboru připravené, ale vypnuté pravidlo proti úpravě
 samotného `settings.json` (`SELF_EDIT_RULE`). Vypnuté je příponou `.DISABLED`,
@@ -40,48 +39,6 @@ INSTALLED = Path("/Library/Application Support/ClaudeCode/managed-settings.json"
 SELECTION = ROOT / "tools" / "managed.json"
 SELF_EDIT_RULE = "Edit(~/.claude/settings.json.DISABLED)"
 
-# Co vypadá jako ochrana tajemství nebo pošty. Rozhoduje se jen o tom, jestli si
-# zákaz někdo prohlédl – do zdi ho pošle až zápis do `wall`, ne tahle shoda.
-SECRET_WORDS = (
-    ".env",
-    "credential",
-    "secret",
-    ".pem",
-    ".key",
-    ".ssh",
-    "id_rsa",
-    "id_dsa",
-    "id_ecdsa",
-    "id_ed25519",
-    ".aws",
-    ".kube",
-    ".docker",
-    ".npmrc",
-    ".pypirc",
-    ".netrc",
-    ".git-credentials",
-    "auth.json",
-    "master.key",
-    ".jks",
-    ".htpasswd",
-    ".p12",
-    ".pfx",
-    ".keystore",
-    "keychain",
-    "security find-",
-    "security dump-",
-)
-
-
-def looks_protective(rule):
-    """Zákaz, o kterém se musí rozhodnout, jestli patří do zdi."""
-    tool = rule.split("(", 1)[0]
-    if tool in ("Read", "Edit", "Write") or "gmail" in rule.lower():
-        return True
-    if tool.startswith("mcp__") and "*" in tool or tool == "*":
-        return True  # glob na místě jména nástroje může zakrýt i poštu
-    return any(word in rule.lower() for word in SECRET_WORDS)
-
 
 def load_selection(path=SELECTION):
     return json.loads(Path(path).read_text(encoding="utf-8"))
@@ -91,11 +48,46 @@ def deny_rules(settings):
     return settings.get("permissions", {}).get("deny", [])
 
 
+def errors(settings, selection):
+    """Vstupy, nad kterými se výtah nesmí vyrobit – nečekaný typ se zastaví, ne propustí."""
+    out = []
+    deny = (
+        settings.get("permissions", {}).get("deny", [])
+        if isinstance(settings, dict)
+        else None
+    )
+    if not isinstance(deny, list) or not all(isinstance(r, str) for r in deny):
+        out.append("settings.json: permissions.deny musí být seznam řetězců")
+    wall = selection.get("wall") if isinstance(selection, dict) else None
+    outside = selection.get("outside") if isinstance(selection, dict) else None
+    if not isinstance(wall, list) or not all(isinstance(r, str) for r in wall):
+        out.append(f"{SELECTION.name}: `wall` musí být seznam řetězců")
+        wall = []
+    if not isinstance(outside, dict):
+        out.append(f"{SELECTION.name}: `outside` musí být objekt zákaz → důvod")
+        outside = {}
+    for rule, reason in outside.items():
+        if not isinstance(reason, str) or not reason.strip():
+            out.append(f"{SELECTION.name}: zákaz v `outside` nemá důvod: {rule}")
+        if rule in wall:
+            out.append(f"{SELECTION.name}: zákaz je ve `wall` i v `outside`: {rule}")
+    for rule in wall:
+        if rule.startswith("!") or "(!" in rule:
+            # výjimka by v managed settings oslabila ostatní zákazy ve zdi
+            out.append(f"{SELECTION.name}: výjimka s `!` do zdi nepatří: {rule}")
+    return out
+
+
 def problems(settings, selection):
-    """Neoznačené ochranné zákazy a položky výběru, které v `deny` nejsou."""
+    """Nerozhodnuté zákazy a položky výběru, které v `deny` nejsou.
+
+    Rozhodnutý musí být každý zákaz – ve `wall`, nebo v `outside` s důvodem.
+    Odhad, který zákaz „vypadá ochranně“, by nepoznal každý nový druh tajemství
+    ani poštovní konektor, a díru by udělal tiše.
+    """
     deny = deny_rules(settings)
     marked = set(selection["wall"]) | set(selection["outside"])
-    unmarked = [r for r in deny if looks_protective(r) and r not in marked]
+    unmarked = [r for r in deny if r not in marked]
     dangling = [r for r in sorted(marked) if r not in deny]
     return unmarked, dangling
 
@@ -124,27 +116,45 @@ def install_command(out):
     return f"osascript -e 'do shell script \"{script}\" with administrator privileges'"
 
 
+def print_diff(installed, built):
+    """Které zákazy by reinstalace ze zdi vyřadila a které přidala."""
+    now = installed.get("permissions", {}).get("deny", [])
+    new = built["permissions"]["deny"]
+    for rule in now:
+        if rule not in new:
+            print(f"  ze zdi by vypadl: {rule}")
+    for rule in new:
+        if rule not in now:
+            print(f"  do zdi by přibyl: {rule}")
+
+
 def main(argv):
     if len(argv) != 2:
         print(__doc__.strip(), file=sys.stderr)
         return 2
     settings = json.loads(SETTINGS.read_text(encoding="utf-8"))
     selection = load_selection()
-    unmarked, dangling = problems(settings, selection)
-    for rule in unmarked:
-        print(f"Zákaz vypadá ochranně, ale v {SELECTION.name} není: {rule}")
-    for rule in dangling:
-        print(f"V {SELECTION.name} je zákaz, který v settings.json není: {rule}")
-    if unmarked or dangling:
-        print("Doplň ho do `wall`, nebo do `outside` s důvodem; výtah se nevyrobil.")
+    failed = errors(settings, selection)
+    if not failed:
+        unmarked, dangling = problems(settings, selection)
+        failed += [f"Zákaz není rozhodnutý ve {SELECTION.name}: {r}" for r in unmarked]
+        failed += [
+            f"Ve {SELECTION.name} je zákaz, který v settings.json není: {r}"
+            for r in dangling
+        ]
+    if failed:
+        print("\n".join(failed))
+        print("Doplň zákaz do `wall`, nebo do `outside` s důvodem; výtah se nevyrobil.")
         return 1
     managed = render(build(settings, selection["wall"]))
     if argv[1] == "--check":
         if not INSTALLED.exists():
             print(f"Managed settings nejsou nainstalované: {INSTALLED}")
             return 1
-        if INSTALLED.read_text(encoding="utf-8") != managed:
+        installed = INSTALLED.read_text(encoding="utf-8")
+        if installed != managed:
             print("Nainstalované managed settings se liší od výtahu ze settings.json.")
+            print_diff(json.loads(installed), json.loads(managed))
             return 1
         print("Nainstalované managed settings sedí se settings.json.")
         return 0

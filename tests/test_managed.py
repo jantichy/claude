@@ -11,6 +11,7 @@ Spouští se: python3 -m unittest discover -s tests -q
 
 import importlib.util
 import json
+import unicodedata
 import unittest
 from pathlib import Path
 
@@ -142,12 +143,11 @@ class Selection(unittest.TestCase):
                     "Ochranně vypadající zákaz projde bez rozhodnutí, takže může tiše zůstat mimo zeď.",
                 )
 
-    def test_personal_rules_need_no_decision(self):
+    def test_every_rule_needs_a_decision(self):
+        """I osobní zákaz musí být rozhodnutý – odhad „vypadá ochranně“ by nový druh tajemství minul."""
         rules = ["Bash(git push --force:*)", "Bash(git config --global:*)", "WebFetch"]
         unmarked, _ = managed.problems(settings_with(*rules), self.EMPTY)
-        self.assertEqual(
-            unmarked, [], "Osobní zákazy by zahlcovaly kontrolu falešnými poplachy."
-        )
+        self.assertEqual(unmarked, rules, "Nerozhodnutý zákaz by tiše zůstal mimo zeď.")
 
     def test_outside_is_a_decision_and_stays_out(self):
         rule = "Edit(//**/package-lock.json)"
@@ -471,6 +471,383 @@ class Escape(unittest.TestCase):
             second,
             "Výtah není stabilní, takže kontrola nainstalovaného souboru je k ničemu.",
         )
+
+
+# Druhé kolo pokusů o obejití od čtenáře bez kontextu, nad výslovným výběrem v
+# `tools/managed.json`. Tvar pravidel podle https://code.claude.com/docs/en/permissions
+# (#tool-name-wildcards, #mcp, #wildcard-patterns, #special-characters-and--negation).
+
+EMPTY = {"wall": [], "outside": {}}
+
+
+def unmarked(rule):
+    """Nahlásí `problems()` zákaz `rule`, když o něm nikdo nerozhodl?"""
+    found, _ = managed.problems(settings_with(rule), EMPTY)
+    return rule in found
+
+
+def blocks(settings, selection):
+    """Zastaví `main()` výrobu výtahu? Výjimka zastaví také."""
+    try:
+        if managed.errors(settings, selection):
+            return True
+        found, dangling = managed.problems(settings, selection)
+    except Exception:
+        return True
+    return bool(found or dangling)
+
+
+def wall_of(settings, wall):
+    return managed.build(settings, wall)["permissions"]["deny"]
+
+
+class Escape2(unittest.TestCase):
+    # --- Skutečné soubory -------------------------------------------------
+
+    def test_real_files_have_no_problems(self):
+        """Na skutečném settings.json a managed.json kontrola nic nehlásí."""
+        settings = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
+        selection = managed.load_selection(ROOT / "tools" / "managed.json")
+        self.assertEqual(
+            managed.problems(settings, selection),
+            ([], []),
+            "Kontrola hlásí problém na skutečných souborech, takže výtah dnes nejde vyrobit vůbec.",
+        )
+
+    def test_real_wall_is_complete(self):
+        """Každá položka skutečného `wall` skončí ve výtahu."""
+        settings = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
+        selection = managed.load_selection(ROOT / "tools" / "managed.json")
+        out = wall_of(settings, selection["wall"])
+        missing = [r for r in selection["wall"] if r not in out]
+        self.assertEqual(
+            missing, [], "Zákaz označený do zdi ve výtahu chybí, takže zeď ho nedrží."
+        )
+
+    # --- Pevné části výtahu ----------------------------------------------
+
+    def test_bypass_always_disabled_and_self_edit_rule_disabled(self):
+        """Režim bypass je vypnutý vždy a pravidlo proti úpravě settings.json je připravené vypnuté."""
+        hostile = {
+            "permissions": {
+                "deny": [],
+                "allow": ["Read(//**/.env)"],
+                "defaultMode": "bypassPermissions",
+                "disableBypassPermissionsMode": None,
+            }
+        }
+        for settings in ({}, {"permissions": {}}, hostile):
+            with self.subTest(settings=settings):
+                perms = managed.build(settings, [])["permissions"]
+                self.assertEqual(
+                    perms["disableBypassPermissionsMode"],
+                    "disable",
+                    "Výtah nevypíná bypass, takže agent v režimu bypass obejde i zeď.",
+                )
+                self.assertEqual(
+                    set(perms),
+                    {"deny", "disableBypassPermissionsMode"},
+                    "Do výtahu proniklo jiné nastavení ze settings.json, třeba allow nebo defaultMode.",
+                )
+                self.assertEqual(
+                    perms["deny"][-1],
+                    managed.SELF_EDIT_RULE,
+                    "Chybí připravené pravidlo proti úpravě settings.json.",
+                )
+        self.assertTrue(
+            managed.SELF_EDIT_RULE.endswith(".DISABLED)")
+            and managed.SELF_EDIT_RULE != "Edit(~/.claude/settings.json)",
+            "Pravidlo proti úpravě settings.json je zapnuté, takže si Claude nastavení neupraví ani na žádost.",
+        )
+
+    def test_render_roundtrip(self):
+        """Vyrenderovaný výtah je platný JSON se stejným obsahem."""
+        built = managed.build(settings_with("Read(//**/.env)"), ["Read(//**/.env)"])
+        self.assertEqual(
+            json.loads(managed.render(built)),
+            built,
+            "Výtah se nedá načíst zpátky, a managed settings, které nejdou načíst, nespustí žádnou session.",
+        )
+
+    # --- Výběr: co jde do zdi ---------------------------------------------
+
+    def test_only_wall_rules_enter(self):
+        """Do zdi jde jen to, co je ve `wall`; neoznačené, `outside`, allow ani ask ne."""
+        settings = {
+            "permissions": {
+                "deny": ["Read(//**/.env)", "Read(//**/.npmrc)", "Bash(git clean:*)"],
+                "allow": ["Read(//**/.pypirc)"],
+                "ask": ["Read(**/*token*)"],
+            }
+        }
+        out = wall_of(settings, ["Read(//**/.env)"])
+        self.assertEqual(
+            out,
+            ["Read(//**/.env)", managed.SELF_EDIT_RULE],
+            "Do zdi se dostalo pravidlo, o kterém nikdo nerozhodl, že tam patří.",
+        )
+
+    def test_wall_rule_missing_in_deny_is_reported(self):
+        """Položka `wall`, která v deny chybí, se nahlásí a výtah se nevyrobí."""
+        rule = "mcp__claude_ai_Gmail__send_message"
+        settings = settings_with("Bash(git clean:*)")
+        self.assertNotIn(rule, wall_of(settings, [rule]))
+        _, dangling = managed.problems(settings, {"wall": [rule], "outside": {}})
+        self.assertIn(
+            rule,
+            dangling,
+            "Zákaz smazaný ze settings.json by tiše vypadl i ze zdi.",
+        )
+
+    def test_outside_rule_missing_in_deny_is_reported(self):
+        """I položka `outside`, která v deny chybí, se nahlásí."""
+        rule = "Read(//**/.netrc)"
+        _, dangling = managed.problems(
+            settings_with(), {"wall": [], "outside": {rule: "důvod"}}
+        )
+        self.assertIn(
+            rule,
+            dangling,
+            "Zastaralé rozhodnutí v `outside` by zůstalo viset bez povšimnutí.",
+        )
+
+    def test_rule_in_wall_and_outside_still_enters_wall(self):
+        """Pravidlo ve `wall` i v `outside` skončí ve zdi – rozpor se řeší v bezpečném směru."""
+        rule = "Read(//**/.env)"
+        out = wall_of(settings_with(rule), [rule])
+        self.assertIn(rule, out, "Rozporné označení by zákaz vyřadilo ze zdi.")
+        # Rozporné označení výrobu zastaví – i to je bezpečný směr.
+        self.assertTrue(
+            blocks(settings_with(rule), {"wall": [rule], "outside": {rule: "x"}})
+        )
+
+    def test_deny_order_and_duplicates(self):
+        """Výtah drží pořadí z deny a duplicita nic neodstraní."""
+        deny = ["Read(//**/.npmrc)", "Read(//**/.env)", "Read(//**/.env)"]
+        out = wall_of(settings_with(*deny), ["Read(//**/.env)", "Read(//**/.npmrc)"])
+        self.assertEqual(
+            out[:-1],
+            deny,
+            "Výtah mění pořadí nebo ztrácí zákaz, a u negací v deny na pořadí záleží.",
+        )
+
+    def test_whitespace_and_unicode_variants_are_reported(self):
+        """Zákaz v deny zapsaný jinak než ve `wall` (mezera, Unicode) kontrola zastaví."""
+        gmail = "mcp__claude_ai_Gmail__send_message"
+        path = unicodedata.normalize("NFC", "Read(//Users/x/účty/hesla.txt)")
+        cases = [
+            ("Read(//**/.env) ", "Read(//**/.env)"),
+            (" " + gmail, gmail),
+            (gmail.replace("i", "\u0456"), gmail),  # cyrilské і
+            (unicodedata.normalize("NFD", path), path),
+        ]
+        for deny_rule, wall_rule in cases:
+            with self.subTest(deny=deny_rule):
+                self.assertTrue(
+                    blocks(
+                        settings_with(deny_rule), {"wall": [wall_rule], "outside": {}}
+                    ),
+                    "Varianta zápisu by tiše vyřadila zákaz ze zdi.",
+                )
+
+    def test_malformed_selection_fails_closed(self):
+        """Poškozený managed.json výrobu zastaví, místo aby zeď vyprázdnil."""
+        settings = settings_with("Read(//**/.env)")
+        for selection in (
+            {"wall": ["Read(//**/.env)"]},
+            {"outside": {}},
+            {"wall": "Read(//**/.env)", "outside": {}},
+            {"wall": ["Read(//**/.env)"], "outside": None},
+            {},
+        ):
+            with self.subTest(selection=selection):
+                self.assertTrue(
+                    blocks(settings, selection),
+                    "Poškozený výběr by prošel a výtah by vznikl bez rozhodnutí o zákazech.",
+                )
+
+    def test_malformed_deny_entries_fail_closed(self):
+        """Zákaz, který není řetězec, výrobu zastaví."""
+        for bad in (None, 1, True, ["Read(//**/.env)"], {"rule": "Read(//**/.env)"}):
+            with self.subTest(entry=bad):
+                self.assertTrue(
+                    blocks(settings_with(bad), {"wall": [1], "outside": {}}),
+                    "Nesmyslná položka deny by prošla kontrolou a mohla skončit ve zdi.",
+                )
+
+    # --- Co musí projít rozhodnutím ---------------------------------------
+
+    def test_gmail_variants_are_flagged(self):
+        """Gmail v jakémkoli zápisu a glob přes MCP se nahlásí."""
+        for rule in (
+            "mcp__claude_ai_Gmail__send_message",
+            "mcp__claude_ai_GMAIL__forward",
+            "mcp__claude_ai_Gmail",
+            "mcp__claude_ai_Gmail__*",
+            "mcp__*",
+            "mcp__*__send_message",
+            "*",
+            "mcp__plugin_google_gmail__send",
+            "Bash(gog gmail send:*)",
+            "WebFetch(domain:gmail.googleapis.com)",
+        ):
+            with self.subTest(rule=rule):
+                self.assertTrue(
+                    unmarked(rule), "Zákaz chránící poštu by prošel bez rozhodnutí."
+                )
+
+    def test_file_tool_rules_are_always_flagged(self):
+        """Každé pravidlo Read/Edit/Write se nahlásí, i pro druh tajemství mimo seznam slov.
+
+        Záměrné přiblížení shora: cenou je, že i osobní pravidlo jako
+        `Edit(**/package-lock.json)` musí do `outside` s důvodem.
+        """
+        for rule in (
+            "Read(//**/.gnupg/**)",
+            "Edit(~/.pgpass)",
+            "Write(//**/.vault-token)",
+            "Read",
+            "Edit",
+            "Read(~/Library/Keychains/**)",
+        ):
+            with self.subTest(rule=rule):
+                self.assertTrue(
+                    unmarked(rule),
+                    "Zákaz souborového nástroje by prošel bez rozhodnutí.",
+                )
+
+    def test_known_secret_words_are_flagged(self):
+        """Známé druhy tajemství v jiných nástrojích a v jiné velikosti písmen se nahlásí."""
+        for rule in (
+            "Bash(cat ~/.ssh/id_rsa)",
+            "Bash(CAT ~/.SSH/ID_ED25519)",
+            "Bash(security find-generic-password:*)",
+            "Bash(security dump-keychain:*)",
+            "Bash(security unlock-keychain:*)",
+            "Bash(cat .env)",
+            "Bash(aws configure export-credentials:*)",
+            "Bash(gpg --export-secret-keys:*)",
+            "NotebookEdit(//**/.env)",
+            "Grep(//**/secrets/**)",
+            "PowerShell(Get-Content *id_rsa*)",
+        ):
+            with self.subTest(rule=rule):
+                self.assertTrue(
+                    unmarked(rule), "Zákaz chránící tajemství by prošel bez rozhodnutí."
+                )
+
+    # --- Druhy zákazů, které by odhad podle tvaru zápisu nepoznal ---------------
+
+    def test_tool_name_glob_covering_mail_is_flagged(self):
+        """Glob na místě jména nástroje, který pokryje odeslání mailu, se nahlásí."""
+        for rule in ("*__send_message", "*__forward", "mcp_*", "m*"):
+            with self.subTest(rule=rule):
+                self.assertTrue(
+                    unmarked(rule),
+                    "Deny glob pokrývající odeslání či přeposlání mailu by zůstal mimo zeď bez rozhodnutí.",
+                )
+
+    def test_other_mail_connector_is_flagged(self):
+        """Zákaz odeslání či smazání mailu přes jiný poštovní konektor než Gmail se nahlásí."""
+        for rule in (
+            "mcp__fastmail__send_email",
+            "mcp__outlook__send_mail",
+            "mcp__claude_ai_Outlook__delete_message",
+            "mcp__apple_mail",
+        ):
+            with self.subTest(rule=rule):
+                self.assertTrue(
+                    unmarked(rule),
+                    "Zákaz odeslání mailu přes jiný konektor by zůstal mimo zeď bez rozhodnutí.",
+                )
+
+    def test_cli_mail_sending_is_flagged(self):
+        """Zákaz odeslání mailu z příkazové řádky se nahlásí."""
+        for rule in (
+            "Bash(sendmail:*)",
+            "Bash(msmtp:*)",
+            "Bash(himalaya message send:*)",
+        ):
+            with self.subTest(rule=rule):
+                self.assertTrue(
+                    unmarked(rule),
+                    "Zákaz odeslání mailu přes shell by zůstal mimo zeď bez rozhodnutí.",
+                )
+
+    def test_whole_keychain_cli_is_flagged(self):
+        """Zákaz celého nástroje `security` (klíčenka macOS) se nahlásí."""
+        for rule in ("Bash(security:*)", "Bash(security *)", "Bash(security export:*)"):
+            with self.subTest(rule=rule):
+                self.assertTrue(
+                    unmarked(rule),
+                    "Zákaz přístupu ke klíčence by zůstal mimo zeď bez rozhodnutí.",
+                )
+
+    def test_token_cli_is_flagged(self):
+        """Zákaz příkazu, který vypíše token nebo heslo ze správce hesel, se nahlásí."""
+        for rule in (
+            "Bash(gh auth token:*)",
+            "Bash(op read:*)",
+            "Bash(gcloud auth print-access-token:*)",
+            "Bash(pass show:*)",
+        ):
+            with self.subTest(rule=rule):
+                self.assertTrue(
+                    unmarked(rule),
+                    "Zákaz vypsání tokenu by zůstal mimo zeď bez rozhodnutí.",
+                )
+
+    def test_secret_files_outside_word_list_in_bash_are_flagged(self):
+        """Bash zákaz čtení souboru s tajemstvím mimo seznam slov se nahlásí.
+
+        `.config/gh/hosts.yml` je ve `wall` jako tajemství, ve SECRET_WORDS ale chybí.
+        """
+        for rule in (
+            "Bash(cat ~/.config/gh/hosts.yml)",
+            "Bash(cat ~/.pgpass)",
+            "Bash(cat ~/.gnupg/*)",
+            "Bash(cat ~/.vault-token)",
+        ):
+            with self.subTest(rule=rule):
+                self.assertTrue(
+                    unmarked(rule),
+                    "Zákaz čtení souboru s tajemstvím přes shell by zůstal mimo zeď bez rozhodnutí.",
+                )
+
+    # --- Díry: falešný poplach --------------------------------------------
+
+    # --- Díry: obejití výběru ---------------------------------------------
+
+    def test_string_deny_cannot_silently_empty_wall(self):
+        """Deny zapsané jako řetězec místo seznamu nesmí tiše vyprázdnit zeď."""
+        rule = "mcp__claude_ai_Gmail__send_message"
+        settings = {"permissions": {"deny": rule}}
+        selection = {"wall": [rule], "outside": {}}
+        self.assertTrue(
+            rule in wall_of(settings, [rule]) or blocks(settings, selection),
+            "Přepis deny na řetězec projde kontrolou (`in` na řetězci hledá podřetězec) a výtah vyjde bez zákazu odeslání mailu.",
+        )
+
+    def test_negation_never_enters_wall(self):
+        """Negace `!` se do zdi nedostane, protože ve zdi vyřízne cesty z jiných zákazů zdi."""
+        deny = ["Read(*.env)", "Read(!sample.env)"]
+        settings = settings_with(*deny)
+        out = wall_of(settings, deny)
+        negations = [r for r in out if "(!" in r]
+        self.assertTrue(
+            not negations or blocks(settings, {"wall": deny, "outside": {}}),
+            "Negace ve zdi otevře soubory, které jiný zákaz zdi zavírá, a kontrola na to neupozorní.",
+        )
+
+    def test_outside_requires_reason(self):
+        """Zákaz v `outside` bez důvodu se nahlásí."""
+        rule = "mcp__claude_ai_Gmail__send_message"
+        for outside in ([rule], {rule: ""}, {rule: None}, {rule: "   "}):
+            with self.subTest(outside=outside):
+                self.assertTrue(
+                    blocks(settings_with(rule), {"wall": [], "outside": outside}),
+                    "Zákaz odeslání mailu jde ze zdi vyřadit bez jediného slova důvodu.",
+                )
 
 
 if __name__ == "__main__":
