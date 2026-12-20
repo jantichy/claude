@@ -159,6 +159,7 @@
   - `rules.md`, *Propagace změny*: jednovětý spouštěč pro rozpracované výstupy mimo repozitář (postup už drží `/replace`, *Kontrolní průchod*, bod 5).
   - `rules.md`, *Rozlišuj typ změny*: nový způsob výroby se v rozdělaném výstupu nasadí celý, ne napůl postaru.
   - `structure.md`, *`todo.md`*: na položku fronty se odkazuje stálým názvem, ne číslem ani pásmem; po dokončení úkolu se přepíšou všechna místa, která ho popisují jako budoucí, ne jen položka. *`decisions.md`*, *`done.md`*: odhad v rozhodnutí ani datovaný záznam se zpětně nepřepisují, přepočtené číslo dostane poznámku s odkazem na platné místo. *`backlog.md`*: nápad, který znovu otevírá dřív zavrženou variantu bez zapsaného důvodu, jde do backlogu s poznámkou a žádostí o původní důvod, ne do fronty. Detekci zbytků už nese `/consistency`.
+- [ ] ○ **Nestabilní modul v `tests/run.py`** (20. 12. 2026, `/autopilot`). Jeden běh hlásil „neprošlo modulů: 1“ a tři další hned po něm prošly beze změny souborů; výstup padajícího běhu se neuložil, takže není známé, který modul to byl. Při dalším výskytu uložit celý výstup a modul dohledat.
 
 ## Později
 
