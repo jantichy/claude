@@ -213,5 +213,82 @@ class Limits(unittest.TestCase):
         self.assertEqual(self.write(20_000, 10_000, allow_raise=True), (0, 22_500))
 
 
+class ShellReads(unittest.TestCase):
+    """Čtení z transcriptu: argument čtecího příkazu ano, výpis souboru ne."""
+
+    def setUp(self):
+        self.cwd = Path("/work")
+
+    def test_relative_path_after_cd(self):
+        found = measure.shell_reads(
+            "cd ~/Context && sed -n '1,80p' Web/v9.md", self.cwd
+        )
+        self.assertEqual(found, [Path.home() / "Context/Web/v9.md"])
+
+    def test_home_variable_expands(self):
+        found = measure.shell_reads('sed -n 1,80p "$HOME/Context/Web/v9.md"', self.cwd)
+        self.assertEqual(found, [Path.home() / "Context/Web/v9.md"])
+
+    def test_relative_to_session_cwd(self):
+        self.assertEqual(
+            measure.shell_reads("cat a.md", self.cwd), [Path("/work/a.md")]
+        )
+
+    def test_listing_is_not_reading(self):
+        self.assertEqual(
+            measure.shell_reads("ls -la x.md | head; wc -c y.md | tail", self.cwd), []
+        )
+
+    def test_read_tool_relative_to_cwd(self):
+        item = {"name": "Read", "input": {"file_path": "docs/a.md"}}
+        self.assertEqual(measure.tool_paths(item, self.cwd), [Path("/work/docs/a.md")])
+
+
+class LimitsGuards(unittest.TestCase):
+    """Západka a kontrola natvrdo importovaných souborů nesmí tiše povolit."""
+
+    def test_missing_repos_line_fails_loudly(self):
+        home = Path(tempfile.mkdtemp()).resolve()
+        (home / ".claude").mkdir()
+        (home / ".claude/CLAUDE.md").write_text(
+            "- **Repozitáře**: `~/x`\n", encoding="utf-8"
+        )
+        with mock.patch.object(measure.Path, "home", return_value=home):
+            with self.assertRaises(SystemExit):
+                measure.repo_roots()
+
+    def test_current_limit_ignores_case_and_takes_lowest(self):
+        limit = measure.current_limit({"A/b.md": 10_000}, {"a/b.md": 7_500}, "a/B.md")
+        self.assertEqual(limit, 7_500)
+
+    def test_removed_key_still_guards(self):
+        """Klíč smazaný z pracovní kopie hlídá mez z posledního commitu."""
+        home = Path(tempfile.mkdtemp()).resolve()
+        (home / ".claude/tests").mkdir(parents=True)
+        (home / ".claude/a.md").write_text("x" * 20_000, encoding="utf-8")
+        found = {".claude": (home / ".claude/tests/size.json", {})}
+        with (
+            mock.patch.object(measure.Path, "home", return_value=home),
+            mock.patch.object(
+                measure, "committed_limits", return_value={"a.md": 10_000}
+            ),
+            mock.patch("sys.stderr"),
+        ):
+            status = measure.write_limits(found, [str(home / ".claude/a.md")], False)
+        self.assertEqual((status, found[".claude"][1]), (1, {}))
+
+    def test_missing_file_is_refused(self):
+        home = Path(tempfile.mkdtemp()).resolve()
+        (home / ".claude/tests").mkdir(parents=True)
+        found = {".claude": (home / ".claude/tests/size.json", {})}
+        with (
+            mock.patch.object(measure.Path, "home", return_value=home),
+            mock.patch("sys.stderr"),
+        ):
+            self.assertEqual(
+                measure.write_limits(found, [str(home / ".claude/x.md")], False), 1
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

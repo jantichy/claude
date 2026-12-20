@@ -6,51 +6,71 @@ v `tests/size.json`; společná mez pro skupinu by velké soubory hned shodila
 a malým dala zbytečnou volnost (`docs/decisions.md`, *Meze velikosti podle
 úrovní načítání a vlastní mez každého souboru*).
 
-Mez musí mít povinně paušál (uživatelský i projektový `CLAUDE.md` s jejich
-`@` importy), všechno ve `standards/` a každý sdílený `skills/*.md`; soubory
+Mez musí mít povinně paušál (uživatelský i projektový `CLAUDE.md`, rules a
+rekurzivně jejich `@` importy, stejně jako je počítá `measure.py tree`), všechno ve `standards/` a každý sdílený `skills/*.md`; soubory
 čtené v aspoň 5 % session vyjmenovává `size.json` navíc a pokrytí kontroluje
 `skills/slim/scripts/measure.py limits` nad transcripty, ne tenhle test.
 Spadne-li, uvolni místo (`/slim`) nebo pravidlo přesuň do podmíněně načítaného
 souboru; mez se nezvedá mimochodem.
 """
 
+import importlib.util
 import json
+import os
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 LIMITS = json.loads((ROOT / "tests/size.json").read_text(encoding="utf-8"))
+SPEC = importlib.util.spec_from_file_location(
+    "measure", ROOT / "skills/slim/scripts/measure.py"
+)
+measure = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(measure)
 
-#: Součet všeho, co jde do každé session: uživatelský `CLAUDE.md` a jeho `@` importy.
+#: Součet všeho, co jde do každé session: uživatelský `CLAUDE.md`, rules a importy.
 ALWAYS_LOADED_LIMIT = 47_500
 
 #: Sdílené soubory, které musí mít mez celé: každý `.md` přímo v adresáři.
 REQUIRED_DIRS = ["standards", "skills"]
 
-#: Soubory s `@` importy, které jdou do každé session (uživatelský, projektový).
-PAUSAL_ROOTS = ["CLAUDE.md", ".claude/CLAUDE.md"]
+
+def home() -> Path:
+    """Domov, ve kterém `~/.claude` míří na tenhle checkout – i v CI, kde chybí."""
+    if (Path.home() / ".claude").resolve() == ROOT:
+        return Path.home()
+    fake = Path(tempfile.mkdtemp())
+    (fake / ".claude").symlink_to(ROOT)
+    return fake
+
+
+HOME = home()
+
+
+def tree(start: Path) -> list:
+    """Co Claude Code načte do session v `start`, stejně jako `measure.py tree`:
+    uživatelský a projektové `CLAUDE.md`, rules bez `paths` a rekurzivně
+    importy kdekoli v textu, bez bloků kódu."""
+    # `expanduser` čte proměnnou HOME, `Path.home()` taky – podvrhnout je třeba obojí.
+    with mock.patch.dict(os.environ, {"HOME": str(HOME)}):
+        return [row[1] for row in measure.walk(start)]
 
 
 def chars(name: str) -> int:
-    """Počítají se znaky, ne bajty – stejně jako limit v Claude Code."""
-    return len((ROOT / name).read_text(encoding="utf-8"))
+    """Znaky, ne bajty – stejně jako limit v Claude Code; CRLF jsou dva."""
+    return len(measure.read(ROOT / name))
 
 
-def imports(name: str) -> set:
-    """Soubory tohohle repozitáře, které `name` importuje řádkem `- @~/.claude/…`."""
-    text = (ROOT / name).read_text(encoding="utf-8")
-    return {
-        line.lstrip("- ").split()[0][len("@~/.claude/") :]
-        for line in text.splitlines()
-        if line.lstrip("- ").startswith("@~/.claude/")
-    }
+def own(paths: list) -> set:
+    """Cesty z `paths`, které leží v tomhle repozitáři, relativně k němu."""
+    return {str(p.relative_to(ROOT)) for p in paths if p.is_relative_to(ROOT)}
 
 
 def required() -> set:
-    """Soubory, které musí mít mez: paušál a celé sdílené adresáře."""
-    files = set(PAUSAL_ROOTS)
-    for root in PAUSAL_ROOTS:
-        files |= imports(root)
+    """Soubory, které musí mít mez: paušál session v repozitáři a sdílené adresáře."""
+    files = own(tree(ROOT))
     for directory in REQUIRED_DIRS:
         files |= {str(p.relative_to(ROOT)) for p in (ROOT / directory).glob("*.md")}
     return files
@@ -63,6 +83,7 @@ class InstructionSize(unittest.TestCase):
             if not (ROOT / name).is_file():
                 continue  # hlásí test_no_limit_for_missing_file
             with self.subTest(name=name):
+                self.assertIs(type(limit), int, f"{name}: mez musí být celé číslo")
                 size = chars(name)
                 self.assertLessEqual(
                     size,
@@ -90,8 +111,9 @@ class InstructionSize(unittest.TestCase):
 
     def test_always_loaded_within_limit(self):
         """Součet všeho, co jde do každé session, nesmí přerůst mez."""
-        names = {"CLAUDE.md"} | imports("CLAUDE.md")
-        sizes = {name: chars(name) for name in names}
+        with tempfile.TemporaryDirectory() as neutral:
+            paths = tree(Path(neutral))
+        sizes = {measure.short(p): len(measure.read(p)) for p in paths}
         total = sum(sizes.values())
         self.assertLessEqual(
             total,
@@ -100,10 +122,9 @@ class InstructionSize(unittest.TestCase):
             f"{ALWAYS_LOADED_LIMIT}: {sizes}",
         )
 
-    def test_imports_are_found(self):
-        """Čtení importů musí najít `rules.md`, jinak by paušál z povinných tiše vypadl."""
-        self.assertIn("standards/rules.md", imports("CLAUDE.md"))
-        self.assertIn("skills/autocommit/autocommit.md", imports(".claude/CLAUDE.md"))
+    def test_tree_finds_pausal(self):
+        """Strom musí najít aspoň uživatelský `CLAUDE.md`, jinak by povinná skupina tiše zmizela."""
+        self.assertIn("CLAUDE.md", own(tree(ROOT)))
 
 
 if __name__ == "__main__":

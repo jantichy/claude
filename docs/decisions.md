@@ -2910,3 +2910,15 @@ Slabina měření: počítá jen známé termíny, takže hlavní signál o nov�
 - **Ručně pouštěné nástroje jsou v `tools/`** – `managed.py` a funkce `lock`/`unlock` (`lock.zsh`, dřív `shell/`; načítá ji `~/.zshrc`). Kořen `~/.claude` je tříděný podle druhu součásti, jak ho dělí Claude Code (`skills/`, `hooks/`, `agents/`, `githooks/`, `statusline/`), a `tools/` do té řady zapadá; třídění podle tématu platí uvnitř projektu, ne na téhle úrovni. **Zamítnuto – `permissions/managed.py`** (složka podle tématu pro jeden soubor, zatímco `lock.zsh` by zůstal v `shell/`) **a kořen vedle `settings.json`** (kořen dnes žádný skript nemá).
 - **`clients.py` je v `githooks/` vedle `pre-push`**, který ho volá. Git v té složce pouští jen soubory pojmenované podle událostí, takže ho omylem nespustí; `shellcheck` v kontraktu proto bere jen `githooks/*-*` (`tests/README.md`).
 
+
+### Test mezí po nezávislé zkoušce: paušál ze stromu načítání, západka proti commitu
+
+**Rozhodnuto 20. 12. 2026, rozhodl uživatel.** Testy mezí velikosti napsal týž agent jako kód, a tak je zkoušel agent bez kontextu v kopii obou repozitářů (`~/Context/Coding/quality.md`, *Vynucovací vrstva se testuje jako kód, obousměrně*). Na dnešních souborech se žádná z třinácti slabin neprojevila, všechny čekaly na první zápis v jiném než kanonickém tvaru. Revize k *Meze velikosti podle úrovní načítání a vlastní mez každého souboru*:
+
+- **Paušál test bere z `measure.py walk()`**, ne z vlastního parseru řádků `- @~/.claude/…`: vnořené importy, import kdekoli v textu, relativní cesta, `rules/` bez `paths` i `CLAUDE.local.md` se počítají a ukázka importu v bloku kódu ne. Test si podvrhne domov se symlinkem na checkout (i `HOME`, protože `expanduser` čte proměnnou), takže strom sedí i v CI. Natvrdo importované soubory v projektech hledá `measure.py limits` stejným stromem.
+- **Západka bere i mez z posledního commitu** (`git show HEAD:size.json`) a klíč bez ohledu na velikost písmen – smazaný klíč ji jinak obešel, a vlastní hláška testu k tomu vedla. Mez musí být celé číslo (`Infinity` by prošla).
+- **Kontrola parseru na živé konfiguraci zrušená** – vypnutý autocommit by test shodil, ač se dohoda neporušila.
+- **`measure.py limits` skončí chybou**, nenajde-li odrážku *Všechny repozitáře*, místo aby tiše nekontroloval nic; čtení z transcriptu bere jen argumenty čtecích příkazů a relativní cestu počítá od `cd` a `cwd` session. Opravené měření našlo dva soubory nad 5 % session bez meze a dostaly ji.
+- **Znaky se čtou s `newline=""`** (konec řádku CRLF jsou dva) a domov přes `resolve()` (symlink).
+
+**Kontrola pokrytí běží jen v `/slim`.** Nový často čtený nebo natvrdo importovaný soubor dostane mez až při příštím `/slim` – ten jede z fronty pravidelně. **Zamítnuto:** týdenní hook při startu session (nová vrstva s vlastním testem kvůli malé mezeře) a běh v každém `/end` (12 sekund navíc v každém úklidu). **Zamítnuto i porovnání meze s rodičovským commitem v CI:** zablokovalo by i vědomé zvýšení přes `--raise`.
