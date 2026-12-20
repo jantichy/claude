@@ -125,13 +125,19 @@ class ReusableWorkflow(unittest.TestCase):
         )
         self.assertRegex(
             body,
-            r'"\$RUNNER_TEMP/claude/\.github/run-contract\.sh"',
+            r'"\$HOME/\.claude/\.github/run-contract\.sh"',
             "runner se nebere z klonu připnutého commitu",
         )
         self.assertRegex(
             body,
-            r'CLAUDE_CONFIG=\$RUNNER_TEMP/claude"? >> "\$GITHUB_ENV"',
-            "testy projektů nedostanou skripty z připnutého commitu",
+            r'git clone --quiet "[^"]+" "\$HOME/\.claude"',
+            "testy projektů nenajdou skripty z připnutého commitu v ~/.claude",
+        )
+        self.assertNotIn(
+            "CLAUDE_CONFIG",
+            body,
+            "cestu ke konfigurační vrstvě nesmí přebíjet proměnná – semgrep ji "
+            "hlásí jako vstup zvenku a testy projektů ji nepotřebují",
         )
 
     def test_moving_ref_is_rejected(self):
@@ -509,7 +515,7 @@ class WorkflowMutation(unittest.TestCase):
             self.reports(
                 ReusableWorkflow,
                 lambda s: s.replace(
-                    '"$RUNNER_TEMP/claude/hooks/verify.sh" --contract .',
+                    '"$HOME/.claude/hooks/verify.sh" --contract .',
                     "grep -A20 Kontrakt CLAUDE.md",
                 ),
                 "test_contract_read_via_verify_sh",
@@ -521,7 +527,7 @@ class WorkflowMutation(unittest.TestCase):
             self.reports(
                 ReusableWorkflow,
                 lambda s: s.replace(
-                    'git -C "$RUNNER_TEMP/claude" checkout --quiet "$WORKFLOW_SHA"\n',
+                    'git -C "$HOME/.claude" checkout --quiet "$WORKFLOW_SHA"\n',
                     "",
                 ),
                 "test_tools_come_from_pinned_commit",

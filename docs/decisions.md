@@ -1970,7 +1970,7 @@ Tím přestává platit věta záznamu ze 14. 9. 2026 o `commit-msg`, že ostatn
 
 **Cena:** po změně sdíleného CI se SHA v projektech posouvá ručně. Dependabot to neumí, protože repozitář nemá vydání ani značky; workflow proto vypíše varování, když od připnutého commitu přibyla změna ve workflow, runneru, `verify.sh`, `links.py` nebo `order.py`. Je to varování, ne pád: starší verze není chyba projektu.
 
-**Test volajícího se nekopíruje ani v malém.** Co sdílený workflow zevnitř uhlídat nemůže – že se vůbec spustí a s jakým tokenem –, kontroluje `.github/caller.py` a projekt ho jen pouští ze svého testu přes `CLAUDE_CONFIG`, stejně jako `links.py`.
+**Test volajícího se nekopíruje ani v malém.** Co sdílený workflow zevnitř uhlídat nemůže – že se vůbec spustí a s jakým tokenem –, kontroluje `.github/caller.py` a projekt ho jen pouští ze svého testu z `~/.claude`, stejně jako `links.py` (dřív přes proměnnou `CLAUDE_CONFIG`, viz *Konfigurační vrstva se v CI klonuje do `~/.claude`, bez proměnné*).
 
 ### Čtení tajemství přes shell zastavuje hook `secret-guard.py`
 
@@ -2965,3 +2965,11 @@ Závěr `/slim` hlásil součet proti mezi Claude Code (150 000), kterou `measur
 - **Znaky se čtou s `newline=""`** (konec řádku CRLF jsou dva) a domov přes `resolve()` (symlink).
 
 **Kontrola pokrytí běží jen v `/slim`.** Nový často čtený nebo natvrdo importovaný soubor dostane mez až při příštím `/slim` – ten jede z fronty pravidelně. **Zamítnuto:** týdenní hook při startu session (nová vrstva s vlastním testem kvůli malé mezeře) a běh v každém `/end` (12 sekund navíc v každém úklidu). **Zamítnuto i porovnání meze s rodičovským commitem v CI:** zablokovalo by i vědomé zvýšení přes `--raise`.
+
+### Konfigurační vrstva se v CI klonuje do `~/.claude`, bez proměnné
+
+**Rozhodnuto 20. 12. 2026, rozhodl uživatel.** Testy projektů pouštěly sdílené skripty (`caller.py`, `gitleaksignore.py`, `skills/links.py`) z cesty v proměnné `CLAUDE_CONFIG`, kterou sdílený workflow nastavil na klon připnutého commitu v `$RUNNER_TEMP`. Pravidlo `dangerous-subprocess-use-tainted-env-args` ze sady `p/owasp-top-ten` to hlásí jako spuštění programu podle vstupu zvenku a CI dvou projektů padalo.
+
+**Rozhodnutí:** workflow klonuje konfigurační vrstvu do `~/.claude` na runneru a testy projektů čtou `~/.claude` natvrdo, lokálně i v CI. Proměnná zmizela, takže není co podvrhnout ani co hlásit; test, že chybějící skript v CI test shodí, podvrhuje `HOME`. Že se `CLAUDE_CONFIG` do workflow nevrátí, hlídá `tests/test_ci.py`.
+
+**Zamítnuto – výjimka `# nosemgrep` u každého volání:** řeší následek na každém místě zvlášť, opisuje se do každého projektu a šablony a každé nové volání potřebuje další. **Zamítnuto – načítat skripty importem místo spuštění:** kód by dál běžel z cesty dané proměnnou, jen by to analyzátor neviděl, a test by neměřil skript tou cestou, kterou ho volá CI. **Zamítnuto – vypnout pravidlo ve sdíleném workflow:** přestalo by hlídat i aplikační kód projektů.

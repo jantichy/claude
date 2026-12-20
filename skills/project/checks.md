@@ -78,7 +78,7 @@ jobs:
       install: python3 -m pip install --quiet ruff==0.16.7
 ```
 
-Ten jeden SHA připíná workflow i nástroje: job si `jantichy/claude` naklonuje přesně v téhle verzi (`job.workflow_sha`) a proměnnou `CLAUDE_CONFIG` nastaví na ten klon. Volání přes `@main` nebo značku workflow odmítne. Projekt **nekopíruje workflow, runner ani jejich testy** – kopie se rozejdou.
+Ten jeden SHA připíná workflow i nástroje: job si `jantichy/claude` naklonuje přesně v téhle verzi (`job.workflow_sha`) do `~/.claude` na runneru – tam, kde ho testy projektu hledají i lokálně. Volání přes `@main` nebo značku workflow odmítne. Projekt **nekopíruje workflow, runner ani jejich testy** – kopie se rozejdou.
 
 Volání se liší jen vstupy:
 
@@ -91,7 +91,7 @@ Volání se liší jen vstupy:
 **Test volajícího workflow** si projekt nese, ale jen jako volání sdílené kontroly – co se uvnitř hlídá (spouštěče bez filtrů, `permissions: contents: read`, job bez `if:`, připnuté volání), drží `~/.claude/.github/caller.py`:
 
 ```python
-CONFIG = Path(os.environ.get("CLAUDE_CONFIG", Path.home() / ".claude"))
+CONFIG = Path.home() / ".claude"
 
 def test_ci_caller(self):
     done = subprocess.run([sys.executable, str(CONFIG / ".github" / "caller.py"),
@@ -102,7 +102,7 @@ def test_ci_caller(self):
 
 **Vede-li projekt výjimky gitleaks v `.gitleaksignore`**, pouští týmž způsobem i `~/.claude/.github/gitleaksignore.py <kořen>`: ověří, že cesta v každém otisku v jeho commitu existuje, takže výjimku rozbitou přejmenováním chytí průběžná kontrola, ne až CI po pushi.
 
-Stejně se v testech projektu dostane k `skills/links.py` a `order.py` – přes `CLAUDE_CONFIG`, ne přes kopii. **V CI chybějící skript test shodí, nepřeskočí** (`os.environ.get("CI")`): zelený běh, který nic nezkontroloval, se od kontroly nepozná.
+Stejně se v testech projektu dostane k `skills/links.py` a `order.py` – přes `~/.claude`, ne přes kopii. **Cestu nepřebíjí žádná proměnná prostředí:** semgrep by spuštění skriptu z cesty složené z proměnné hlásil jako vstup zvenku, a ona není potřeba, protože CI klonuje tam, kde je konfigurace i lokálně. Test, že chybějící skript v CI test shodí, proto podvrhuje `HOME`. **V CI chybějící skript test shodí, nepřeskočí** (`os.environ.get("CI")`): zelený běh, který nic nezkontroloval, se od kontroly nepozná.
 
 **Po změně sdíleného CI se SHA v projektech posouvá ručně.** Dependabot to neudělá, protože `jantichy/claude` nemá vydání ani značky; workflow proto vypíše varování, když od připnutého commitu přibyla změna ve workflow, runneru, `verify.sh`, `links.py` nebo `order.py`.
 

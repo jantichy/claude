@@ -5,7 +5,7 @@ Sdílený workflow uhlídá skoro všechno zevnitř – jen ne to, jestli se vů
 spustí a s jakým tokenem. To rozhoduje volající soubor v projektu, a kdyby si
 každý projekt tyhle kontroly nesl v kopii, rozešly by se jako dřív celé CI.
 Projekt proto pouští tenhle skript ze svého testu, lokálně z `~/.claude`,
-v CI z klonu připnutého commitu (`CLAUDE_CONFIG`).
+v CI z klonu připnutého commitu, který workflow uloží do `~/.claude` na runneru.
 
 Hlídá:
 

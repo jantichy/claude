@@ -13,8 +13,8 @@ Hlídá u každého otisku:
 2. že commit existuje a cesta v něm je – u otisku bez commitu, že je v pracovním stromu,
 3. že soubor má aspoň tolik řádků, kolik otisk jmenuje.
 
-Projekt ji pouští ze svého testu, lokálně z `~/.claude`, v CI z klonu připnutého
-commitu (`CLAUDE_CONFIG`) – stejně jako `caller.py`. Repozitář bez `.gitleaksignore`
+Projekt ji pouští ze svého testu z `~/.claude` – v CI tam leží klon připnutého
+commitu –, stejně jako `caller.py`. Repozitář bez `.gitleaksignore`
 projde: není co kontrolovat.
 
 Použití: gitleaksignore.py <kořen repozitáře>

@@ -53,8 +53,10 @@ jobs:
           python-version: ${{ inputs.python-version }}
 
       - name: Konfigurační vrstva ve verzi, na kterou je workflow připnutý
-        # Klon do tempa, ne do pracovního stromu projektu: tam by ho prohledal
-        # semgrep a projekt by se tvářil, že obsahuje cizí kód.
+        # Klon do `~/.claude` na runneru, ne do pracovního stromu projektu: tam
+        # by ho prohledal semgrep a projekt by se tvářil, že obsahuje cizí kód.
+        # V `~/.claude` ho testy projektu najdou stejně jako lokálně, takže cestu
+        # nepřebíjí žádná proměnná – a není co podvrhnout.
         #
         # Volání přes pohyblivý ref (`@main`, větev, značka) se odmítá: projekt
         # by pak pouštěl kód, který se mezi dvěma běhy může změnit, a CI by
@@ -71,17 +73,16 @@ jobs:
             echo "::error::workflow je volaný přes pohyblivý ref „$ref“ – připni ho na 40místný SHA commitu"
             exit 1
           fi
-          git clone --quiet "https://github.com/$WORKFLOW_REPOSITORY" "$RUNNER_TEMP/claude"
-          git -C "$RUNNER_TEMP/claude" checkout --quiet "$WORKFLOW_SHA"
+          git clone --quiet "https://github.com/$WORKFLOW_REPOSITORY" "$HOME/.claude"
+          git -C "$HOME/.claude" checkout --quiet "$WORKFLOW_SHA"
           # Připnutí zmrazí i opravy. Kdo od připnutého commitu změnil něco,
           # co se v CI pouští, dozví se to tady – varováním, ne pádem, protože
           # starší verze není chyba projektu.
-          behind=$(git -C "$RUNNER_TEMP/claude" log --oneline "$WORKFLOW_SHA..origin/HEAD" -- \
+          behind=$(git -C "$HOME/.claude" log --oneline "$WORKFLOW_SHA..origin/HEAD" -- \
             .github/workflows/contract.yml .github/run-contract.sh hooks/verify.sh skills/links.py skills/order.py | wc -l | tr -d ' ')
           if [ "$behind" -gt 0 ]; then
             echo "::warning::od připnutého commitu se CI nebo jeho skripty změnily (počet změn: $behind) – posuň SHA v uses:"
           fi
-          echo "CLAUDE_CONFIG=$RUNNER_TEMP/claude" >> "$GITHUB_ENV"
 
       - name: Doinstaluj nástroje projektu
         if: ${{ inputs.install != '' }}
@@ -130,6 +131,6 @@ jobs:
         # a změřit (`tests/test_ci.py`).
         run: |
           set -e
-          "$RUNNER_TEMP/claude/hooks/verify.sh" --contract . > "$RUNNER_TEMP/contract.tsv"
+          "$HOME/.claude/hooks/verify.sh" --contract . > "$RUNNER_TEMP/contract.tsv"
           cat "$RUNNER_TEMP/contract.tsv"
-          "$RUNNER_TEMP/claude/.github/run-contract.sh" "$RUNNER_TEMP/contract.tsv"
+          "$HOME/.claude/.github/run-contract.sh" "$RUNNER_TEMP/contract.tsv"
