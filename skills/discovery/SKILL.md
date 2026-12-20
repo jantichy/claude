@@ -159,7 +159,7 @@ Sepiš `docs/demand.md`:
 **Nálezy se nezapisují rovnou.** Projdi je a zahoď:
 
 - co nemá `basis` s URL a doslovným úryvkem,
-- co `skills/sources.py` nepřečetl nebo na stránce úryvek nenašel – zapiš jako neověřené i s důvodem, nebo stránku přečti sám; postup a výklad verdiktů drží `~/.claude/standards/evidence.md`, *Tvrzení z webu je jen tvrzení, dokud skript nepřečte stránku*,
+- co `skills/sources.py` nepřečetl nebo na stránce úryvek nenašel – zapiš jako neověřené i s důvodem, nebo stránku přečti sám; postup a výklad verdiktů drží `~/.claude/standards/claims.md`, *Tvrzení z webu je jen tvrzení, dokud skript nepřečte stránku*,
 - co má `confidence: nízká` u ceny nebo klíčové funkce – buď údaj ověř sám přes `WebFetch`, nebo ho zapiš jako neznámý,
 - duplicity mezi agenty – týž produkt našlo víc cest, sloučí se do jednoho záznamu.
 

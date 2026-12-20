@@ -2923,6 +2923,17 @@ Slabina měření: počítá jen známé termíny, takže hlavní signál o nov�
 
 **Zamítnuto:** varianta A, jen duplicity s rodičem (11 128 znaků, −6 %).
 
+### `/slim standards/evidence.md`: tvrzení z webu do `standards/claims.md`
+
+**Rozhodnuto 20. 12. 2026, rozhodl uživatel** (varianta C ze tří). `standards/evidence.md` se čte asi v 10 % session a nesl dvě činnosti s různými spouštěči: zjišťování z dat a ladění (sedm sekcí) a zápis tvrzení z webu (jedna sekce). Každá četla i polovinu té druhé. Výsledek: data a ladění čtou 6 606 znaků místo 10 108, tvrzení z webu 2 493 v novém `standards/claims.md`; paušál vzrostl o 199 znaků (rozdělený spouštěč v `standards/rules.md`, *Zjišťuj podle pravidel pro práci s daty*, a řádek v `CLAUDE.md`).
+
+- **Jméno `claims.md`, ne `sources.md`:** pod jménem `sources.md` leží v `~/Context/` evidence zdrojů každé domény – dvě věci pod jedním jménem by grep míchal.
+- **Spouštěč `claims.md` pokrývá zápis i předání v odpovědi** – soubor nese i pravidlo, že neověřené tvrzení smí do odpovědi jen označené jako hlášení agenta.
+- **Stupně *změřeno / doloženo / úsudek* stojí v obou souborech**, každý ve znění pro svou situaci: ty dva soubory se nenačítají spolu a stupně platí pro závěr z dat stejně jako pro tvrzení z webu; `evidence.md` říká, v čem se webová verze liší.
+- **Redukce na jádro:** vysvětlující věty bez pokynu a rozvedené příklady u sčítání metrik. Ověřovací čtenář našel pět posunů (vypadlé obecné pravidlo „drží se jen pohled s věcným důvodem“, rozjeté a rozšířené spouštěče, pravidlo o odpovědi mimo spouštěč, stupně mimo práci s daty, odkazy v `~/Context/todo.md`); všechny se opravily a druhé ověření je potvrdilo.
+
+**Zamítnuto:** jen škrt vysvětlujících vět (9 595 znaků) a redukce bez rozdělení (8 463 znaků pro oba čtenáře).
+
 ### Ručně pouštěné nástroje v `tools/`, logika git hooku u něj v `githooks/`
 
 **Rozhodnuto 20. 12. 2026.** V `hooks/` ležely vedle hooků Claude Code, které pouští harness podle registrace v `settings.json`, dva skripty, které s nimi nesouvisí: `managed.py` (výtah zákazů do managed settings, pouští ho člověk) a `clients.py` (logika git hooku `pre-push`, pouští ho git). Kdo hledal, co běží automaticky nad každým voláním nástroje, musel u každého souboru zjišťovat, jestli je zaregistrovaný.

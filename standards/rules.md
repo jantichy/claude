@@ -202,7 +202,7 @@ U všeho volitelného, podmíněného nebo výjimečného zapiš proč. Kde dův
 
 ### Zjišťuj podle pravidel pro práci s daty
 
-Než měříš, dotazuješ se do dat, hledáš příčinu chyby nebo zapisuješ tvrzení z webu, **načti si `~/.claude/standards/evidence.md`** – vidlička před měřením, stupně vyloučení, shoda měření s tvrzením, doména hodnot pole, sčítání a průměrování metrik, ověření zdroje skriptem. Ptá-li se někdo na věc, kterou podklady v tom rozlišení neobsahují, **odpověď začíná tím, co chybí**, ne zástupným výpočtem.
+Než měříš, dotazuješ se do dat nebo hledáš příčinu chyby, **načti si `~/.claude/standards/evidence.md`** – vidlička před měřením, stupně vyloučení, shoda měření s tvrzením, doména hodnot pole, sčítání a průměrování metrik. Než tvrzení z webu zapíšeš nebo předáš v odpovědi, **načti si `~/.claude/standards/claims.md`** – ověření zdroje skriptem. Ptá-li se někdo na věc, kterou podklady v tom rozlišení neobsahují, **odpověď začíná tím, co chybí**, ne zástupným výpočtem.
 
 ### Detekce konfliktů před přidáním
 
