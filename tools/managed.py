@@ -6,10 +6,13 @@ soubor patří rootovi a mění se jen přes `sudo`. Pravidla, která mají drž
 i když agent přepíše `~/.claude/settings.json`, se proto kopírují tam.
 
 Zdrojem zůstává `settings.json` – managed soubor je jeho výtah, aby pravidla
-stála na jednom místě. Výtah bere z `permissions.deny` jen pravidla, která
-chrání tajemství a poštu (`Read`, `Edit` a nástroje Gmailu); git příkazy
-zůstávají jen v uživatelském nastavení, protože hlídají historii, ne únik.
-K tomu vždycky vypnutý režim bypass.
+stála na jednom místě. Které zákazy z `permissions.deny` do výtahu jdou, se
+neodvozuje z tvaru zápisu, ale stojí výslovně v `tools/managed.json`: seznam
+`wall` (do zdi) a `outside` (vypadá ochranně, ale zůstává jen v uživatelském
+nastavení, s důvodem). Zákaz, který vypadá ochranně (`looks_protective`) a
+není ani v jednom, nebo položka seznamu, která v `deny` není, zastaví výrobu
+výtahu i `--check` – zapomenutá značka se ozve, místo aby zákaz tiše zůstal
+venku. K tomu vždycky vypnutý režim bypass.
 
 Navíc stojí v managed souboru připravené, ale vypnuté pravidlo proti úpravě
 samotného `settings.json` (`SELF_EDIT_RULE`). Vypnuté je příponou `.DISABLED`,
@@ -34,20 +37,75 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SETTINGS = ROOT / "settings.json"
 INSTALLED = Path("/Library/Application Support/ClaudeCode/managed-settings.json")
-PROTECTED_TOOLS = ("Read(", "Edit(")
-PROTECTED_PREFIXES = ("mcp__claude_ai_Gmail__",)
+SELECTION = ROOT / "tools" / "managed.json"
 SELF_EDIT_RULE = "Edit(~/.claude/settings.json.DISABLED)"
 
+# Co vypadá jako ochrana tajemství nebo pošty. Rozhoduje se jen o tom, jestli si
+# zákaz někdo prohlédl – do zdi ho pošle až zápis do `wall`, ne tahle shoda.
+SECRET_WORDS = (
+    ".env",
+    "credential",
+    "secret",
+    ".pem",
+    ".key",
+    ".ssh",
+    "id_rsa",
+    "id_dsa",
+    "id_ecdsa",
+    "id_ed25519",
+    ".aws",
+    ".kube",
+    ".docker",
+    ".npmrc",
+    ".pypirc",
+    ".netrc",
+    ".git-credentials",
+    "auth.json",
+    "master.key",
+    ".jks",
+    ".htpasswd",
+    ".p12",
+    ".pfx",
+    ".keystore",
+    "keychain",
+    "security find-",
+    "security dump-",
+)
 
-def is_protected(rule):
-    return rule.startswith(PROTECTED_TOOLS) or rule.startswith(PROTECTED_PREFIXES)
+
+def looks_protective(rule):
+    """Zákaz, o kterém se musí rozhodnout, jestli patří do zdi."""
+    tool = rule.split("(", 1)[0]
+    if tool in ("Read", "Edit", "Write") or "gmail" in rule.lower():
+        return True
+    if tool.startswith("mcp__") and "*" in tool or tool == "*":
+        return True  # glob na místě jména nástroje může zakrýt i poštu
+    return any(word in rule.lower() for word in SECRET_WORDS)
 
 
-def build(settings):
-    deny = settings.get("permissions", {}).get("deny", [])
+def load_selection(path=SELECTION):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def deny_rules(settings):
+    return settings.get("permissions", {}).get("deny", [])
+
+
+def problems(settings, selection):
+    """Neoznačené ochranné zákazy a položky výběru, které v `deny` nejsou."""
+    deny = deny_rules(settings)
+    marked = set(selection["wall"]) | set(selection["outside"])
+    unmarked = [r for r in deny if looks_protective(r) and r not in marked]
+    dangling = [r for r in sorted(marked) if r not in deny]
+    return unmarked, dangling
+
+
+def build(settings, wall=None):
+    wall = set(load_selection()["wall"] if wall is None else wall)
     return {
         "permissions": {
-            "deny": [rule for rule in deny if is_protected(rule)] + [SELF_EDIT_RULE],
+            "deny": [rule for rule in deny_rules(settings) if rule in wall]
+            + [SELF_EDIT_RULE],
             "disableBypassPermissionsMode": "disable",
         }
     }
@@ -70,7 +128,17 @@ def main(argv):
     if len(argv) != 2:
         print(__doc__.strip(), file=sys.stderr)
         return 2
-    managed = render(build(json.loads(SETTINGS.read_text(encoding="utf-8"))))
+    settings = json.loads(SETTINGS.read_text(encoding="utf-8"))
+    selection = load_selection()
+    unmarked, dangling = problems(settings, selection)
+    for rule in unmarked:
+        print(f"Zákaz vypadá ochranně, ale v {SELECTION.name} není: {rule}")
+    for rule in dangling:
+        print(f"V {SELECTION.name} je zákaz, který v settings.json není: {rule}")
+    if unmarked or dangling:
+        print("Doplň ho do `wall`, nebo do `outside` s důvodem; výtah se nevyrobil.")
+        return 1
+    managed = render(build(settings, selection["wall"]))
     if argv[1] == "--check":
         if not INSTALLED.exists():
             print(f"Managed settings nejsou nainstalované: {INSTALLED}")

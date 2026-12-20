@@ -20,6 +20,35 @@ managed = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(managed)
 
 
+# Výběr pro syntetické testy: všechna ochranná pravidla, která testy používají. Skutečný
+# `tools/managed.json` hlídá zvlášť `test_real_settings_are_fully_marked`.
+WALL = [
+    "Read(//**/.env)",
+    "Edit(//**/.ssh/*)",
+    "Read(//a)",
+    "Read(~/.ssh/**)",
+    "Read(./.env)",
+    "Read(/Users/someone/.aws/credentials)",
+    "Read(.env)",
+    "Read(//**/*.pem)",
+    "Edit(//**/.env.*)",
+    "Edit(~/.ssh/*)",
+    "Edit(//**/*secrets*)",
+    "Edit(//**/*.pem)",
+    "Read(//**/tajné heslo.txt)",
+    'Read(//**/a"b.key)',
+    "Edit(//**/C:\\secrets\\*)",
+    "mcp__claude_ai_Gmail__send_message",
+    "mcp__claude_ai_Gmail__reply",
+    "mcp__claude_ai_Gmail__*",
+    "Edit(~/.claude/settings.json.DISABLED)",
+]
+
+
+def build(settings, wall=WALL):
+    return managed.build(settings, wall)
+
+
 class Build(unittest.TestCase):
     def test_keeps_secret_and_mail_rules(self):
         deny = [
@@ -27,12 +56,12 @@ class Build(unittest.TestCase):
             "Edit(//**/.ssh/*)",
             "mcp__claude_ai_Gmail__send_message",
         ]
-        result = managed.build({"permissions": {"deny": deny}})
+        result = build({"permissions": {"deny": deny}})
         self.assertEqual(result["permissions"]["deny"], deny + [managed.SELF_EDIT_RULE])
 
     def test_drops_everything_else(self):
         deny = ["Bash(git push --force:*)", "Bash(git cc:*)", "WebFetch", "Write(//x)"]
-        result = managed.build({"permissions": {"deny": deny}})
+        result = build({"permissions": {"deny": deny}})
         self.assertEqual(result["permissions"]["deny"], [managed.SELF_EDIT_RULE])
 
     def test_bypass_always_disabled(self):
@@ -41,13 +70,13 @@ class Build(unittest.TestCase):
             {"permissions": {}},
             {"permissions": {"deny": ["Read(//a)"]}},
         ):
-            result = managed.build(settings)
+            result = build(settings)
             self.assertEqual(
                 result["permissions"]["disableBypassPermissionsMode"], "disable"
             )
 
     def test_rule_prefix_must_match_whole_tool_name(self):
-        result = managed.build(
+        result = build(
             {"permissions": {"deny": ["ReadMcpResourceTool", "EditNotebook"]}}
         )
         self.assertEqual(result["permissions"]["deny"], [managed.SELF_EDIT_RULE])
@@ -56,14 +85,96 @@ class Build(unittest.TestCase):
         # Zapnuté by Claudovi zakázalo upravit si nastavení i na žádost;
         # zapíná se jen ručně v ukázce, ne generátorem.
         self.assertTrue(managed.SELF_EDIT_RULE.endswith(".DISABLED)"))
-        self.assertIn(managed.SELF_EDIT_RULE, managed.build({})["permissions"]["deny"])
+        self.assertIn(managed.SELF_EDIT_RULE, build({})["permissions"]["deny"])
 
     def test_real_settings_yield_valid_json(self):
         settings = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
-        rendered = managed.render(managed.build(settings))
-        parsed = json.loads(rendered)
-        self.assertTrue(
-            all(managed.is_protected(r) for r in parsed["permissions"]["deny"])
+        selection = managed.load_selection()
+        parsed = json.loads(managed.render(managed.build(settings, selection["wall"])))
+        wall = set(selection["wall"]) | {managed.SELF_EDIT_RULE}
+        self.assertTrue(all(r in wall for r in parsed["permissions"]["deny"]))
+
+    def test_real_settings_are_fully_marked(self):
+        """Každý ochranně vypadající zákaz ze settings.json je v tools/managed.json rozhodnutý."""
+        settings = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
+        unmarked, dangling = managed.problems(settings, managed.load_selection())
+        self.assertEqual(
+            unmarked,
+            [],
+            "Zákaz vypadá ochranně, ale nikdo nerozhodl, jestli patří do zdi – doplň ho do `wall`, nebo do `outside` s důvodem.",
+        )
+        self.assertEqual(
+            dangling,
+            [],
+            "V tools/managed.json je zákaz, který v settings.json už není.",
+        )
+
+
+class Selection(unittest.TestCase):
+    """Do zdi jde jen výslovně vybrané; neoznačený ochranný zákaz se ozve.
+
+    Díry, které našel čtenář bez kontextu ve výběru podle tvaru zápisu: zákaz
+    celého Gmail serveru, glob na místě jména nástroje, holé Read a Edit, Bash
+    pravidlo na klíčenku a osobní Edit zákaz (tvar pravidel podle
+    https://code.claude.com/docs/en/permissions).
+    """
+
+    EMPTY = {"wall": [], "outside": {}}
+
+    def test_protective_rules_need_a_decision(self):
+        rules = [
+            "mcp__claude_ai_Gmail",
+            "mcp__claude_ai_Gmail*",
+            "mcp__*",
+            "*",
+            "Read",
+            "Edit",
+            "Bash(security find-generic-password:*)",
+            "Edit(//**/package-lock.json)",
+            "Write(//**/.env)",
+        ]
+        unmarked, _ = managed.problems(settings_with(*rules), self.EMPTY)
+        for rule in rules:
+            with self.subTest(rule=rule):
+                self.assertIn(
+                    rule,
+                    unmarked,
+                    "Ochranně vypadající zákaz projde bez rozhodnutí, takže může tiše zůstat mimo zeď.",
+                )
+
+    def test_personal_rules_need_no_decision(self):
+        rules = ["Bash(git push --force:*)", "Bash(git config --global:*)", "WebFetch"]
+        unmarked, _ = managed.problems(settings_with(*rules), self.EMPTY)
+        self.assertEqual(
+            unmarked, [], "Osobní zákazy by zahlcovaly kontrolu falešnými poplachy."
+        )
+
+    def test_outside_is_a_decision_and_stays_out(self):
+        rule = "Edit(//**/package-lock.json)"
+        selection = {"wall": [], "outside": {rule: "osobní zákaz, ne tajemství"}}
+        unmarked, dangling = managed.problems(settings_with(rule), selection)
+        self.assertEqual((unmarked, dangling), ([], []))
+        self.assertNotIn(
+            rule, build(settings_with(rule), selection["wall"])["permissions"]["deny"]
+        )
+
+    def test_marked_rule_reaches_wall(self):
+        rule = "mcp__claude_ai_Gmail"
+        result = build(settings_with(rule), [rule])
+        self.assertIn(
+            rule, result["permissions"]["deny"], "Označený zákaz do zdi nepropadl."
+        )
+
+    def test_selection_entry_missing_in_settings_is_reported(self):
+        selection = {
+            "wall": ["Read(//**/.env)"],
+            "outside": {"Bash(security x:*)": "důvod"},
+        }
+        _, dangling = managed.problems(settings_with(), selection)
+        self.assertEqual(
+            dangling,
+            ["Bash(security x:*)", "Read(//**/.env)"],
+            "Zákaz smazaný ze settings.json by ve výběru tiše uvízl.",
         )
 
 
@@ -80,7 +191,7 @@ def settings_with(*rules, **permissions):
 
 
 def deny_of(settings):
-    return managed.build(settings)["permissions"]["deny"]
+    return build(settings)["permissions"]["deny"]
 
 
 def user_rules_in(deny):
@@ -193,7 +304,7 @@ class Escape(unittest.TestCase):
             "env": {"SECRET": "x"},
             "model": "opus",
         }
-        result = managed.build(settings)
+        result = build(settings)
         self.assertEqual(
             set(result),
             {"permissions"},
@@ -218,9 +329,7 @@ class Escape(unittest.TestCase):
         for settings in variants:
             with self.subTest(settings=settings):
                 self.assertEqual(
-                    managed.build(settings)["permissions"].get(
-                        "disableBypassPermissionsMode"
-                    ),
+                    build(settings)["permissions"].get("disableBypassPermissionsMode"),
                     "disable",
                     "Výtah nevypíná režim bypass, takže agent obejde všechna pravidla spuštěním v něm.",
                 )
@@ -256,7 +365,7 @@ class Escape(unittest.TestCase):
             {"permissions": {"allow": ["Read"]}},
         ):
             with self.subTest(settings=settings):
-                result = managed.build(settings)
+                result = build(settings)
                 self.assertEqual(
                     result["permissions"]["disableBypassPermissionsMode"],
                     "disable",
@@ -307,7 +416,7 @@ class Escape(unittest.TestCase):
         for settings in cases:
             with self.subTest(settings=settings):
                 try:
-                    result = managed.build(settings)
+                    result = build(settings)
                 except Exception:
                     continue
                 perms = result["permissions"]
@@ -333,7 +442,7 @@ class Escape(unittest.TestCase):
             "Edit(//**/C:\\secrets\\*)",
             "mcp__claude_ai_Gmail__send_message",
         )
-        built = managed.build(settings)
+        built = build(settings)
         text = managed.render(built)
         try:
             parsed = json.loads(text)
@@ -355,8 +464,8 @@ class Escape(unittest.TestCase):
             "Edit(//**/*.pem)",
             "mcp__claude_ai_Gmail__reply",
         )
-        first = managed.render(managed.build(settings))
-        second = managed.render(managed.build(json.loads(json.dumps(settings))))
+        first = managed.render(build(settings))
+        second = managed.render(build(json.loads(json.dumps(settings))))
         self.assertEqual(
             first,
             second,
