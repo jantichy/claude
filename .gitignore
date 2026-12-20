@@ -47,6 +47,9 @@ daemon-auth-status.json
 jobs/
 .last-cleanup
 .last-update-result.json
+# Stav pluginů (cc-plugin-buddy, karanténa rm-guard)
+cc-plugin-buddy/
+rm-guard/
 # Stav Claude Code, když běží s CLAUDE_CONFIG_DIR=~/.claude (machineID, userID)
 .claude.json
 

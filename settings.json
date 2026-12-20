@@ -272,7 +272,7 @@
     "defaultMode": "auto",
     "disableBypassPermissionsMode": "disable"
   },
-  "model": "opus[1m]",
+  "model": "opus",
   "hooks": {
     "Notification": [
       {
@@ -493,6 +493,7 @@
   "theme": "dark",
   "preferredNotifChannel": "iterm2",
   "autoCompactEnabled": false,
+  "switchModelsOnFlag": false,
   "autoContinueAtUsageLimit": true,
   "terminalProgressBarEnabled": false,
   "remoteControlAtStartup": false,
