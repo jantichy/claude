@@ -3,7 +3,7 @@
 #
 # Push do veřejného repozitáře vzít zpátky nejde – historie zůstane ve forcích
 # i ve veřejném záznamu událostí GitHubu. Pravidlo v textu to neudrží, protože
-# ho čte tentýž model, který zápis píše. Logiku drží `hooks/clients.py`,
+# ho čte tentýž model, který zápis píše. Logiku drží `githooks/clients.py`,
 # rozhodnutí `docs/decisions.md`, *Push do veřejného repozitáře hlídá jména
 # klientů*.
 
@@ -21,4 +21,4 @@ if [ -x "$local_hook" ] && [ "$local_hook" != "$0" ]; then
 fi
 
 hook_dir="$(cd "$(dirname "$0")" && pwd)"
-printf '%s\n' "$input" | exec python3 -I "$hook_dir/../hooks/clients.py" "$@"
+printf '%s\n' "$input" | exec python3 -I "$hook_dir/clients.py" "$@"

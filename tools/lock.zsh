@@ -6,7 +6,7 @@
 # složky `<jméno>` a vstoupí do ní; `lock` ho odpojí a složka zmizí. Zamčený klient tak na disku nenechá ani
 # prázdnou složku, do které by se dalo zapsat nešifrovaně.
 #
-# Načítá se z ~/.zshrc:  source ~/.claude/shell/lock.zsh
+# Načítá se z ~/.zshrc:  source ~/.claude/tools/lock.zsh
 #
 # Jsou to funkce, ne skript, protože mění pracovní složku shellu: `unlock` do
 # klienta vstoupí, `lock` z něj vystoupí – shell, který v klientovi stojí,

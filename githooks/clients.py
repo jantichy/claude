@@ -46,7 +46,10 @@ from pathlib import Path
 
 ZERO = re.compile(r"^0+$")
 # `ssh.github.com:443` je obchvat firewallu, který GitHub sám doporučuje.
-GITHUB = re.compile(r"(?:^|[@/])(?:ssh\.)?github\.com(?::\d+)?[:/]+([^/]+)/([^/]+?)(?:\.git)?/?$", re.IGNORECASE)
+GITHUB = re.compile(
+    r"(?:^|[@/])(?:ssh\.)?github\.com(?::\d+)?[:/]+([^/]+)/([^/]+?)(?:\.git)?/?$",
+    re.IGNORECASE,
+)
 # Hranice slova bez podtržítka: `CLIENT_API_KEY` i `client_export.csv` jméno nesou.
 ALNUM = r"[^\W_]"
 SUFFIX = ALNUM + "{0,3}"
@@ -170,22 +173,41 @@ def outgoing(lines, remote):
         if len(parts) != 4 or ZERO.match(parts[1]):
             continue  # mazání refu nic neposílá
         local_ref, sha, remote_ref, remote_sha = parts
-        known = not ZERO.match(remote_sha) and git("cat-file", "-e", f"{remote_sha}^{{commit}}").returncode == 0
-        rng = [f"{remote_sha}..{sha}"] if known else [sha, "--not", f"--remotes={remote}"]
+        known = (
+            not ZERO.match(remote_sha)
+            and git("cat-file", "-e", f"{remote_sha}^{{commit}}").returncode == 0
+        )
+        rng = (
+            [f"{remote_sha}..{sha}"] if known else [sha, "--not", f"--remotes={remote}"]
+        )
         yield local_ref, remote_ref, sha, rng
 
 
 def scan_ref(local_ref, remote_ref, sha, find):
     """Jména refů a zpráva anotovaného tagu – na GitHubu jsou vidět stejně jako commity."""
-    findings = [("-", "jméno refu", hit) for ref in {local_ref, remote_ref} for hit in find(ref)]
+    findings = [
+        ("-", "jméno refu", hit) for ref in {local_ref, remote_ref} for hit in find(ref)
+    ]
     if git("cat-file", "-t", sha).stdout.strip() == "tag":
-        findings += [("-", "zpráva tagu", hit) for hit in find(git("cat-file", "tag", sha).stdout)]
+        findings += [
+            ("-", "zpráva tagu", hit)
+            for hit in find(git("cat-file", "tag", sha).stdout)
+        ]
     return findings
 
 
 def scan(rng, find):
     """Nálezy v jednom rozsahu: (commit, kde, text)."""
-    out = git("log", "-p", "--cc", "--no-color", "--no-ext-diff", "-U0", "--format=%x00%h%x00%an <%ae> %cn <%ce>%n%B%x00", *rng)
+    out = git(
+        "log",
+        "-p",
+        "--cc",
+        "--no-color",
+        "--no-ext-diff",
+        "-U0",
+        "--format=%x00%h%x00%an <%ae> %cn <%ce>%n%B%x00",
+        *rng,
+    )
     findings = []
     chunks = out.stdout.split("\x00")
     # chunks: [před, hash, zpráva, diff, hash, zpráva, diff, ...]
@@ -206,14 +228,23 @@ def scan_paths(rng, find):
     findings = []
     for chunk in out.stdout.split("\x00")[1:]:
         sha, _, paths = chunk.partition("\n")
-        findings += [(sha, "cesta souboru", hit) for path in paths.splitlines() for hit in find(path)]
+        findings += [
+            (sha, "cesta souboru", hit)
+            for path in paths.splitlines()
+            for hit in find(path)
+        ]
     return findings
 
 
 def added_text(line, width):
     """Text přidaného řádku, nebo None. `width` je počet sloupců prefixu (rodičů)."""
     prefix = line[:width]
-    if len(prefix) < width or "-" in prefix or "+" not in prefix or set(prefix) - {"+", " "}:
+    if (
+        len(prefix) < width
+        or "-" in prefix
+        or "+" not in prefix
+        or set(prefix) - {"+", " "}
+    ):
         return None
     return line[width:]
 
@@ -228,7 +259,17 @@ def scan_diff(sha, diff, find):
             width = len(line) - len(line.lstrip("@")) - 1
         elif line.startswith("+++ "):
             path = line[4:].strip('"').removeprefix("b/")
-        elif not line.startswith(("--- ", "index ", "new file", "deleted file", "similarity", "rename ", "Binary")):
+        elif not line.startswith(
+            (
+                "--- ",
+                "index ",
+                "new file",
+                "deleted file",
+                "similarity",
+                "rename ",
+                "Binary",
+            )
+        ):
             text = added_text(line, width)
             if text is not None:
                 findings += [(sha, path, hit) for hit in find(text)]

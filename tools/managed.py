@@ -20,8 +20,8 @@ zastaví nástroje Edit a Write, přesměrování i `sed -i`, ne skript, který
 soubor otevře sám; a Claude si pak nastavení neupraví ani na žádost.
 
 Použití:
-  python3 hooks/managed.py OUT        zapíše výtah do souboru OUT
-  python3 hooks/managed.py --check    porovná výtah s nainstalovaným souborem
+  python3 tools/managed.py OUT        zapíše výtah do souboru OUT
+  python3 tools/managed.py --check    porovná výtah s nainstalovaným souborem
 
 Instalace výtahu potřebuje heslo správce, takže ji pouští člověk, ne agent;
 příkaz vypíše skript po zápisu.

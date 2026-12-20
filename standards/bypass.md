@@ -46,7 +46,7 @@ Tahle vrstva nic nehlídá, ale **sama je výjimkou z kontroly**: deny `Edit(//*
 
 ## Jména klientů v pushi do veřejného repozitáře (`githooks/pre-push`)
 
-Hook při pushi na GitHub zjistí, jestli je repozitář veřejný, a projde odcházející commity – přidané řádky, cesty souborů a popisy. Najde-li jméno klienta, push zastaví. Jména bere za běhu ze soukromých zdrojů mimo repozitář, logiku drží `hooks/clients.py`. Brání omylu, ne úmyslu: kdo jméno schválně zkomolí, projde.
+Hook při pushi na GitHub zjistí, jestli je repozitář veřejný, a projde odcházející commity – přidané řádky, cesty souborů a popisy. Najde-li jméno klienta, push zastaví. Jména bere za běhu ze soukromých zdrojů mimo repozitář, logiku drží `githooks/clients.py`. Brání omylu, ne úmyslu: kdo jméno schválně zkomolí, projde.
 
 | Čím se obejde | Co to chytí | Stav |
 |---|---|---|

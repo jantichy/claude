@@ -1,4 +1,4 @@
-"""Testy `hooks/managed.py`, který vyrábí managed settings z `settings.json`.
+"""Testy `tools/managed.py`, který vyrábí managed settings z `settings.json`.
 
 Managed soubor je zeď, kterou agent nepřepíše – ale jen tak dobrá, jak dobrý
 je výtah. Hlídá se proto obojí směrem: že do něj projde každé pravidlo, které
@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-spec = importlib.util.spec_from_file_location("managed", ROOT / "hooks" / "managed.py")
+spec = importlib.util.spec_from_file_location("managed", ROOT / "tools" / "managed.py")
 managed = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(managed)
 

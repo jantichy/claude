@@ -1,4 +1,4 @@
-"""Testy zsh funkcí `unlock` a `lock` ze `shell/lock.zsh`.
+"""Testy zsh funkcí `unlock` a `lock` ze `tools/lock.zsh`.
 
 Funkce připojují a odpojují obrazy disku, takže běží jen na macOS; jinde
 (CI na Linuxu) se přeskočí. Obrazy jsou bez hesla – heslo řeší macOS
@@ -21,7 +21,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "shell" / "lock.zsh"
+SCRIPT = ROOT / "tools" / "lock.zsh"
 ON_MAC = sys.platform == "darwin" and shutil.which("diskutil") and shutil.which("zsh")
 
 
@@ -116,7 +116,9 @@ class LockUnlock(unittest.TestCase):
             result = self.zsh("lock demo")
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("nejde zamknout", result.stdout)
-            self.assertNotIn("dissent", result.stdout, "lock vypisuje holý výstup diskutil")
+            self.assertNotIn(
+                "dissent", result.stdout, "lock vypisuje holý výstup diskutil"
+            )
             self.assertTrue(is_mounted(mp), "lock odpojil klienta, ve kterém něco běží")
         finally:
             holder.kill()

@@ -1,4 +1,4 @@
-"""Regresní testy kontroly jmen klientů v pushi – `githooks/pre-push` a `hooks/clients.py`.
+"""Regresní testy kontroly jmen klientů v pushi – `githooks/pre-push` a `githooks/clients.py`.
 
 Vrstva stojí na hranici, přes kterou nejde vzít nic zpátky: co jednou odejde
 do veřejného repozitáře, zůstane ve forcích i v záznamu událostí GitHubu.
@@ -34,7 +34,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = ROOT / "githooks"
-CLIENTS = ROOT / "hooks" / "clients.py"
+CLIENTS = ROOT / "githooks" / "clients.py"
 
 spec = importlib.util.spec_from_file_location("clients", CLIENTS)
 clients = importlib.util.module_from_spec(spec)
@@ -336,7 +336,7 @@ class KnownGaps(PushFixture):
     """Obchvaty, které vrstva propouští nebo kterými padá – testy ukazují chybu.
 
     Každý test popisuje skutečný únik nebo falešný poplach a padá, dokud se
-    `hooks/clients.py` neopraví.
+    `githooks/clients.py` neopraví.
     """
 
     def test_name_in_path_of_empty_new_file(self):
