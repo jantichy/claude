@@ -459,7 +459,7 @@ class Escape(unittest.TestCase):
         )
 
     def test_render_is_deterministic(self):
-        """Stejný vstup dá pokaždé stejný text, jinak `--check` hlásí rozdíl tam, kde žádný není."""
+        """Stejný vstup dá pokaždé stejný text, jinak se vyrobený výtah mění bez věcné změny a reinstalace nejde porovnat se zdrojem."""
         settings = settings_with(
             "Read(//**/.env)",
             "Bash(git clean:*)",
@@ -471,7 +471,7 @@ class Escape(unittest.TestCase):
         self.assertEqual(
             first,
             second,
-            "Výtah není stabilní, takže kontrola nainstalovaného souboru je k ničemu.",
+            "Výtah není stabilní, takže dvě výroby z téhož zdroje dají jiný soubor.",
         )
 
 
