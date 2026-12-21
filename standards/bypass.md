@@ -95,6 +95,7 @@ Hook při pushi na GitHub zjistí, jestli je repozitář veřejný, a projde odc
 | Denní cron častěji, v celou hodinu nebo neplatný | Minuta 1–59, hodina 0–23, zbytek `*` | hlídáno, `tests/test_ci.py` |
 | Odemknout denní běh prázdným `.tests/` nebo symlinkem | Obsahový je jen projekt, jehož `.tests/` nese v gitu soubor | hlídáno, `tests/test_ci.py`; commitnutý `.tests/.keep` **accepted** – hlídá se omyl, ne úmysl |
 | Soubor mimo UTF-8 shodí `caller.py` s kódem nálezu | Chyba čtení je kód 2 s hláškou | hlídáno, `tests/test_ci.py` |
+| Vyřadit gitleaks, semgrep i kontrakt vstupem `install`, který běží před nimi (přepíše skripty v `~/.claude`, podstrčí nástroj přes `$GITHUB_PATH`), nebo `runs-on` s vlastním runnerem | Nic – `caller.py` `with:` nečte | **accepted**: kdo píše `install`, píše celý volající soubor a volání může rovnou smazat (jako *Přepsat workflow v témže PR*); `caller.py` hlídá omyl, ne úmysl |
 
 ## Zastavení destruktivního git příkazu (`git-guard.py` jako `PreToolUse` hook)
 

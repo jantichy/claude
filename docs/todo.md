@@ -297,15 +297,11 @@
 
 ### Nezávislá zkouška vrstev – CI, opravy bez ptaní
 
-Podklad: `research/bypass/ci.md`, případy v reprodukcích tamtéž (agentův skript se přenese do `tests/test_ci.py`). Každá oprava dostane test v `tests/test_ci.py` nebo `tests/test_semgrep.py` (oba směry) a řádek v `standards/bypass.md`.
+Podklad: `research/bypass/ci.md`, případy v reprodukcích tamtéž (případy `caller.py` z agentova skriptu už přešly do `tests/test_ci.py`). Každá oprava dostane test v `tests/test_ci.py` nebo `tests/test_semgrep.py` (oba směry) a řádek v `standards/bypass.md`.
 
 - **`semgrep.py args` ověřuje jen `HEAD` klonu, ne pracovní strom** – upravený nebo symlinkovaný soubor pravidel na připnutém commitu projde. Odmítnout klon se změnou v pracovním stromu (`git status --porcelain`) a soubor pravidel, který je symlink. `.github/semgrep.py`.
 - **Dva soubory pravidel se stejnou cílovou cestou po `layout()` se tiše přepíšou.** Kolizi ohlásit jako `LockError`. `.github/semgrep.py`.
 - **`semgrep.py` padá tracebackem** u chybějícího zámku a nezapisovatelného cíle a `commit` přijme jakýchkoli 40 znaků. Chyby převést na hlášku s kódem, commit ověřit jako `[0-9a-f]{40}`. `.github/semgrep.py`.
-
-### Nezávislá zkouška vrstev – CI, rozhodnuto
-
-- **Vstup `install` ve sdíleném CI běží před gitleaksem, semgrepem i kontraktem** a umí je vyřadit (přepsat skripty v `~/.claude`, podstrčit nástroj přes `$GITHUB_PATH`); obdobně `runs-on` pošle běh na vlastní runner. **Zvoleno: přijmout** – řádek `accepted` v `standards/bypass.md`, sekce *CI*: kdo píše `install`, píše celý volající soubor a může volání sdíleného CI rovnou smazat (obdoba řádku „Přepsat workflow v témže PR“); `caller.py` hlídá omyl, ne úmysl majitele projektu. Zavrženo přeskládání kroků (gitleaks a semgrep před `install`, ověření čistého `~/.claude` před kontraktem): proti úmyslu nepomůže a omylem napsaný `install`, který přepíše `~/.claude`, je nepravděpodobný.
 
 ### Nezávislá zkouška vrstev – gitleaks, opravy bez ptaní
 
