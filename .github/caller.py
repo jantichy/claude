@@ -28,8 +28,8 @@ Hlídá:
    smí místo nich běžet jednou denně: `on.schedule` s cronem, jehož minuta
    je jedno číslo 1–59 (v celou hodinu GitHub plánované běhy zdržuje),
    hodina jedno číslo 0–23 a den v měsíci, měsíc i den v týdnu `*`, a k tomu
-   `workflow_dispatch`; běží-li vedle něj `push`
-   i `pull_request` bez filtru, je `schedule` jen navíc a neposuzuje se.
+   `workflow_dispatch`; běží-li vedle něj `push` i `pull_request` bez
+   filtru, je `schedule` jen navíc a neposuzuje se.
    Nic se z obsahového projektu nenasazuje a testy běží lokálně po každé
    odpovědi, takže den zpoždění nic nerozbije a ušetří minuty Actions,
    které se počítají po každém pushi,
@@ -39,7 +39,8 @@ Hlídá:
    rozhoduje o tokenu celého běhu.
 
 Použití: caller.py <workflow.yml>
-Návratový kód: 0 v pořádku, 1 nálezy, 2 chyba volání.
+Návratový kód: 0 v pořádku, 1 nálezy, 2 chyba volání (soubor nejde
+přečíst, není v UTF-8, nebo u `.tests/` nejde zjistit, co nese git).
 """
 
 import re
@@ -447,7 +448,8 @@ def problems(text, content=False, own=False):
 
 def main(argv):
     if len(argv) != 2:
-        print(__doc__.strip().splitlines()[-2], file=sys.stderr)
+        usage = [r for r in __doc__.splitlines() if r.startswith("Použití:")]
+        print(usage[0], file=sys.stderr)
         return 2
     path = Path(argv[1])
     try:
