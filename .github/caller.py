@@ -455,6 +455,9 @@ def main(argv):
     except OSError as e:
         print(f"{path}: nelze přečíst – {e}", file=sys.stderr)
         return 2
+    except UnicodeDecodeError as e:
+        print(f"{path}: není v UTF-8 – bajt {e.start}", file=sys.stderr)
+        return 2
     try:
         content = is_content(path)
     except CallError as e:

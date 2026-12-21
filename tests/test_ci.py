@@ -958,8 +958,20 @@ class CallerWorkflow(unittest.TestCase):
                     self.assertIn(says, out)
 
     def test_checker_reports_unreadable_file(self):
+        """Nečitelný soubor je chyba volání (kód 2) s hláškou, ne nález
+        a ne traceback."""
         code, _ = check_caller(Path("/nonexistent/verify.yml"))
         self.assertEqual(2, code)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = project_workflow(tmp, "latin", "", False)
+            path.write_bytes("# komentá".encode("utf-8") + b"\xe1\n" + PUSH.encode())
+            code, out = check_caller(path)
+            self.assertEqual(2, code, out)
+            self.assertIn("UTF-8", out)
+            self.assertNotIn("Traceback", out)
+            code, out = check_caller(path.parent)
+            self.assertEqual(2, code, out)
+            self.assertNotIn("Traceback", out)
 
 
 class WorkflowMutation(unittest.TestCase):

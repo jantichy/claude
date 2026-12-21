@@ -299,7 +299,6 @@
 
 Podklad: `research/bypass/ci.md`, případy v reprodukcích tamtéž (agentův skript se přenese do `tests/test_ci.py`). Každá oprava dostane test v `tests/test_ci.py` nebo `tests/test_semgrep.py` (oba směry) a řádek v `standards/bypass.md`.
 
-- **Soubor mimo UTF-8 shodí `caller.py` tracebackem s kódem 1**, stejným jako nález. Chybu čtení vracet jako chybu volání (kód 2) s hláškou. `.github/caller.py`.
 - **Varování „posuň SHA v `uses:`“ nesleduje `.github/caller.py` ani `.github/gitleaksignore.py`**, přestože je projekty pouštějí z připnutého klonu – oprava ani denní režim se do připnutého projektu nedostanou a nic na to neupozorní. Doplnit oba do výčtu v `.github/workflows/contract.yml` a do týchž výčtů v `standards/bypass.md` a `skills/project/checks.md`.
 - **`semgrep.py args` ověřuje jen `HEAD` klonu, ne pracovní strom** – upravený nebo symlinkovaný soubor pravidel na připnutém commitu projde. Odmítnout klon se změnou v pracovním stromu (`git status --porcelain`) a soubor pravidel, který je symlink. `.github/semgrep.py`.
 - **Dva soubory pravidel se stejnou cílovou cestou po `layout()` se tiše přepíšou.** Kolizi ohlásit jako `LockError`. `.github/semgrep.py`.
