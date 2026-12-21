@@ -11,8 +11,9 @@ repozitář je veřejný. CI si repozitář pravidel v připnutém commitu naklo
 Režimy:
 
 - `commit` – pro CI: vypíše připnutý commit repozitáře pravidel.
-- `args <klon> <cíl>` – pro CI: ověří, že klon stojí na připnutém commitu a že
-  v něm každý soubor ze zámku je, nakopíruje soubory do `<cíl>` a vypíše
+- `args <klon> <cíl>` – pro CI: ověří, že klon stojí na připnutém commitu,
+  pracovní strom se od něj neliší (`git status --porcelain`) a každý soubor ze
+  zámku v něm je a není symlink, nakopíruje soubory do `<cíl>` a vypíše
   argumenty semgrepu po jednom na řádek. Semgrep skládá ID pravidla z adresáře
   souboru, ve kterém leží, a z cesty, odkud se pouští; registr k tomu přidává
   jméno souboru. Každý soubor proto leží v `<cíl>/<adresáře>/<jméno malými>/rule.yaml`
@@ -28,6 +29,8 @@ Rozhodnutí: `docs/decisions.md`, *Sada pravidel semgrepu je připnutá na commi
 Návratový kód: 0 v pořádku, 1 nesoulad, 2 chyba volání.
 """
 
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -46,8 +49,19 @@ HEADER = (
 )
 
 
+COMMIT = re.compile(r"^[0-9a-f]{40}$")
+
+
 class LockError(Exception):
     pass
+
+
+def load_lock():
+    """Text zámku; chybějící nebo nečitelný zámek je nesoulad, ne traceback."""
+    try:
+        return LOCK.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise LockError(f"semgrep.lock nejde přečíst: {e}") from None
 
 
 def read_lock(text):
@@ -71,8 +85,10 @@ def read_lock(text):
             excludes.append(value)
         else:
             raise LockError(f"semgrep.lock:{number}: neznámý klíč `{key}`")
-    if not values["commit"] or len(values["commit"]) != 40:
-        raise LockError("semgrep.lock: chybí 40místný `commit`")
+    # CI commit předává `git fetch` jako argument – jen hex, nic, co by git
+    # vzal za přepínač.
+    if not values["commit"] or not COMMIT.match(values["commit"]):
+        raise LockError("semgrep.lock: chybí `commit` jako 40 znaků 0-9a-f")
     if not configs:
         raise LockError("semgrep.lock: žádný `config` – semgrep by nic nekontroloval")
     return values["ruleset"], values["commit"], configs, excludes
@@ -91,27 +107,62 @@ def layout(config):
     return str(Path(*path.parts[:-1], path.stem.lower(), "rule.yaml"))
 
 
-def args(clone, target):
-    _, commit, configs, excludes = read_lock(LOCK.read_text(encoding="utf-8"))
+def layouts(configs):
+    """`layout` každého configu; dva na tutéž cestu by se v `<cíl>` přepsaly.
+
+    Porovnává se bez ohledu na velikost písmen – na takovém disku se přepíšou
+    i cesty, které se liší jen jí.
+    """
+    seen, out = {}, []
+    for c in configs:
+        path = layout(c)
+        other = seen.setdefault(path.casefold(), c)
+        if other != c:
+            raise LockError(
+                f"semgrep.lock: `{other}` a `{c}` se rozloží na tutéž cestu `{path}`"
+            )
+        out.append(path)
+    return out
+
+
+def clean_clone(clone, commit):
+    """Klon stojí na `commit` a pracovní strom se od něj neliší."""
+    git = ["git", "-C", str(clone)]
     head = subprocess.run(
-        ["git", "-C", str(clone), "rev-parse", "HEAD"],
-        capture_output=True,
-        text=True,
-        check=False,
+        [*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=False
     ).stdout.strip()
     if head != commit:
         raise LockError(
             f"klon pravidel stojí na `{head or '?'}`, zámek chce `{commit}`"
         )
+    status = subprocess.run(
+        [*git, "status", "--porcelain"], capture_output=True, text=True, check=False
+    )
+    if status.returncode != 0 or status.stdout.strip():
+        changed = status.stdout.splitlines()[:5] or [status.stderr.strip()]
+        raise LockError(
+            "pracovní strom klonu pravidel se liší od commitu: " + "; ".join(changed)
+        )
+
+
+def args(clone, target):
+    _, commit, configs, excludes = read_lock(load_lock())
+    paths = layouts(configs)
+    clone = clone.resolve()
+    clean_clone(clone, commit)
     missing = [c for c in configs if not (clone / c).is_file()]
     if missing:
         raise LockError(f"v klonu chybí soubory ze zámku: {', '.join(missing[:5])}")
+    # Symlink (i v adresáři nad souborem) by do `<cíl>` zkopíroval cizí obsah.
+    linked = [c for c in configs if os.path.realpath(clone / c) != str(clone / c)]
+    if linked:
+        raise LockError(f"soubor pravidel je symlink: {', '.join(linked[:5])}")
     out = []
-    for c in configs:
-        dest = target / layout(c)
+    for c, path in zip(configs, paths):
+        dest = target / path
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(clone / c, dest)
-        out += ["--config", layout(c)]
+        out += ["--config", path]
     for e in excludes:
         out += ["--exclude-rule", e]
     return out
@@ -184,9 +235,10 @@ def update(clone=None):
         configs, excludes, problems = plan(registry, repo)
         if problems:
             raise LockError("sada nejde připnout:\n  " + "\n  ".join(problems[:20]))
+        layouts(configs)
         old = set()
         if LOCK.exists():
-            old = set(read_lock(LOCK.read_text(encoding="utf-8"))[2])
+            old = set(read_lock(load_lock())[2])
         LOCK.write_text(
             write_lock(RULESET, commit, configs, excludes), encoding="utf-8"
         )
@@ -200,7 +252,7 @@ def update(clone=None):
 def main(argv):
     try:
         if len(argv) == 2 and argv[1] == "commit":
-            print(read_lock(LOCK.read_text(encoding="utf-8"))[1])
+            print(read_lock(load_lock())[1])
             return 0
         if len(argv) == 4 and argv[1] == "args":
             print("\n".join(args(Path(argv[2]).resolve(), Path(argv[3]).resolve())))
@@ -211,8 +263,13 @@ def main(argv):
     except LockError as e:
         print(e, file=sys.stderr)
         return 1
+    except OSError as e:
+        # Nezapisovatelný nebo neexistující `<cíl>` je chyba volání.
+        print(f"semgrep.py: {e}", file=sys.stderr)
+        return 2
     print(
-        "použití: semgrep.py commit | semgrep.py args <klon> <cíl> | semgrep.py update [<klon>]", file=sys.stderr
+        "použití: semgrep.py commit | semgrep.py args <klon> <cíl> | semgrep.py update [<klon>]",
+        file=sys.stderr,
     )
     return 2
 

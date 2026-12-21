@@ -296,14 +296,6 @@
 
 ## Rozhodnuto k zapracování
 
-### Nezávislá zkouška vrstev – CI, opravy bez ptaní
-
-Podklad: `research/bypass/ci.md`, případy v reprodukcích tamtéž (případy `caller.py` z agentova skriptu už přešly do `tests/test_ci.py`). Každá oprava dostane test v `tests/test_ci.py` nebo `tests/test_semgrep.py` (oba směry) a řádek v `standards/bypass.md`.
-
-- **`semgrep.py args` ověřuje jen `HEAD` klonu, ne pracovní strom** – upravený nebo symlinkovaný soubor pravidel na připnutém commitu projde. Odmítnout klon se změnou v pracovním stromu (`git status --porcelain`) a soubor pravidel, který je symlink. `.github/semgrep.py`.
-- **Dva soubory pravidel se stejnou cílovou cestou po `layout()` se tiše přepíšou.** Kolizi ohlásit jako `LockError`. `.github/semgrep.py`.
-- **`semgrep.py` padá tracebackem** u chybějícího zámku a nezapisovatelného cíle a `commit` přijme jakýchkoli 40 znaků. Chyby převést na hlášku s kódem, commit ověřit jako `[0-9a-f]{40}`. `.github/semgrep.py`.
-
 ### Gitleaks hook – druhé kolo
 
 - **Selže-li dotaz na cílový remote (`git ls-remote` v `githooks/remote.py`), hook zkontroluje celou historii nové větve a případný poplach nevysvětlí** – staré tajemství, které na remote už leží a nemá výjimku, zastaví push hláškou o nálezu, ze které není poznat, že příčinou je nedostupný remote; navíc se `leaks.py` i `clients.py` ptají každý zvlášť (dvě spojení na push). **Zvoleno: vysvětlit v hlášce** – chování zůstává (nic neproklouzne), hláška u nálezu i u jmen klientů řekne, že se stav cílového remote zjistit nepodařilo a kontrolovala se celá historie; výsledek `ls-remote` se sdílí mezi oběma kontrolami (jedno spojení na push). Zavrženo zastavit push při selhání dotazu: zastavilo by i čistý push, který jde zkontrolovat celý. Test v `tests/test_leaks.py` a `tests/test_clients.py`, řádek v `standards/bypass.md`. `githooks/remote.py`, `githooks/leaks.py`, `githooks/clients.py`, `githooks/pre-push`.

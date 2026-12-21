@@ -79,6 +79,11 @@ class ReadLock(unittest.TestCase):
             "cesta ven": self.GOOD.replace("python/a.yaml", "../a.yaml"),
             "mezera v cestě": self.GOOD.replace("python/a.yaml", "python/a b.yaml"),
             "neznámý klíč": self.GOOD + "include x\n",
+            # CI commit předává `git fetch` jako argument.
+            "přepínač místo commitu": self.GOOD.replace(
+                "a" * 40, ("--upload-pack=touch${IFS}pwned;#" + "x" * 40)[:40]
+            ),
+            "commit velkými písmeny": self.GOOD.replace("a" * 40, "A" * 40),
         }
         for name, text in cases.items():
             with self.subTest(case=name):
@@ -127,6 +132,96 @@ class Args(unittest.TestCase):
         self.write(self.commit, "python/gone.yaml")
         with self.assertRaises(semgrep.LockError):
             semgrep.args(self.clone, self.target)
+
+    def commit_files(self, files):
+        """Přidá do klonu soubory (cesta → obsah, nebo `Path` pro symlink)."""
+        for name, content in files.items():
+            path = self.clone / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if isinstance(content, Path):
+                path.symlink_to(content)
+            else:
+                path.write_text(content)
+        git(self.clone, "add", ".")
+        git(self.clone, "commit", "-q", "-m", "b")
+        self.commit = git(self.clone, "rev-parse", "HEAD")
+
+    def test_changed_working_tree_is_rejected(self):
+        """Klon na připnutém commitu s podvrženým obsahem pravidel."""
+        self.write(self.commit)
+        (self.clone / "python" / "a.yaml").write_text("rules: [podvrh]\n")
+        with self.assertRaisesRegex(semgrep.LockError, "pracovní strom"):
+            semgrep.args(self.clone, self.target)
+        self.assertFalse(self.target.exists(), "podvržený obsah se zkopíroval")
+
+    def test_symlinked_rules_are_rejected(self):
+        """Symlink souboru i adresáře nad ním – commitnutý i jen v pracovním stromu."""
+        outside = Path(self.tmp.name) / "outside.yaml"
+        outside.write_text("rules: []\n")
+        self.commit_files({"python/b.yaml": outside, "go": Path("python")})
+        for config in ("python/b.yaml", "go/a.yaml"):
+            with self.subTest(config=config):
+                self.write(self.commit, config)
+                with self.assertRaisesRegex(semgrep.LockError, "symlink"):
+                    semgrep.args(self.clone, self.target)
+        self.write(self.commit)
+        (self.clone / "python" / "a.yaml").unlink()
+        (self.clone / "python" / "a.yaml").symlink_to(outside)
+        with self.assertRaises(semgrep.LockError):
+            semgrep.args(self.clone, self.target)
+
+    def test_colliding_layouts_are_rejected(self):
+        """`a/Foo.yaml` a `a/foo.yml` se rozloží na tutéž cestu a jeden by zmizel."""
+        self.commit_files({"python/Foo.yaml": "rules: []\n", "python/foo.yml": "x"})
+        self.lock.write_text(
+            semgrep.write_lock(
+                "p/x", self.commit, ["python/Foo.yaml", "python/foo.yml"], []
+            )
+        )
+        with self.assertRaisesRegex(semgrep.LockError, "tutéž cestu"):
+            semgrep.args(self.clone, self.target)
+
+    def test_distinct_layouts_pass(self):
+        """Druhý směr: soubory ze dvou adresářů se stejným jménem kolizí nejsou."""
+        self.commit_files({"go/a.yaml": "rules: []\n"})
+        self.lock.write_text(
+            semgrep.write_lock("p/x", self.commit, ["python/a.yaml", "go/a.yaml"], [])
+        )
+        self.assertEqual(
+            ["--config", "go/a/rule.yaml", "--config", "python/a/rule.yaml"],
+            semgrep.args(self.clone, self.target),
+        )
+
+    def test_cli_errors_without_traceback(self):
+        """Chybějící zámek a nezapisovatelný cíl skončí hláškou s kódem."""
+        copy = Path(self.tmp.name) / "copy"
+        copy.mkdir()
+        shutil.copyfile(SCRIPT, copy / "semgrep.py")
+        run = lambda *a: subprocess.run(  # noqa: E731
+            [sys.executable, str(copy / "semgrep.py"), *a],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        cases = {"chybí zámek": (("commit",), 1)}
+        blocker = Path(self.tmp.name) / "file"
+        blocker.write_text("")
+        for name, (argv, code) in cases.items():
+            with self.subTest(case=name):
+                done = run(*argv)
+                self.assertEqual(code, done.returncode, done.stderr)
+                self.assertNotIn("Traceback", done.stderr)
+        (copy / "semgrep.lock").write_text(
+            semgrep.write_lock("p/x", self.commit, ["python/a.yaml"], [])
+        )
+        for name, (target, code) in {
+            "cíl pod souborem": (blocker / "config", 2),
+            "zapisovatelný cíl": (self.target, 0),
+        }.items():
+            with self.subTest(case=name):
+                done = run("args", str(self.clone), str(target))
+                self.assertEqual(code, done.returncode, done.stderr)
+                self.assertNotIn("Traceback", done.stderr)
 
     def test_cli_exit_codes(self):
         self.write(self.commit)
@@ -179,7 +274,6 @@ class Plan(unittest.TestCase):
         self.assertEqual(2, len(problems), problems)
 
 
-
 SEMGREP = shutil.which("semgrep")
 
 
@@ -204,7 +298,12 @@ class RegistryIds(unittest.TestCase):
             git(clone, "commit", "-q", "-m", "a")
             lock = tmp / "semgrep.lock"
             lock.write_text(
-                semgrep.write_lock("p/x", git(clone, "rev-parse", "HEAD"), ["python/lang/Eval-Use.yaml"], [])
+                semgrep.write_lock(
+                    "p/x",
+                    git(clone, "rev-parse", "HEAD"),
+                    ["python/lang/Eval-Use.yaml"],
+                    [],
+                )
             )
             real, semgrep.LOCK = semgrep.LOCK, lock
             try:
@@ -216,7 +315,13 @@ class RegistryIds(unittest.TestCase):
             project.mkdir()
             (project / "a.py").write_text(source)
             done = subprocess.run(
-                [SEMGREP or "semgrep", *arguments, "--metrics=off", "--json", str(project)],
+                [
+                    SEMGREP or "semgrep",
+                    *arguments,
+                    "--metrics=off",
+                    "--json",
+                    str(project),
+                ],
                 cwd=config,
                 capture_output=True,
                 text=True,
@@ -225,11 +330,14 @@ class RegistryIds(unittest.TestCase):
             return [r["check_id"] for r in json.loads(done.stdout)["results"]]
 
     def test_reported_id_is_registry_form(self):
-        self.assertEqual(["python.lang.eval-use.no-eval"], self.run_semgrep("eval(input())\n"))
+        self.assertEqual(
+            ["python.lang.eval-use.no-eval"], self.run_semgrep("eval(input())\n")
+        )
 
     def test_nosemgrep_with_registry_id_applies(self):
         source = "eval(input())  # nosemgrep: python.lang.eval-use.no-eval\n"
         self.assertEqual([], self.run_semgrep(source))
+
 
 if __name__ == "__main__":
     unittest.main()
