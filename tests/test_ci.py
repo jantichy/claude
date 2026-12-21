@@ -140,6 +140,34 @@ class ReusableWorkflow(unittest.TestCase):
             "hlásí jako vstup zvenku a testy projektů ji nepotřebují",
         )
 
+    def test_drift_warning_watches_shared_scripts(self):
+        """Varování „posuň SHA“ sleduje všechno, co projekt pouští z připnutého
+        klonu – workflow, runner i skripty, které volají testy projektů.
+        Co chybí, se do připnutého projektu nedostane a nic na to neupozorní."""
+        found = re.search(
+            r'log --oneline "\$WORKFLOW_SHA\.\.origin/HEAD" --(.*?)\| wc',
+            self.body(),
+            re.DOTALL,
+        )
+        self.assertIsNotNone(found, "nenašel jsem výčet sledovaných cest")
+        watched = set(found.group(1).replace("\\", " ").split())
+        tracked = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files", "--", ".github"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+        shared = {
+            p for p in tracked if Path(p).name not in ("dependabot.yml", "verify.yml")
+        }
+        shared |= {"hooks/verify.sh", "skills/links.py", "skills/order.py"}
+        self.assertEqual(set(), shared - watched, "tyhle cesty varování nesleduje")
+        self.assertEqual(
+            set(),
+            {p for p in watched if not (ROOT / p).is_file()},
+            "varování sleduje cestu, která neexistuje",
+        )
+
     def test_moving_ref_is_rejected(self):
         """Volání přes `@main` musí CI shodit – měřeno spuštěním té podmínky."""
         m = re.search(

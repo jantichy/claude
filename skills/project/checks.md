@@ -115,7 +115,7 @@ def test_ci_caller(self):
 
 Stejně se v testech projektu dostane k `skills/links.py` a `order.py` – přes `~/.claude`, ne přes kopii. **Cestu nepřebíjí žádná proměnná prostředí:** semgrep by spuštění skriptu z cesty složené z proměnné hlásil jako vstup zvenku, a ona není potřeba, protože CI klonuje tam, kde je konfigurace i lokálně. Test, že chybějící skript v CI test shodí, proto podvrhuje `HOME`. **V CI chybějící skript test shodí, nepřeskočí** (`os.environ.get("CI")`): zelený běh, který nic nezkontroloval, se od kontroly nepozná.
 
-**Po změně sdíleného CI se SHA v projektech posouvá ručně.** Dependabot to neudělá, protože `jantichy/claude` nemá vydání ani značky; workflow proto vypíše varování, když od připnutého commitu přibyla změna ve workflow, runneru, `verify.sh`, `links.py` nebo `order.py`.
+**Po změně sdíleného CI se SHA v projektech posouvá ručně.** Dependabot to neudělá, protože `jantichy/claude` nemá vydání ani značky; workflow proto vypíše varování, když od připnutého commitu přibyla změna ve workflow, runneru, `verify.sh`, `links.py`, `order.py`, `semgrep.py` se zámkem, `caller.py` nebo `gitleaksignore.py`.
 
 ## Dependabot: podmínka toho, aby připínání dávalo smysl
 
