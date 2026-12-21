@@ -3007,3 +3007,11 @@ Závěr `/slim` hlásil součet proti mezi Claude Code (150 000), kterou `measur
 **Rozhodnutí:** vlastní parser bez závislostí, který zná jen blokové YAML – mapy, seznamy, skaláry v uvozovkách i bez nich, víceřádkové hodnoty `|` a `>`, komentáře včetně komentáře na konci řádku, prázdné řádky, CRLF a BOM – a přečte soubor do struktury; kontroly běží nad ní (volání je hodnota `uses` jobu, spouštěče jsou klíče přímo pod `on`, `if`, `continue-on-error` a `permissions` se čtou na workflow i na jobu). Co nezná – flow styl, kotvy a aliasy, klíče v uvozovkách, tagy, víc dokumentů, klíč uvedený dvakrát –, je nález „zápis, který kontrola nezná“ s číslem řádku. Odhadovat ho by znamenalo nechat v kontrole cestu, jak ji obejít; volající workflow je krátký a jeho autor ho přepíše do blokového zápisu za minutu. Klíč `on` je řetězec, jak ho čte GitHub.
 
 **Zamítnuto – PyYAML:** byl by závislostí testů všech projektů, lokální průběžné kontroly i CI, které dnes vystačí se standardní knihovnou, a klíč `on` čte podle YAML 1.1 jako `True`, takže by kontrola stejně potřebovala vlastní výklad. **Zamítnuto – opravit regulární výrazy:** každý z nálezů je jiný zápis téže struktury a další by přišel s dalším zápisem.
+
+### Registr obcházení kontrol má vyšší mez, nedělí se podle vrstvy
+
+Po zapracování nezávislé zkoušky CI měl `standards/bypass.md` kolem 27 400 znaků při mezi 27 500 (`tests/size.json`) a dávky gitleaks a semgrep do něj přidávají další řádky – každá oprava vynucovací vrstvy má mít v registru svůj řádek ve stejném commitu.
+
+**Rozhodnutí:** mez registru zvednutá vědomě na 35 000 znaků, s rezervou na řádky ze zkoušky gitleaks a semgrepu. Registr se nenačítá do žádné session, čte se jen při rozhodování o některé kontrole, takže jeho velikost nestojí kontext paušálně.
+
+**Zamítnuto – rozdělit registr na soubor za vrstvu** (`standards/bypass/<vrstva>.md` s rozcestníkem): sedělo by na to, jak se registr čte, ale znamenalo by přestavbu odkazů a testu, který hlídá řádek u každé vrstvy, a uživatel dal přednost menšímu zásahu. Přijde-li mez znovu na řadu, je tohle varianta, která růst zastaví.
