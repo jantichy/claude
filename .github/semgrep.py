@@ -11,10 +11,13 @@ repozitář je veřejný. CI si repozitář pravidel v připnutém commitu naklo
 Režimy:
 
 - `commit` – pro CI: vypíše připnutý commit repozitáře pravidel.
-- `args <klon>` – pro CI: ověří, že klon stojí na připnutém commitu a že
-  v něm každý soubor ze zámku je, a vypíše argumenty semgrepu po jednom na
-  řádek. Semgrep se pak pouští **z adresáře klonu** s cestami relativně k němu,
-  jinak by do ID pravidel přidal cestu ke klonu a `--exclude-rule` by neseděl.
+- `args <klon> <cíl>` – pro CI: ověří, že klon stojí na připnutém commitu a že
+  v něm každý soubor ze zámku je, nakopíruje soubory do `<cíl>` a vypíše
+  argumenty semgrepu po jednom na řádek. Semgrep skládá ID pravidla z adresáře
+  souboru, ve kterém leží, a z cesty, odkud se pouští; registr k tomu přidává
+  jméno souboru. Každý soubor proto leží v `<cíl>/<adresáře>/<jméno malými>/rule.yaml`
+  a semgrep se pouští **z `<cíl>`** – ID je pak přesně jako z registru, takže
+  sedí `# nosemgrep: <id>` v projektech i `--exclude-rule`.
 - `update [<klon>]` – ručně, když se má sada posunout: stáhne sadu z registru,
   najde její pravidla v klonu (bez něj naklonuje aktuální `develop`), ověří,
   že se obsahem shodují, a zámek přepíše. Potřebuje PyYAML:
@@ -25,6 +28,7 @@ Rozhodnutí: `docs/decisions.md`, *Sada pravidel semgrepu je připnutá na commi
 Návratový kód: 0 v pořádku, 1 nesoulad, 2 chyba volání.
 """
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -81,7 +85,13 @@ def write_lock(ruleset, commit, configs, excludes):
     return "\n".join(lines) + "\n"
 
 
-def args(clone):
+def layout(config):
+    """Cesta souboru v `<cíl>`, ze které semgrep složí ID jako registr."""
+    path = Path(config)
+    return str(Path(*path.parts[:-1], path.stem.lower(), "rule.yaml"))
+
+
+def args(clone, target):
     _, commit, configs, excludes = read_lock(LOCK.read_text(encoding="utf-8"))
     head = subprocess.run(
         ["git", "-C", str(clone), "rev-parse", "HEAD"],
@@ -98,7 +108,10 @@ def args(clone):
         raise LockError(f"v klonu chybí soubory ze zámku: {', '.join(missing[:5])}")
     out = []
     for c in configs:
-        out += ["--config", c]
+        dest = target / layout(c)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(clone / c, dest)
+        out += ["--config", layout(c)]
     for e in excludes:
         out += ["--exclude-rule", e]
     return out
@@ -110,8 +123,8 @@ def plan(registry, repo):
     `registry`: pravidla sady z registru (slovníky s `id` ve tvaru
     `<cesta souboru s tečkami>.<id pravidla>`, jméno souboru malými písmeny).
     `repo`: {relativní cesta souboru: [pravidla v něm]}.
-    Vrátí (configy, excludy, problémy). Exclude je ID, jak ho semgrep hlásí
-    pro soubor spuštěný z kořene klonu: adresáře s tečkami a id pravidla.
+    Vrátí (configy, excludy, problémy). Exclude je ID ve tvaru registru, jak ho
+    semgrep hlásí pro soubor rozložený funkcí `layout`.
     """
     index = {}
     for path, rules in repo.items():
@@ -131,7 +144,7 @@ def plan(registry, repo):
         chosen.setdefault(path, set()).add(local["id"])
     excludes = []
     for path, ids in chosen.items():
-        prefix = ".".join(Path(path).parts[:-1])
+        prefix = ".".join(Path(layout(path)).parts[:-1])
         excludes += [f"{prefix}.{r['id']}" for r in repo[path] if r["id"] not in ids]
     return sorted(chosen), sorted(excludes), problems
 
@@ -189,8 +202,8 @@ def main(argv):
         if len(argv) == 2 and argv[1] == "commit":
             print(read_lock(LOCK.read_text(encoding="utf-8"))[1])
             return 0
-        if len(argv) == 3 and argv[1] == "args":
-            print("\n".join(args(Path(argv[2]).resolve())))
+        if len(argv) == 4 and argv[1] == "args":
+            print("\n".join(args(Path(argv[2]).resolve(), Path(argv[3]).resolve())))
             return 0
         if len(argv) in (2, 3) and argv[1] == "update":
             update(Path(argv[2]).resolve() if len(argv) == 3 else None)
@@ -199,7 +212,7 @@ def main(argv):
         print(e, file=sys.stderr)
         return 1
     print(
-        "použití: semgrep.py args <klon> | semgrep.py update [<klon>]", file=sys.stderr
+        "použití: semgrep.py commit | semgrep.py args <klon> <cíl> | semgrep.py update [<klon>]", file=sys.stderr
     )
     return 2
 

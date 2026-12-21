@@ -7,6 +7,9 @@ se nad slovníky – PyYAML a síť potřebuje jen ruční posun sady.
 """
 
 import importlib.util
+import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -95,6 +98,7 @@ class Args(unittest.TestCase):
         git(self.clone, "add", ".")
         git(self.clone, "commit", "-q", "-m", "a")
         self.commit = git(self.clone, "rev-parse", "HEAD")
+        self.target = Path(self.tmp.name) / "config"
         self.lock = Path(self.tmp.name) / "semgrep.lock"
         self.real_lock = semgrep.LOCK
         semgrep.LOCK = self.lock
@@ -109,19 +113,20 @@ class Args(unittest.TestCase):
     def test_pinned_clone_passes(self):
         self.write(self.commit)
         self.assertEqual(
-            ["--config", "python/a.yaml", "--exclude-rule", "python.b"],
-            semgrep.args(self.clone),
+            ["--config", "python/a/rule.yaml", "--exclude-rule", "python.b"],
+            semgrep.args(self.clone, self.target),
         )
+        self.assertTrue((self.target / "python" / "a" / "rule.yaml").is_file())
 
     def test_other_commit_is_rejected(self):
         self.write("b" * 40)
         with self.assertRaises(semgrep.LockError):
-            semgrep.args(self.clone)
+            semgrep.args(self.clone, self.target)
 
     def test_missing_file_is_rejected(self):
         self.write(self.commit, "python/gone.yaml")
         with self.assertRaises(semgrep.LockError):
-            semgrep.args(self.clone)
+            semgrep.args(self.clone, self.target)
 
     def test_cli_exit_codes(self):
         self.write(self.commit)
@@ -132,7 +137,7 @@ class Args(unittest.TestCase):
             check=False,
         )
         # CLI čte zámek vedle sebe, tedy skutečný: jiný klon než připnutý odmítne.
-        self.assertEqual(1, run("args", str(self.clone)).returncode)
+        self.assertEqual(1, run("args", str(self.clone), str(self.target)).returncode)
         self.assertEqual(2, run("nic").returncode)
         own = run("commit")
         self.assertEqual(0, own.returncode, own.stderr)
@@ -162,8 +167,8 @@ class Plan(unittest.TestCase):
         self.assertEqual(
             ["generic/vf/UseSRI.yaml", "python/lang/audit/sub.yaml"], configs
         )
-        # ID tak, jak ho semgrep hlásí pro soubor spuštěný z kořene klonu.
-        self.assertEqual(["python.lang.audit.extra"], excludes)
+        # ID ve tvaru registru – soubor je rozložený do adresáře podle jména.
+        self.assertEqual(["python.lang.audit.sub.extra"], excludes)
 
     def test_missing_and_changed_rules_are_problems(self):
         registry = [
@@ -173,6 +178,58 @@ class Plan(unittest.TestCase):
         _, _, problems = semgrep.plan(registry, self.REPO)
         self.assertEqual(2, len(problems), problems)
 
+
+
+SEMGREP = shutil.which("semgrep")
+
+
+@unittest.skipUnless(SEMGREP or os.environ.get("CI"), "semgrep není nainstalovaný")
+class RegistryIds(unittest.TestCase):
+    """Semgrep nad rozloženými pravidly hlásí ID jako registr, takže v projektech
+    sedí `# nosemgrep: <id registru>`. Měří se skutečným semgrepem."""
+
+    RULE = (
+        "rules:\n- id: no-eval\n  pattern: eval(...)\n  message: eval\n"
+        "  languages: [python]\n  severity: ERROR\n"
+    )
+
+    def run_semgrep(self, source):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            clone = tmp / "rules"
+            (clone / "python" / "lang").mkdir(parents=True)
+            (clone / "python" / "lang" / "Eval-Use.yaml").write_text(self.RULE)
+            git(clone, "init", "-q")
+            git(clone, "add", ".")
+            git(clone, "commit", "-q", "-m", "a")
+            lock = tmp / "semgrep.lock"
+            lock.write_text(
+                semgrep.write_lock("p/x", git(clone, "rev-parse", "HEAD"), ["python/lang/Eval-Use.yaml"], [])
+            )
+            real, semgrep.LOCK = semgrep.LOCK, lock
+            try:
+                config = tmp / "config"
+                arguments = semgrep.args(clone, config)
+            finally:
+                semgrep.LOCK = real
+            project = tmp / "project"
+            project.mkdir()
+            (project / "a.py").write_text(source)
+            done = subprocess.run(
+                [SEMGREP or "semgrep", *arguments, "--metrics=off", "--json", str(project)],
+                cwd=config,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            return [r["check_id"] for r in json.loads(done.stdout)["results"]]
+
+    def test_reported_id_is_registry_form(self):
+        self.assertEqual(["python.lang.eval-use.no-eval"], self.run_semgrep("eval(input())\n"))
+
+    def test_nosemgrep_with_registry_id_applies(self):
+        source = "eval(input())  # nosemgrep: python.lang.eval-use.no-eval\n"
+        self.assertEqual([], self.run_semgrep(source))
 
 if __name__ == "__main__":
     unittest.main()

@@ -556,6 +556,6 @@ config yaml/kubernetes/security/skip-tls-verify-cluster.yaml
 config yaml/kubernetes/security/skip-tls-verify-service.yaml
 config yaml/openapi/security/openai-consequential-action-false.yaml
 config yaml/openapi/security/use-of-basic-authentication.yaml
-exclude python.lang.security.deserialization.avoid-cPickle
-exclude python.lang.security.deserialization.avoid-dill
-exclude python.lang.security.deserialization.avoid-pickle
+exclude python.lang.security.deserialization.pickle.avoid-cPickle
+exclude python.lang.security.deserialization.pickle.avoid-dill
+exclude python.lang.security.deserialization.pickle.avoid-pickle
