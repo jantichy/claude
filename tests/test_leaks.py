@@ -1,9 +1,11 @@
 """Testy kontroly tajemství v pushi – `githooks/pre-push` a `githooks/leaks.py`.
 
 Push jde přes skutečný hook (`core.hooksPath`) do lokálního bare remote, takže se
-měří cesta, kterou kontrolu potká uživatel, ne volání funkce. Oba směry: zastaví
-push s tajemstvím, propustí čistý push, tajemství, které na remote už leží,
-výjimku z `.gitleaksignore` i mazání větve. Bez gitleaks push zastaví.
+měří cesta, kterou kontrolu potká uživatel, ne volání funkce. Oba směry: co
+zastavit má (tajemství v diffu, popisu, tagu i merge, necommitnutá výjimka,
+podvržené prostředí, neúplný sken) i co propustit má (čistý push, co remote
+už má, výjimka z pushovaného commitu, holý repozitář, mazání větve).
+Výčet případů drží `tests/README.md`.
 
 Falešný token se skládá za běhu – jako literál by ho gitleaks hlásil v tomhle
 souboru.
