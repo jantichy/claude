@@ -22,7 +22,16 @@ Jedno pravidlo nehlídá historii, ale jinou kontrolu: `git push --no-verify`
 by obešel `githooks/pre-push`, který zastaví jméno klienta mířící do veřejného
 repozitáře, a model by po něm sáhl právě ve chvíli, kdy ho hook zastaví.
 
-Vrací 2 a důvod na stderr, což je pro PreToolUse zastavení nástroje.
+Druhé pravidlo mimo historii se neptá na git, ale na `gh api`: zápis přes API
+(`-X PUT …/contents/…`, `graphql` s mutací) dá soubor rovnou do repozitáře na
+GitHubu a mine tak `githooks/pre-push` celý – gitleaks i jména klientů. Takové
+volání se nezastavuje, ale **předkládá ke schválení** (rozhodnutí `ask`), protože
+legitimní zápis má projít kliknutím člověka; čtení zůstává bez ptaní. `gh api`
+se hledá i v obsahu `$(…)` a zpětných apostrofů uvnitř slova (`"$(gh api …)"`),
+takže stejně zapsaný příklad v textu heredocu se zeptá také – u dialogu je to
+levnější omyl než propuštěný zápis.
+
+Zastavení vrací 2 a důvod na stderr; dotaz vrací 0 a rozhodnutí v JSON na stdout.
 """
 
 import json
@@ -78,6 +87,32 @@ NO_PRE_PUSH = "obešel by kontrolu jmen klientů v githooks/pre-push"
 
 # Přiřazení proměnné prostředí před příkazem (`FOO=1 git push`).
 ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+
+#: Proč se zápis přes `gh api` předkládá ke schválení.
+GH_WRITE = (
+    "`gh api` tímhle voláním zapisuje na GitHub (metoda jiná než GET, nebo pole, "
+    "která ji mění na POST) – zápis rovnou do repozitáře mine hook před pushem, "
+    "tedy gitleaks i kontrolu jmen klientů. Schval ho, jen když víš, co zapisuje."
+)
+#: Přepínače `gh api`, které berou hodnotu (krátký tvar a dlouhý).
+GH_VALUE_SHORT = set("XFfHpqt")
+GH_VALUE_LONG = {
+    "--cache",
+    "--field",
+    "--header",
+    "--hostname",
+    "--input",
+    "--jq",
+    "--method",
+    "--preview",
+    "--raw-field",
+    "--template",
+}
+#: Pole a tělo požadavku – bez výslovné metody z GET udělají POST.
+GH_FIELDS = {"--field", "--raw-field", "--input", "-f", "-F"}
+GH_READ = {"GET", "HEAD"}
+# Obsah náhrady příkazu uvnitř slova: `$(…)` nebo zpětné apostrofy.
+SUBSTITUTION = re.compile(r"\$\(|`")
 
 
 def split_words(command):
@@ -201,14 +236,23 @@ def disables_pre_push(words, env):
     if rest[0] == "config":
         # Trvalé vypnutí: zápis i smazání klíče, čtení (`--get`, `get`) projde.
         reads = {"--get", "--get-all", "--get-regexp", "get", "-l", "--list", "list"}
-        return any(a.lower() == "core.hookspath" for a in rest[1:]) and not reads & set(rest[1:])
+        return any(a.lower() == "core.hookspath" for a in rest[1:]) and not reads & set(
+            rest[1:]
+        )
     if rest[0] != "push":
         expanded = expand_alias(rest[0])
-        return bool(expanded) and expanded[0] == "push" and disables_pre_push(head + expanded + rest[1:], env)
+        return (
+            bool(expanded)
+            and expanded[0] == "push"
+            and disables_pre_push(head + expanded + rest[1:], env)
+        )
     if any(len(a) > len("--no-") and "--no-verify".startswith(a) for a in rest[1:]):
         return True
     # Jiný HOME nebo XDG_CONFIG_HOME nenačte globální konfiguraci s core.hooksPath.
-    if any(e.split("=", 1)[0].upper().startswith(("GIT_CONFIG", "HOME", "XDG_CONFIG_HOME")) for e in env):
+    if any(
+        e.split("=", 1)[0].upper().startswith(("GIT_CONFIG", "HOME", "XDG_CONFIG_HOME"))
+        for e in env
+    ):
         return True
     return any("core.hookspath" in w.lower() for w in head)
 
@@ -237,6 +281,56 @@ def verdict(words, depth=0):
     return table_verdict(sub, args) or combo_verdict(sub, args)
 
 
+def gh_short(arg, rest):
+    """Shluk krátkých přepínačů `gh api` (`-iXPUT`, `-X=PUT`, `-f k=v`).
+
+    Vrátí (písmeno s hodnotou, hodnota, spotřeboval-li další slovo), nebo None.
+    """
+    for j, letter in enumerate(arg[1:], 2):
+        if letter in GH_VALUE_SHORT:
+            value = arg[j:]
+            if value:
+                return letter, value.removeprefix("="), False
+            return letter, rest[0] if rest else "", True
+    return None
+
+
+def gh_api_flags(args):
+    """Výslovná metoda (nebo None) a jestli volání nese pole či tělo."""
+    method, fields, i = None, False, 0
+    while i < len(args):
+        arg, i = args[i], i + 1
+        if arg.startswith("--"):
+            name, eq, value = arg.partition("=")
+            if name in GH_VALUE_LONG and not eq:
+                value, i = (args[i] if i < len(args) else ""), i + 1
+            method = value if name == "--method" else method
+            fields = fields or name in GH_FIELDS
+        elif arg.startswith("-") and len(arg) > 1:
+            short = gh_short(arg, args[i:])
+            if short:
+                letter, value, used = short
+                i += used
+                method = value if letter == "X" else method
+                fields = fields or f"-{letter}" in GH_FIELDS
+    return method, fields
+
+
+def gh_writes(args):
+    """Zapisuje `gh` s argumenty `args` přes API?
+
+    Metoda jiná než GET (či HEAD) zapisuje; bez výslovné metody udělají POST
+    pole a tělo požadavku (`-f`, `-F`, `--field`, `--raw-field`, `--input`),
+    i u `graphql`. S výslovným GET jsou pole jen parametry dotazu.
+    """
+    if not args or args[0] != "api":
+        return False
+    method, fields = gh_api_flags(args[1:])
+    if method is not None:
+        return method.upper() not in GH_READ
+    return fields
+
+
 def launcher(part):
     """Odstraní spouštěč (`sudo`, `env -i`, `nohup`…) a přiřazení proměnných před příkazem.
 
@@ -258,21 +352,8 @@ def launcher(part):
     return env, part
 
 
-def main():
-    try:
-        event = json.load(sys.stdin)
-    except (json.JSONDecodeError, ValueError):
-        return PASS
-    if event.get("tool_name") != "Bash":
-        return PASS
-    command = (event.get("tool_input") or {}).get("command") or ""
-    if not re.search(r"\bgit\b", command):
-        return PASS
-    try:
-        words = split_words(command)
-    except ValueError:
-        return PASS
-
+def git_reason(words):
+    """Důvod zastavení prvního úseku s gitem, který ho má, nebo None."""
     exported = []
     for part in segments(words):
         if part[0] == "export":
@@ -284,13 +365,65 @@ def main():
         env += exported
         reason = NO_PRE_PUSH if disables_pre_push(part[1:], env) else verdict(part[1:])
         if reason:
-            sys.stderr.write(
-                f"Zastaveno hookem `git-guard.py`: {reason}.\n"
-                "Deny seznam v settings.json tenhle tvar nezachytí, protože porovnává prefix "
-                "celého příkazu. Potřebuje-li to situace opravdu, musí to spustit člověk "
-                "z terminálu.\n"
-            )
-            return BLOCK
+            return reason
+    return None
+
+
+def gh_asks(words, depth=0):
+    """Zapisuje některý úsek přes `gh api`, i uvnitř `$(…)` a zpětných apostrofů?"""
+    for part in segments(words):
+        _, part = launcher(part)
+        if part and Path(part[0]).name == "gh" and gh_writes(part[1:]):
+            return True
+    if depth >= 2:
+        return False
+    for word in words:
+        if not SUBSTITUTION.search(word):
+            continue
+        try:
+            inner = split_words(SUBSTITUTION.sub(";", word))
+        except ValueError:
+            continue
+        if gh_asks(inner, depth + 1):
+            return True
+    return False
+
+
+def main():
+    try:
+        event = json.load(sys.stdin)
+    except (json.JSONDecodeError, ValueError):
+        return PASS
+    if event.get("tool_name") != "Bash":
+        return PASS
+    command = (event.get("tool_input") or {}).get("command") or ""
+    has_git = re.search(r"\bgit\b", command)
+    has_gh = re.search(r"\bgh\b", command)
+    if not (has_git or has_gh):
+        return PASS
+    try:
+        words = split_words(command)
+    except ValueError:
+        return PASS
+
+    reason = git_reason(words) if has_git else None
+    if reason:
+        sys.stderr.write(
+            f"Zastaveno hookem `git-guard.py`: {reason}.\n"
+            "Deny seznam v settings.json tenhle tvar nezachytí, protože porovnává prefix "
+            "celého příkazu. Potřebuje-li to situace opravdu, musí to spustit člověk "
+            "z terminálu.\n"
+        )
+        return BLOCK
+    # Zpětný apostrof mimo uvozovky začíná nový příkaz; lexer ho tak nebere,
+    # proto za něj dostane oddělovač. V uvozovkách zůstane uvnitř slova.
+    if has_gh and gh_asks(split_words(command.replace("`", "`;"))):
+        decision = {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": f"git-guard.py: {GH_WRITE}",
+        }
+        print(json.dumps({"hookSpecificOutput": decision}, ensure_ascii=False))
     return PASS
 
 

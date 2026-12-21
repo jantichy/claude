@@ -304,10 +304,12 @@ Podklad: `research/bypass/ci.md`, případy v reprodukcích tamtéž (případy 
 - **Dva soubory pravidel se stejnou cílovou cestou po `layout()` se tiše přepíšou.** Kolizi ohlásit jako `LockError`. `.github/semgrep.py`.
 - **`semgrep.py` padá tracebackem** u chybějícího zámku a nezapisovatelného cíle a `commit` přijme jakýchkoli 40 znaků. Chyby převést na hlášku s kódem, commit ověřit jako `[0-9a-f]{40}`. `.github/semgrep.py`.
 
-### Nezávislá zkouška vrstev – gitleaks, rozhodnuto
-
-- **`gh api` umí zapsat soubor rovnou do repozitáře na GitHubu** (`-X PUT …/contents/…`, `graphql` s `createCommitOnBranch`) a obejde tak hook před pushem (gitleaks i jména klientů); `Bash(gh api:*)` je v `settings.json` povolené bez ptaní a v repozitáři žádný skill ani hook `gh api` k zápisu nepoužívá. **Zvoleno: zápis přes dialog** – `hooks/git-guard.py` předloží ke schválení (rozhodnutí `ask`, platí i v auto módu) každé volání `gh api`, které zapisuje: metoda jiná než GET (`-X`, `--method`) nebo pole, která metodu mění na POST (`-f`, `-F`, `--field`, `--raw-field`, `--input`), i u `graphql`; čtení zůstává bez ptaní. Test v `tests/test_hooks.py`, řádek „hlídáno“ v `standards/bypass.md`, sekce *Tajemství v pushi* i *Jména klientů*. Zavrženo přijetí v `bypass.md`: tajemství by našlo až CI na remote, kde se už musí rotovat.
-
 ### Gitleaks hook – druhé kolo
 
 - **Selže-li dotaz na cílový remote (`git ls-remote` v `githooks/remote.py`), hook zkontroluje celou historii nové větve a případný poplach nevysvětlí** – staré tajemství, které na remote už leží a nemá výjimku, zastaví push hláškou o nálezu, ze které není poznat, že příčinou je nedostupný remote; navíc se `leaks.py` i `clients.py` ptají každý zvlášť (dvě spojení na push). **Zvoleno: vysvětlit v hlášce** – chování zůstává (nic neproklouzne), hláška u nálezu i u jmen klientů řekne, že se stav cílového remote zjistit nepodařilo a kontrolovala se celá historie; výsledek `ls-remote` se sdílí mezi oběma kontrolami (jedno spojení na push). Zavrženo zastavit push při selhání dotazu: zastavilo by i čistý push, který jde zkontrolovat celý. Test v `tests/test_leaks.py` a `tests/test_clients.py`, řádek v `standards/bypass.md`. `githooks/remote.py`, `githooks/leaks.py`, `githooks/clients.py`, `githooks/pre-push`.
+
+## Otázky dalšího kola
+
+### Otisky, gh api, semgrep
+
+- **`git-guard.py` nevidí git v náhradě příkazu v uvozovkách ani ve zpětných apostrofech.** `x="$(git push -f)"` i `` echo `git push -f` `` dnes projdou (ověřeno, kód 0), protože lexer bere obsah uvozovek za jedno slovo a zpětný apostrof za písmeno; holé `$(git push -f)` hook zastaví. U `gh api` se obsah takových slov už prohledává, jenže tam je cenou falešného poplachu jen dialog – u gitu by to byl tvrdý zákaz, a zpětné apostrofy v textu heredocu (zpráva commitu s `` `git push --force` ``) by zastavily i commit. Varianty: **A) prohledávat i u gitu a text heredocu s delimiterem v uvozovkách (`<<'EOF'`) vynechat** – díra se zavře, ale hook se naučí heredoc, což je nový kus parseru s vlastními chybami; **B) přijmout v `bypass.md`** jako *Napsat příkaz přes proměnnou* – je to vědomé obcházení, ne tvar, který model napíše omylem. Doporučuji B: zakázané příkazy jsou destruktivní akce, které model v `$(…)` nepíše, a falešný poplach nad zprávou commitu by stál víc.

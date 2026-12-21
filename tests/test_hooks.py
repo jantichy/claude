@@ -990,6 +990,7 @@ class GitGuard(unittest.TestCase):
         self.assertEqual(
             0, done.returncode, f"falešný poplach nad {command!r}: {done.stderr}"
         )
+        self.assertEqual("", done.stdout, f"zbytečný dotaz nad {command!r}")
 
     def test_reordered_arguments_are_blocked(self):
         """Tvar, kvůli kterému hook vznikl: deny na něj prefixem nedosáhne."""
@@ -1266,6 +1267,81 @@ class GitGuard(unittest.TestCase):
         ]:
             with self.subTest(command=command):
                 self.assertBlocked(command)
+
+    def assertAsks(self, command):
+        done = self.run_guard(command)
+        self.assertEqual(0, done.returncode, f"zastaveno místo dotazu: {command}")
+        try:
+            output = json.loads(done.stdout)["hookSpecificOutput"]
+        except (ValueError, KeyError):
+            self.fail(f"bez dotazu: {command!r}: {done.stdout!r}")
+        self.assertEqual("PreToolUse", output["hookEventName"])
+        self.assertEqual("ask", output["permissionDecision"], command)
+        self.assertIn("gh api", output["permissionDecisionReason"])
+
+    def test_gh_api_write_asks(self):
+        """Zápis přes `gh api` mine hook před pushem (gitleaks, jména klientů)
+        a `Bash(gh api:*)` je povolené bez ptaní – hook ho předloží ke schválení.
+        Metoda v každém tvaru, který `gh` přijme, i pole bez metody (POST)."""
+        for command in [
+            "gh api -X PUT repos/o/r/contents/a.txt -f message=x -f content=eA==",
+            "gh api -XPOST repos/o/r/issues",
+            "gh api -X=put repos/o/r/contents/a.txt",
+            "gh api -iXPATCH repos/o/r",
+            "gh api --method DELETE repos/o/r/git/refs/heads/x",
+            "gh api --method=PATCH repos/o/r",
+            "gh api repos/o/r/issues -f title=x",
+            "gh api repos/o/r/issues -Ftitle=x",
+            "gh api repos/o/r/issues --field title=x",
+            "gh api repos/o/r/issues --raw-field=title=x",
+            "gh api repos/o/r/contents/a.txt --input body.json",
+            "gh api graphql -f query='mutation { createCommitOnBranch(input: {}) { commit { url } } }'",
+            "gh api --paginate repos/o/r/forks -X POST",
+        ]:
+            with self.subTest(command=command):
+                self.assertAsks(command)
+
+    def test_gh_api_write_inside_compound_command_asks(self):
+        """Složený příkaz, proměnné, spouštěč, celá cesta i náhrada příkazu."""
+        for command in [
+            "cd /tmp && gh api -X PUT repos/o/r/contents/a",
+            "true;gh api -X POST repos/o/r/forks",
+            "cat body.json | gh api repos/o/r/issues --input -",
+            "GH_TOKEN=x gh api -X POST repos/o/r/forks",
+            "env -i /opt/homebrew/bin/gh api -X POST repos/o/r/forks",
+            "url=$(gh api -X POST repos/o/r/forks --jq .url)",
+            'url="$(gh api -X POST repos/o/r/forks --jq .url)"',
+            "echo `gh api -X POST repos/o/r/forks`",
+            'echo "fork: `gh api -X POST repos/o/r/forks`"',
+        ]:
+            with self.subTest(command=command):
+                self.assertAsks(command)
+
+    def test_gh_api_read_passes(self):
+        """Druhý směr: čtení přes `gh api` je běžná práce a dotaz by ji zdržoval.
+        Hodnota přepínače (`-H`, `--jq`) se za přepínač nesmí považovat."""
+        for command in [
+            "gh api repos/o/r",
+            "gh api -X GET repos/o/r/commits -f per_page=5",
+            "gh api --method=get repos/o/r",
+            "gh api -X HEAD repos/o/r",
+            "gh api repos/o/r/pulls --paginate --jq '.[].title'",
+            "gh api -H 'Accept: application/vnd.github+json' repos/o/r",
+            "gh api -H 'X-Note: -XPUT' repos/o/r",
+            "gh api repos/o/r -q .default_branch",
+            "gh api --cache 1h repos/o/r",
+            "sha=$(gh api repos/o/r/commits/main --jq .sha)",
+            "gh pr create --fill -f",
+            "gh repo view o/r",
+            "echo 'gh api -X PUT repos/o/r'",
+            "git commit -m 'gh api -X PUT umí zapsat soubor'",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
+    def test_git_block_wins_over_gh_ask(self):
+        """Zastavení gitu má přednost před dotazem na `gh api` v témže příkazu."""
+        self.assertBlocked("gh api -X POST repos/o/r/forks && git push --force")
 
     def test_guard_is_registered(self):
         """Hook, který není v `settings.json`, nehlídá nic."""

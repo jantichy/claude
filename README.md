@@ -88,7 +88,7 @@ Testy nad textem, který nikdo nespouští, a nad vrstvami, které tu něco doop
 
 #### [`git-guard.py`](hooks/git-guard.py) – nevratný příkaz zastavený dřív, než se spustí
 
-`PreToolUse` hook, který čte celý příkaz, ne jeho začátek. Seznam zakázaných příkazů v `settings.json` totiž porovnává jen prefix, takže `git push --force` zachytí, kdežto `git push origin main --force` projde – a to je tvar, který člověk napíše častěji. Aliasy si rozbalí z konfigurace gitu, takže vlastní zkratka hook neobejde. Zastavuje to, po čem práci nejde vrátit: přepsání vzdálené historie, zahození necommitnutých změn, smazání větve, reflogu nebo stashe, úklid netrackovaných souborů a `gc --prune`. Suchý běh propouští.
+`PreToolUse` hook, který čte celý příkaz, ne jeho začátek. Seznam zakázaných příkazů v `settings.json` totiž porovnává jen prefix, takže `git push --force` zachytí, kdežto `git push origin main --force` projde – a to je tvar, který člověk napíše častěji. Aliasy si rozbalí z konfigurace gitu, takže vlastní zkratka hook neobejde. Zastavuje to, po čem práci nejde vrátit: přepsání vzdálené historie, zahození necommitnutých změn, smazání větve, reflogu nebo stashe, úklid netrackovaných souborů a `gc --prune`. Suchý běh propouští. Zápis přes `gh api`, který by dal soubor na GitHub mimo kontroly před pushem, nezastaví, ale předloží ke schválení; čtení se neptá.
 
 #### [`secret-guard.py`](hooks/secret-guard.py) – tajemství se nedostane do konverzace přes shell
 
