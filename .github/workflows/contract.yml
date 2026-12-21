@@ -22,9 +22,17 @@ on:
   workflow_call:
     inputs:
       runs-on:
-        description: Runner. Linux je rychlejší a levnější; macOS jen tam, kde ho kontrakt potřebuje (Swift).
+        description: Runner. Linux je rychlejší, levnější a na runner nečeká; macOS jen tam, kde ho kontrakt potřebuje a krok nejde vynechat přes `skip`.
         type: string
         default: ubuntu-latest
+      skip:
+        description: >-
+          Kroky kontraktu, které se na runneru nepustí, oddělené mezerou (`typecheck`).
+          Jen pro nástroj, který na runneru není – krok pak hlídá jen lokální
+          průběžná kontrola. Každý vynechaný krok ohlásí běh varováním, neznámé
+          jméno ho shodí a `caller.py` v projektu přijme jen vyjmenovaná jména.
+        type: string
+        default: ''
       python-version:
         description: Verze Pythonu na runneru.
         type: string
@@ -147,9 +155,12 @@ jobs:
 
       - name: Spusť kontrakt příkazů
         # Tělo kroku žije v `.github/run-contract.sh`, aby se dalo spustit
-        # a změřit (`tests/test_ci.py`).
+        # a změřit (`tests/test_ci.py`). Vstup jde přes proměnnou, ne vložením
+        # do skriptu: `${{ }}` v těle `run` by z hodnoty udělalo shell.
+        env:
+          SKIP: ${{ inputs.skip }}
         run: |
           set -e
           "$HOME/.claude/hooks/verify.sh" --contract . > "$RUNNER_TEMP/contract.tsv"
           cat "$RUNNER_TEMP/contract.tsv"
-          "$HOME/.claude/.github/run-contract.sh" "$RUNNER_TEMP/contract.tsv"
+          "$HOME/.claude/.github/run-contract.sh" "$RUNNER_TEMP/contract.tsv" "$SKIP"

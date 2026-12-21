@@ -36,11 +36,17 @@ Hlídá:
 3. workflow ani job bez `if` a bez `continue-on-error`,
 4. `permissions: contents: read` na úrovni workflow a nikde právo k zápisu
    (`write`, `write-all`) – volaný workflow oprávnění dědí, takže tady se
-   rozhoduje o tokenu celého běhu.
+   rozhoduje o tokenu celého běhu,
+5. vstup `skip` (kroky kontraktu, které CI vynechá) jen jako vyjmenovaná
+   jména kroků z výčtu v `run-contract.sh` – ne výraz `${{ }}`, který by
+   v souboru neukázal, co se vynechává, a ne překlep, který by nevynechal
+   nic a krok by v CI dál padal. Vynechání samo nálezem není: je to vědomé
+   oslabení zapsané v souboru a běh ho ohlásí varováním.
 
 Použití: caller.py <workflow.yml>
 Návratový kód: 0 v pořádku, 1 nálezy, 2 chyba volání (soubor nejde
-přečíst, není v UTF-8, nebo u `.tests/` nejde zjistit, co nese git).
+přečíst, není v UTF-8, u `.tests/` nejde zjistit, co nese git, nebo
+v `run-contract.sh` chybí výčet kroků).
 """
 
 import re
@@ -54,6 +60,9 @@ LOCAL = "./.github/workflows/contract.yml"
 #: na vyjmenované akce – `types: [closed]` až po zavření PR.
 NARROWING = ("branches", "branches-ignore", "paths", "paths-ignore", "tags", "types")
 WRITE = ("write", "write-all")
+#: Výčet kroků CI žije v runneru vedle tohohle skriptu – druhá kopie by se rozešla.
+RUNNER = Path(__file__).resolve().parent / "run-contract.sh"
+STEPS = re.compile(r'^steps="([a-z0-9 ]+)"$', re.MULTILINE)
 
 KEY = re.compile(r"([A-Za-z0-9_][A-Za-z0-9_.-]*):(?:[ \t]+|$)")
 QUOTED_KEY = re.compile(r"""(?:'[^']*'|"(?:[^"\\]|\\.)*")[ \t]*:(?:[ \t]|$)""")
@@ -407,8 +416,46 @@ def scope_problems(doc):
     return found
 
 
+def skip_problems(doc, steps):
+    """Vstup `skip` smí jen vyjmenovat kroky CI – jména z `run-contract.sh`."""
+    found = []
+    for name, job in jobs(doc).items():
+        given = job.get("with")
+        skip = given.get("skip") if isinstance(given, dict) else None
+        if skip is None:
+            continue
+        if not isinstance(skip, str):
+            found.append(f"job `{name}`: `skip` má být řetězec jmen kroků")
+            continue
+        if "${{" in skip:
+            found.append(
+                f"job `{name}`: `skip` je výraz `${{{{ }}}}` – vyjmenuj kroky,"
+                " ať je v souboru vidět, co CI vynechává"
+            )
+            continue
+        known = " ".join(sorted(steps))
+        found += [
+            f"job `{name}`: `skip` – „{word}“ není krok CI (znám jen: {known})"
+            for word in re.split(r"[\s,]+", skip)
+            if word and word not in steps
+        ]
+    return found
+
+
 class CallError(Exception):
     """Chyba volání – kontrola nemá z čeho rozhodnout, kód 2."""
+
+
+def ci_steps():
+    """Kroky CI z výčtu `steps="…"` v `run-contract.sh`."""
+    try:
+        text = RUNNER.read_text(encoding="utf-8")
+    except OSError as e:
+        raise CallError(f"nelze přečíst výčet kroků CI – {e}") from e
+    m = STEPS.search(text)
+    if not m:
+        raise CallError(f'v {RUNNER} chybí výčet kroků `steps="…"`')
+    return frozenset(m.group(1).split())
 
 
 def is_content(path):
@@ -436,13 +483,16 @@ def is_content(path):
     return bool(done.stdout)
 
 
-def problems(text, content=False, own=False):
+def problems(text, steps, content=False, own=False):
     try:
         doc = parse(text)
     except Unknown as e:
         return [str(e)]
     return (
-        call_problems(doc, own) + trigger_problems(doc, content) + scope_problems(doc)
+        call_problems(doc, own)
+        + trigger_problems(doc, content)
+        + scope_problems(doc)
+        + skip_problems(doc, steps)
     )
 
 
@@ -462,10 +512,11 @@ def main(argv):
         return 2
     try:
         content = is_content(path)
+        steps = ci_steps()
     except CallError as e:
         print(f"{path}: {e}", file=sys.stderr)
         return 2
-    found = problems(text, content, is_own(path))
+    found = problems(text, steps, content, is_own(path))
     for p in found:
         print(f"{path}: {p}")
     return 1 if found else 0

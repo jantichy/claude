@@ -93,13 +93,14 @@ Minuty Actions v soukromém repozitáři se počítají za každý běh a s auto
 
 Volání se liší jen vstupy:
 
-1. **`runs-on`** – výchozí `ubuntu-latest`; `macos-latest` jen tam, kde to kontrakt vyžaduje (Swift, Xcode).
+1. **`runs-on`** – výchozí `ubuntu-latest`; `macos-latest` jen tam, kde bez macOS nejde celý projekt (build v Xcode) – na macOS runner se čeká tak dlouho, že GitHub běh ruší.
 2. **`install`** – shell, který doinstaluje, co kontrakt volá; na runneru není nic z Homebrew. Nedeklarovaná lokální závislost je nejčastější příčina prvního červeného běhu.
 3. **`python-version`** – výchozí `3.12`.
+4. **`skip`** – kroky, jejichž nástroj na Linuxu není (`typecheck` se `swiftc` nad EventKit), oddělené mezerou. Běh vynechaný krok ohlásí varováním, neznámé jméno ho shodí a `caller.py` přijme jen vyjmenované kroky. Krok pak hlídá jen lokální průběžná kontrola – zapiš do `docs/decisions.md` projektu, co tím v CI chybí.
 
 **Klíče, které do CI patří**, drží runner jako jmenovaný seznam – vedle `typecheck`, `lint` a `test` i `build`, `e2e`, `audit`, `coverage`, `a11y`, `perf` a `mutation`. Rovnost s kontraktem to schválně není: `dev` je watch server, který nikdy neskončí, a kontrola, která na něm zčervená, je falešný poplach; `format` soubory přepisuje, nic nekontroluje.
 
-**Test volajícího workflow** si projekt nese, ale jen jako volání sdílené kontroly – co se uvnitř hlídá (spouštěče bez filtrů, `permissions: contents: read`, job bez `if:`, připnuté volání), drží `~/.claude/.github/caller.py`:
+**Test volajícího workflow** si projekt nese, ale jen jako volání sdílené kontroly – co se uvnitř hlídá (spouštěče bez filtrů, `permissions: contents: read`, job bez `if:`, připnuté volání, ve `skip` jen kroky CI), drží `~/.claude/.github/caller.py`:
 
 ```python
 CONFIG = Path.home() / ".claude"

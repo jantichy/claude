@@ -310,10 +310,10 @@ class ReusableWorkflow(unittest.TestCase):
                 )
 
     def test_runner_runs_ci_steps(self):
-        m = re.search(
-            r"for key in ([a-z0-9 ]+); do", RUNNER.read_text(encoding="utf-8")
-        )
+        text = RUNNER.read_text(encoding="utf-8")
+        m = re.search(r'^steps="([a-z0-9 ]+)"$', text, re.MULTILINE)
         self.assertIsNotNone(m, "v runneru se nenašel výčet kroků – změnil se tvar?")
+        self.assertIn("for key in $steps; do", text, "smyčka nejde přes výčet kroků")
         self.assertEqual(
             set(m.group(1).split()),
             CI_STEPS,
@@ -1083,6 +1083,69 @@ class CallerWorkflow(unittest.TestCase):
                     self.assertEqual(expected, code, out)
                     self.assertIn(says, out)
 
+    def test_skip_lists_only_ci_steps(self):
+        """Vstup `skip` vynechá krok v CI. Samo vynechání nálezem není, ale
+        smí jen vyjmenovat kroky z výčtu v runneru: výraz by v souboru
+        neukázal, co se vynechává, a překlep by nevynechal nic."""
+        good = CALLER.read_text(encoding="utf-8").replace(
+            "uses: ./.github/workflows/contract.yml",
+            "uses: jantichy/claude/.github/workflows/contract.yml@" + "0" * 40,
+        )
+        line = "      skip: typecheck\n"
+        self.assertIn(line, good, "změnil se tvar vstupu `skip` – uprav mutace")
+        cases = {
+            "bez skip": ("", 0),
+            "dva kroky": ("      skip: typecheck lint\n", 0),
+            "čárka a víc řádků": (
+                "      skip: |\n        typecheck,\n        e2e\n",
+                0,
+            ),
+            "prázdný": ("      skip: ''\n", 0),
+            "překlep": ("      skip: typecheck tset\n", 1),
+            "klíč kontraktu, který CI nepouští": ("      skip: format\n", 1),
+            "výraz": ("      skip: ${{ inputs.skip }}\n", 1),
+            "mapa": ("      skip:\n        typecheck: true\n", 1),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for i, (name, (replacement, expected)) in enumerate(cases.items()):
+                with self.subTest(case=name):
+                    path = project_workflow(
+                        tmp, f"s{i}", good.replace(line, replacement), False
+                    )
+                    code, out = check_caller(path)
+                    self.assertEqual(expected, code, out)
+                    if expected:
+                        self.assertIn("`skip`", out)
+
+    def test_missing_step_list_is_call_error(self):
+        """Bez výčtu kroků v runneru nemá `skip` z čeho rozhodnout – kód 2."""
+        with tempfile.TemporaryDirectory() as tmp:
+            github = Path(tmp) / "claude" / ".github"
+            github.mkdir(parents=True)
+            shutil.copy(CALLER_CHECK, github / "caller.py")
+            (github / "run-contract.sh").write_text(
+                "for key in typecheck; do :; done\n", encoding="utf-8"
+            )
+            path = project_workflow(tmp, "p", DAILY + PERM + JOB, False)
+            done = subprocess.run(
+                [sys.executable, str(github / "caller.py"), str(path)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(2, done.returncode, done.stdout + done.stderr)
+        self.assertIn("výčet kroků", done.stderr)
+
+    def test_install_downloads_are_verified(self):
+        """Co si `install` tohohle repozitáře stahuje, má verzi a ověřený otisk."""
+        body = without_comments(CALLER)
+        urls = re.findall(r"https://github\.com/\S+/releases/download/\S+", body)
+        self.assertTrue(urls, "install nic nestahuje – zmizel gitleaks?")
+        for url in urls:
+            with self.subTest(url=url[:60]):
+                self.assertNotIn("latest", url)
+        self.assertRegex(body, r"sha256sum -c", "stažený archiv se neověřuje otiskem")
+
     def test_checker_reports_unreadable_file(self):
         """Nečitelný soubor je chyba volání (kód 2) s hláškou, ne nález
         a ne traceback."""
@@ -1235,13 +1298,13 @@ class TestRunner(unittest.TestCase):
     který padá na čistém kontraktu, si někdo při první kolizi vypne.
     """
 
-    def run_with(self, contract):
+    def run_with(self, contract, skip=None):
         """Spustí runner nad podvrženým kontraktem a vrátí návratový kód."""
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "contract.tsv"
             path.write_text(contract, encoding="utf-8")
             done = subprocess.run(
-                [str(RUNNER), str(path)],
+                [str(RUNNER), str(path)] + ([] if skip is None else [skip]),
                 capture_output=True,
                 text=True,
                 check=False,
@@ -1340,6 +1403,36 @@ class TestRunner(unittest.TestCase):
             f"runner s relativní cestou a cwd neskončil na padajícím příkazu:\n{output}",
         )
         self.assertIn("test selhal", output, output)
+
+    def test_empty_skip_skips_nothing(self):
+        """Výchozí prázdný `skip` – projekty připnuté před jeho zavedením
+        se chovají beze změny."""
+        code, out = self.run_with("typecheck\tfalse\n", skip="")
+        self.assertEqual(1, code, out)
+        self.assertIn("typecheck selhal", out)
+        self.assertNotIn("vynechaný", out)
+
+    def test_skipped_step_does_not_run_and_is_reported(self):
+        """Vynechaný krok se nepustí, ale v logu je – varováním, ne mlčky."""
+        code, out = self.run_with(
+            "typecheck\tfalse\nlint\tfalse\ne2e\tfalse\n", skip="typecheck, e2e"
+        )
+        self.assertEqual(1, code, out)
+        for key in ("typecheck", "e2e"):
+            with self.subTest(key=key):
+                self.assertIn(f"::warning::{key} – vynechaný vstupem skip", out)
+                self.assertNotIn(f"{key} selhal", out)
+        self.assertIn("lint selhal", out, "skip vynechal i krok, který nejmenuje")
+
+    def test_unknown_skip_fails_before_anything_runs(self):
+        """Překlep, klíč, který CI nepouští, i glob běh shodí dřív, než se
+        cokoli spustí – jinak by vynechal nic, nebo něco jiného."""
+        for skip in ("tset", "typecheck format", "*"):
+            with self.subTest(skip=skip):
+                code, out = self.run_with("test\techo SPUŠTĚNO\n", skip=skip)
+                self.assertEqual(1, code, out)
+                self.assertIn("není krok CI", out)
+                self.assertNotIn("SPUŠTĚNO", out)
 
     def test_unreadable_contract_is_an_error(self):
         """Chybějící soubor nesmí projít jako „nic ke spuštění“."""
