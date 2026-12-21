@@ -84,17 +84,29 @@ class LeaksOnPush(unittest.TestCase):
         self.git(self.repo, "add", "-A")
         self.git(self.repo, "commit", "-q", "-m", message)
 
-    def push(self, *args, env=None):
+    def push(self, *args, env=None, remote="origin"):
         return self.git(
             self.repo,
             "-c",
             f"core.hooksPath={HOOKS_DIR}",
             "push",
-            "origin",
+            remote,
             *args,
             check=False,
             env=env,
         )
+
+    def fake_bin(self, gitleaks=None):
+        """PATH jen se systémem, `git`, `python3` a případně podvrženým gitleaks."""
+        bin_dir = self.tmp / "bin"
+        bin_dir.mkdir()
+        for tool in ("git", "python3"):
+            (bin_dir / tool).symlink_to(shutil.which(tool))
+        if gitleaks is not None:
+            (bin_dir / "gitleaks").write_text(gitleaks)
+            (bin_dir / "gitleaks").chmod(0o755)
+        path = [str(bin_dir), "/usr/bin", "/bin"]
+        return {**self.env, "PATH": os.pathsep.join(path)}
 
     def assertBlocked(self, done):
         self.assertNotEqual(
@@ -154,20 +166,72 @@ class LeaksOnPush(unittest.TestCase):
         self.assertPassed(self.push("--delete", "old"))
 
     def test_missing_gitleaks_blocks(self):
-        bin_dir = self.tmp / "bin"
-        bin_dir.mkdir()
-        for tool in ("git", "python3"):
-            (bin_dir / tool).symlink_to(shutil.which(tool))
-        path = [str(bin_dir), "/usr/bin", "/bin"]
+        env = self.fake_bin()
         self.assertFalse(
-            any((Path(d) / "gitleaks").exists() for d in path[1:]),
+            any((Path(d) / "gitleaks").exists() for d in ("/usr/bin", "/bin")),
             "gitleaks leží v systémovém PATH – test by nic neměřil",
         )
-        env = {**self.env, "PATH": os.pathsep.join(path)}
         self.commit({"a.txt": "čisté\n"}, "čisté")
         done = self.push("main", env=env)
         self.assertBlocked(done)
         self.assertIn("brew install gitleaks", done.stderr)
+
+    # --- kontrola, která neproběhla celá, push zastaví --------------------
+
+    def test_broken_remote_tracking_ref_still_scans(self):
+        """Rozbitý ref pod `refs/remotes/` shodil git uvnitř gitleaks a ten skončil 0."""
+        self.git(self.repo, "checkout", "-q", "-b", "feature")
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "tajemství")
+        (self.repo / ".git/refs/remotes/origin/broken").write_text("garbage\n")
+        self.assertBlocked(self.push("feature"))
+
+    def test_broken_remote_tracking_ref_clean_push_passes(self):
+        self.git(self.repo, "checkout", "-q", "-b", "feature")
+        self.commit({"a.txt": "čisté\n"}, "čisté")
+        (self.repo / ".git/refs/remotes/origin/broken").write_text("garbage\n")
+        self.assertPassed(self.push("feature"))
+
+    def test_remote_path_with_space_is_scanned(self):
+        """Gitleaks dělí `--log-opts` podle mezer; `--remotes=<cesta s mezerou>` rozbil."""
+        spaced = self.tmp / "x y" / "remote.git"
+        spaced.parent.mkdir()
+        self.git(self.tmp, "init", "-q", "--bare", "-b", "main", str(spaced))
+        self.git(self.repo, "checkout", "-q", "-b", "feature")
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "tajemství")
+        self.assertBlocked(self.push("feature", remote=str(spaced)))
+
+    def test_blob_on_ref_blocks(self):
+        loose = self.tmp / "blob.txt"
+        loose.write_text(f"token = {fake_token()}\n")
+        blob = self.git(self.repo, "hash-object", "-w", str(loose)).stdout.strip()
+        done = self.push(f"{blob}:refs/tags/blob")
+        self.assertBlocked(done)
+        self.assertIn("blob", done.stderr)
+
+    def test_incomplete_scan_blocks(self):
+        """Gitleaks, který skončí 0, ale commity neprošel, se za prošlou kontrolu nevydává."""
+        env = self.fake_bin("#!/bin/sh\necho 'INF 0 commits scanned.'\nexit 0\n")
+        self.commit({"a.txt": "čisté\n"}, "čisté")
+        done = self.push("main", env=env)
+        self.assertBlocked(done)
+        self.assertIn("0 z 1", done.stderr)
+
+    def test_commits_without_readable_text_pass(self):
+        """Merge, prázdný commit, binární, smazaný, prázdný či jen přejmenovaný soubor
+        gitleaks nepočítá; počet prošlých commitů s nimi musí sedět, jinak falešný poplach."""
+        self.git(self.repo, "checkout", "-q", "-b", "side")
+        self.commit({"side.txt": "větev\n"}, "větev")
+        self.git(self.repo, "checkout", "-q", "main")
+        (self.repo / "bin.dat").write_bytes(b"x\x00y")
+        self.commit({}, "binární")
+        self.git(self.repo, "mv", "readme.txt", "README.txt")
+        self.commit({}, "přejmenování")
+        self.git(self.repo, "rm", "-q", "bin.dat")
+        self.commit({}, "smazání")
+        self.commit({"empty.txt": ""}, "prázdný soubor")
+        self.git(self.repo, "commit", "-q", "--allow-empty", "-m", "prázdný commit")
+        self.git(self.repo, "merge", "-q", "--no-ff", "-m", "merge", "side")
+        self.assertPassed(self.push("main"))
 
 
 if __name__ == "__main__":

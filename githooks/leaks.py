@@ -10,20 +10,47 @@ Prochází jen commity, které push posílá: u existující větve `<remote>..<
 u nové všechno, co není na žádné větvi remote. Výjimky bere gitleaks
 z `.gitleaksignore` v kořeni repozitáře, stejně jako v CI.
 
-Bez gitleaks push zastaví – kontrola tajemství, která tiše neproběhla, se od
-prošlé nepozná (`~/Context/Coding/quality.md`, *Hlasitost hlášení se řídí tím,
-co se přestalo hlídat*).
+Kontrola, která tiše neproběhla, se od prošlé nepozná (`~/Context/Coding/quality.md`,
+*Hlasitost hlášení se řídí tím, co se přestalo hlídat*), proto push zastaví i to,
+co gitleaks prověřit nedokázal: chybějící gitleaks, rozsah, který git nespočítá,
+ref na jiný objekt než commit či tag a sken, ve kterém gitleaks prošel méně
+commitů, než rozsah má – selže-li git uvnitř gitleaks, gitleaks skončí kódem 0.
+Rozsah proto hook skládá sám ze sha a gitleaksu ho předává hotový.
 
 Vstup: řádky `<lokální ref> <lokální sha> <vzdálený ref> <vzdálený sha>` na
 stdin, argumenty `<remote> <url>` – tak, jak je git předává hooku `pre-push`.
 Návratový kód: 0 push smí, 1 zastaven.
 """
 
+import re
 import shutil
 import subprocess
 import sys
 
 BLOCKED = "push zastaven – gitleaks"
+SCANNED = re.compile(r"(\d+) commits scanned")
+
+
+class Stop(Exception):
+    """Důvod zastavit push; text jde do hlášky."""
+
+
+def git(*args):
+    return subprocess.run(
+        ["git", *args],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+
+
+def checked(*args):
+    """Výstup gitu; chyba push zastaví – rozsah, který git nespočítá, není prázdný."""
+    done = git(*args)
+    if done.returncode:
+        raise Stop(f"`git {args[0]}` selhal: {done.stderr.strip()}")
+    return done.stdout
 
 
 def is_zero(sha):
@@ -31,66 +58,124 @@ def is_zero(sha):
 
 
 def known(sha):
-    return (
-        subprocess.run(
-            ["git", "cat-file", "-e", f"{sha}^{{commit}}"],
-            capture_output=True,
-            check=False,
-        ).returncode
-        == 0
-    )
+    return git("cat-file", "-e", f"{sha}^{{commit}}").returncode == 0
 
 
-def ranges(lines, remote):
-    """Rozsahy commitů pro `git log`, jeden za každý pushovaný ref."""
+def pushed(lines):
+    """(lokální sha, vzdálený sha) každého refu, který push posílá."""
     for line in lines:
         parts = line.split()
-        if len(parts) != 4:
-            continue
-        _, local, _, remote_sha = parts
-        if is_zero(local):
-            continue  # mazání refu nic neposílá
-        if is_zero(remote_sha) or not known(remote_sha):
-            yield f"{local} --not --remotes={remote}"
-        else:
-            yield f"{remote_sha}..{local}"
+        if len(parts) == 4 and not is_zero(parts[1]):  # mazání refu nic neposílá
+            yield parts[1], parts[3]
+
+
+def peel(sha):
+    """Commit, na který ref ukazuje; blob ani strom gitleaks v režimu git nečte."""
+    done = git("rev-parse", "--verify", "-q", f"{sha}^{{commit}}")
+    if done.returncode:
+        kind = git("cat-file", "-t", sha).stdout.strip() or "neznámý objekt"
+        raise Stop(
+            f"ref ukazuje na {kind} {sha[:12]}, hook prověří jen commit nebo tag"
+        )
+    return done.stdout.strip()
+
+
+def excluded(remote_sha, remote):
+    """Commity, které remote už má: jeho dosavadní stav refu, u nového refu sledované větve."""
+    if not is_zero(remote_sha) and known(remote_sha):
+        return [remote_sha]
+    out = checked("for-each-ref", "--format=%(objectname)", f"refs/remotes/{remote}/")
+    return sorted(set(out.split()))
+
+
+def scannable(opts):
+    """Kolik commitů rozsahu gitleaks projde: ne-merge s textovou změnou, která není smazání.
+
+    Tak počítá gitleaks – merge v `git log -p` diff nemá, binární, smazaný,
+    jen přejmenovaný nebo prázdný soubor nemá řádky ke čtení.
+    """
+    out = checked(
+        "log", "--no-merges", "--diff-filter=d", "--numstat", "--format=%x00%H", *opts
+    )
+    return sum(1 for chunk in out.split("\x00")[1:] if has_text_change(chunk))
+
+
+def has_text_change(chunk):
+    for line in chunk.splitlines()[1:]:
+        cols = line.split("\t")
+        if len(cols) >= 3 and cols[0] != "-" and int(cols[0]) + int(cols[1]) > 0:
+            return True
+    return False
+
+
+def scan(gitleaks, root, opts):
+    """Pustí gitleaks nad rozsahem; nález, chyba i neúplný sken push zastaví."""
+    expected = scannable(opts)
+    done = subprocess.run(
+        [
+            gitleaks,
+            "git",
+            "--no-banner",
+            "--no-color",
+            "--redact",
+            "--log-opts",
+            " ".join(opts),
+            root,
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    output = done.stdout + done.stderr
+    if done.returncode:
+        sys.stderr.write(output)
+        if "leaks found" in output:
+            raise Stop(
+                "v pushovaných commitech je nález. Skutečné tajemství z historie "
+                "odstraň a vyměň; falešný poplach zapiš otiskem do .gitleaksignore."
+            )
+        raise Stop(f"gitleaks skončil chybou (kód {done.returncode}), výstup výš.")
+    scanned = SCANNED.search(output)
+    if not scanned or int(scanned.group(1)) != expected:
+        sys.stderr.write(output)
+        got = scanned.group(1) if scanned else "?"
+        raise Stop(
+            f"gitleaks prošel {got} z {expected} commitů, zbytek nikdo nezkontroloval "
+            "(nejspíš selhal git uvnitř gitleaks, výstup výš)."
+        )
+
+
+def check_ref(gitleaks, root, local, remote_sha, remote):
+    commit = peel(local)
+    excludes = excluded(remote_sha, remote)
+    opts = [commit, "--not", *excludes] if excludes else [commit]
+    if checked("rev-list", "--max-count=1", *opts).strip():
+        scan(gitleaks, root, opts)
+
+
+def find_gitleaks():
+    gitleaks = shutil.which("gitleaks")
+    if not gitleaks:
+        raise Stop(
+            "gitleaks není nainstalovaný, tajemství v pushi nikdo "
+            "nezkontroloval. Nainstaluj ho: brew install gitleaks"
+        )
+    return gitleaks
 
 
 def main(argv, stdin):
     remote = argv[1] if len(argv) > 1 else "origin"
-    todo = list(ranges(stdin.read().splitlines(), remote))
-    if not todo:
+    refs = list(pushed(stdin.read().splitlines()))
+    if not refs:
         return 0
-    gitleaks = shutil.which("gitleaks")
-    if not gitleaks:
-        print(
-            f"{BLOCKED}: gitleaks není nainstalovaný, tajemství v pushi nikdo "
-            "nezkontroloval. Nainstaluj ho: brew install gitleaks",
-            file=sys.stderr,
-        )
+    try:
+        gitleaks = find_gitleaks()
+        root = checked("rev-parse", "--show-toplevel").strip()
+        for local, remote_sha in refs:
+            check_ref(gitleaks, root, local, remote_sha, remote)
+    except Stop as stop:
+        print(f"{BLOCKED}: {stop}", file=sys.stderr)
         return 1
-    root = subprocess.run(
-        ["git", "rev-parse", "--show-toplevel"],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
-    for log_opts in todo:
-        done = subprocess.run(
-            [gitleaks, "git", "--no-banner", "--redact", "--log-opts", log_opts, root],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if done.returncode != 0:
-            sys.stderr.write(done.stdout + done.stderr)
-            print(
-                f"{BLOCKED}: v pushovaných commitech ({log_opts}) je nález. "
-                "Skutečné tajemství z historie odstraň a vyměň; falešný poplach "
-                "zapiš otiskem do .gitleaksignore.",
-                file=sys.stderr,
-            )
-            return 1
     return 0
 
 
