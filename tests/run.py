@@ -35,7 +35,14 @@ def test_env(tmp):
     home = Path(tmp) / "home"
     home.mkdir()
     (home / ".claude").symlink_to(ROOT)
-    return dict(os.environ, HOME=str(home))
+    env = dict(os.environ, HOME=str(home))
+    # Ve worktree na tomtéž stroji platí dál skutečná git konfigurace, stejně jako
+    # při běhu v `~/.claude` – jinak test nasazení globálních hooků hlásí nenasazený
+    # hook, který nasazený je. CI zůstává s čistou konfigurací runneru.
+    gitconfig = Path.home() / ".gitconfig"
+    if not os.environ.get("CI") and gitconfig.is_file():
+        env["GIT_CONFIG_GLOBAL"] = str(gitconfig)
+    return env
 
 
 def run(module, env=None):
@@ -55,7 +62,10 @@ def main():
     if not modules:
         print("V tests/ není žádný test_*.py – nespustil jsem nic.")
         return 1
-    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as pool:
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as pool,
+    ):
         env = test_env(tmp)
         results = list(pool.map(lambda m: run(m, env), modules))
     failed = [r for r in results if r[1] != 0]
