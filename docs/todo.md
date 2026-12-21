@@ -299,7 +299,6 @@
 
 Podklad: `research/bypass/ci.md`, případy v reprodukcích tamtéž (agentův skript se přenese do `tests/test_ci.py`). Každá oprava dostane test v `tests/test_ci.py` nebo `tests/test_semgrep.py` (oba směry) a řádek v `standards/bypass.md`.
 
-- **Obsahový projekt s `push` i `pull_request` bez filtru a k tomu `schedule` se odmítne**, přestože docstring říká, že denní běh „smí“ místo nich. Jsou-li `push` a `pull_request` bez filtru, `schedule` je jen navíc a nekontroluje se. `.github/caller.py`.
 - **Cron hlídá jen den, měsíc a den v týdnu.** Dorovnat na `skills/project/checks.md` („minuta mimo celou hodinu“) a na „jednou denně“ z docstringu: minuta jedno číslo 1–59, hodina jedno číslo 0–23; neplatný cron, `*`, krok i minuta 0 odmítnout. `.github/caller.py`.
 - **Obsahový projekt se pozná podle existence adresáře `.tests`** – projde i prázdný (git ho nenese, takže lokálně projde a v CI spadne) a symlink. Obsahový = v `.tests/` leží aspoň jeden trackovaný soubor (`git ls-files`). `.github/caller.py`.
 - **Soubor mimo UTF-8 shodí `caller.py` tracebackem s kódem 1**, stejným jako nález. Chybu čtení vracet jako chybu volání (kód 2) s hláškou. `.github/caller.py`.

@@ -25,9 +25,11 @@ Hlídá:
    osekané `on:` vypne CI tiše a soubor dál vypadá platně. **Obsahový
    projekt** (testy ve skrytém `.tests/` v kořeni, `~/Context/Coding/quality.md`)
    smí místo nich běžet jednou denně: `on.schedule` s cronem, který platí
-   každý den, a k tomu `workflow_dispatch`. Nic se z něj nenasazuje a testy
-   běží lokálně po každé odpovědi, takže den zpoždění nic nerozbije a ušetří
-   minuty Actions, které se počítají po každém pushi,
+   každý den, a k tomu `workflow_dispatch`; běží-li vedle něj `push`
+   i `pull_request` bez filtru, je `schedule` jen navíc a neposuzuje se.
+   Nic se z obsahového projektu nenasazuje a testy běží lokálně po každé
+   odpovědi, takže den zpoždění nic nerozbije a ušetří minuty Actions,
+   které se počítají po každém pushi,
 3. workflow ani job bez `if` a bez `continue-on-error`,
 4. `permissions: contents: read` na úrovni workflow a nikde právo k zápisu
    (`write`, `write-all`) – volaný workflow oprávnění dědí, takže tady se
@@ -353,12 +355,14 @@ def trigger_problems(doc, content=False):
     on = events(doc)
     if not on:
         return ["chybí blok `on:` – CI se nespouští"]
-    found = narrowing(on)
-    if content and "schedule" in on:
-        return found + daily_problems(on)
-    return found + [
+    found = narrowing(on) + [
         f"nespouští se na {t}" for t in ("push", "pull_request") if t not in on
     ]
+    # Běží-li `push` i `pull_request` bez filtru, je `schedule` jen navíc;
+    # denní běh se posuzuje, až když má obsahový projekt nahradit je.
+    if found and content and "schedule" in on:
+        return daily_problems(on)
+    return found
 
 
 def claims_write(permissions):

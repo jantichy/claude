@@ -533,6 +533,36 @@ NOTATION = {
         1,
         "zúžený filtrem `branches:`",
     ),
+    "obsah: push a pull_request bez filtru, k tomu týdenní cron": (
+        True,
+        "on:\n  push:\n  pull_request:\n  schedule:\n    - cron: '17 4 * * 1'\n"
+        + PERM
+        + JOB,
+        0,
+        "",
+    ),
+    "obsah: push a pull_request bez filtru, denní cron bez ručního spuštění": (
+        True,
+        "on:\n  push:\n  pull_request:\n  schedule:\n    - cron: '17 4 * * *'\n"
+        + PERM
+        + JOB,
+        0,
+        "",
+    ),
+    "obsah: zúžený push a týdenní cron": (
+        True,
+        "on:\n  push:\n    branches:\n      - main\n  pull_request:\n  schedule:\n"
+        "    - cron: '17 4 * * 1'\n  workflow_dispatch:\n" + PERM + JOB,
+        1,
+        "neběží každý den",
+    ),
+    "obsah: zúžený push a denní cron": (
+        True,
+        "on:\n  push:\n    branches:\n      - main\n  pull_request:\n  schedule:\n"
+        "    - cron: '17 4 * * *'\n  workflow_dispatch:\n" + PERM + JOB,
+        0,
+        "",
+    ),
     "`pull_request` jen při zavření PR": (
         False,
         "on:\n  push:\n  pull_request:\n    types:\n      - closed\n" + PERM + JOB,
