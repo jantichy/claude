@@ -125,10 +125,12 @@ def scannable(opts):
 
 
 def has_text_change(chunk):
+    """Má commit řádek `--numstat` se změnou textu? Binární soubor má `-`."""
     for line in chunk.splitlines()[1:]:
         cols = line.split("\t")
-        if len(cols) >= 3 and cols[0] != "-" and int(cols[0]) + int(cols[1]) > 0:
-            return True
+        if len(cols) >= 3 and cols[0].isdigit() and cols[1].isdigit():
+            if int(cols[0]) + int(cols[1]) > 0:
+                return True
     return False
 
 
