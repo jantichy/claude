@@ -92,6 +92,7 @@ Hook při pushi na GitHub zjistí, jestli je repozitář veřejný, a projde odc
 | Projekt si zkopíruje `contract.yml` k sobě, osekne ho a volá lokální cestou `./.github/workflows/contract.yml` | `caller.py` přijme lokální cestu jen u workflow, který leží v témže stromu jako on sám – tedy jen v tomhle repozitáři; v projektu je to nález | hlídáno, `tests/test_ci.py` |
 | Zúžit `pull_request` na vybrané akce (`types: [closed]` – kontrola poběží až po zavření PR) | `caller.py` bere `types` jako zužující filtr stejně jako `branches` nebo `paths` | hlídáno, `tests/test_ci.py` |
 | Obsahový projekt nahradí běh po pushi plánem, který neběží každý den | `caller.py` posuzuje `schedule`, jakmile `push` nebo `pull_request` chybí či je zúžený: cron musí platit každý den a vedle něj stát `workflow_dispatch`. Běží-li oba bez filtru, je `schedule` jen navíc a nehodnotí se – obsahový projekt tak není přísnější než vývojový | hlídáno, `tests/test_ci.py` |
+| Denní cron, který běží častěji, v celou hodinu, nebo vůbec (`* 4 * * *`, `17 */2 * * *`, `0 0 * * *`, `0 25 * * *`) | `caller.py` chce minutu jako jedno číslo 1–59, hodinu jako jedno číslo 0–23 a zbytek `* * *` | hlídáno, `tests/test_ci.py` |
 
 ## Zastavení destruktivního git příkazu (`git-guard.py` jako `PreToolUse` hook)
 

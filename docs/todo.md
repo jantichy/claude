@@ -299,7 +299,6 @@
 
 Podklad: `research/bypass/ci.md`, případy v reprodukcích tamtéž (agentův skript se přenese do `tests/test_ci.py`). Každá oprava dostane test v `tests/test_ci.py` nebo `tests/test_semgrep.py` (oba směry) a řádek v `standards/bypass.md`.
 
-- **Cron hlídá jen den, měsíc a den v týdnu.** Dorovnat na `skills/project/checks.md` („minuta mimo celou hodinu“) a na „jednou denně“ z docstringu: minuta jedno číslo 1–59, hodina jedno číslo 0–23; neplatný cron, `*`, krok i minuta 0 odmítnout. `.github/caller.py`.
 - **Obsahový projekt se pozná podle existence adresáře `.tests`** – projde i prázdný (git ho nenese, takže lokálně projde a v CI spadne) a symlink. Obsahový = v `.tests/` leží aspoň jeden trackovaný soubor (`git ls-files`). `.github/caller.py`.
 - **Soubor mimo UTF-8 shodí `caller.py` tracebackem s kódem 1**, stejným jako nález. Chybu čtení vracet jako chybu volání (kód 2) s hláškou. `.github/caller.py`.
 - **Varování „posuň SHA v `uses:`“ nesleduje `.github/caller.py` ani `.github/gitleaksignore.py`**, přestože je projekty pouštějí z připnutého klonu – oprava ani denní režim se do připnutého projektu nedostanou a nic na to neupozorní. Doplnit oba do výčtu v `.github/workflows/contract.yml` a do týchž výčtů v `standards/bypass.md` a `skills/project/checks.md`.

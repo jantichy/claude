@@ -446,6 +446,21 @@ NOTATION = {
     "cron s komentářem za uvozovkou": (True, daily_with("'17 4 * * *' # denně"), 0, ""),
     "cron bez uvozovek s komentářem": (True, daily_with("17 4 * * * # denně"), 0, ""),
     "cron ve dvojitých uvozovkách": (True, daily_with('"17 4 * * *"'), 0, ""),
+    # Cron, který neběží jednou denně mimo celou hodinu, nebo neběží vůbec.
+    "cron v celou hodinu": (True, daily_with("'0 0 * * *'"), 1, "minuta"),
+    "cron každou minutu": (True, daily_with("'* * * * *'"), 1, "minuta"),
+    "cron každou minutu jedné hodiny": (True, daily_with("'* 4 * * *'"), 1, "minuta"),
+    "cron s krokem v minutě": (True, daily_with("'*/30 4 * * *'"), 1, "minuta"),
+    "cron s minutou 60": (True, daily_with("'60 4 * * *'"), 1, "minuta"),
+    "cron s nečitelnou minutou": (True, daily_with("'x y * * *'"), 1, "minuta"),
+    "cron s hodinou 25": (True, daily_with("'17 25 * * *'"), 1, "hodina"),
+    "cron dvakrát denně výčtem": (True, daily_with("'17 4,16 * * *'"), 1, "hodina"),
+    "cron s krokem v hodině": (True, daily_with("'17 */2 * * *'"), 1, "hodina"),
+    "cron se čtyřmi poli": (True, daily_with("'17 4 * *'"), 1, "pět polí"),
+    "cron s krokem ve dni": (True, daily_with("'17 4 */1 * *'"), 1, "každý den"),
+    "cron s rozsahem dnů v týdnu": (True, daily_with("'17 4 * * 0-6'"), 1, "každý den"),
+    "cron v minutu 1 a hodinu 0": (True, daily_with("'1 0 * * *'"), 0, ""),
+    "cron v minutu 59 a hodinu 23": (True, daily_with("'59 23 * * *'"), 0, ""),
     "dva denní crony": (
         True,
         "on:\n  schedule:\n    - cron: '17 4 * * *'\n    - cron: '17 16 * * *'\n"
@@ -554,7 +569,7 @@ NOTATION = {
         "on:\n  push:\n    branches:\n      - main\n  pull_request:\n  schedule:\n"
         "    - cron: '17 4 * * 1'\n  workflow_dispatch:\n" + PERM + JOB,
         1,
-        "neběží každý den",
+        "každý den",
     ),
     "obsah: zúžený push a denní cron": (
         True,

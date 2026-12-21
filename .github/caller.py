@@ -24,8 +24,10 @@ Hlídá:
 2. spouštěče `push` a `pull_request` přímo pod `on` bez zužujícího filtru –
    osekané `on:` vypne CI tiše a soubor dál vypadá platně. **Obsahový
    projekt** (testy ve skrytém `.tests/` v kořeni, `~/Context/Coding/quality.md`)
-   smí místo nich běžet jednou denně: `on.schedule` s cronem, který platí
-   každý den, a k tomu `workflow_dispatch`; běží-li vedle něj `push`
+   smí místo nich běžet jednou denně: `on.schedule` s cronem, jehož minuta
+   je jedno číslo 1–59 (v celou hodinu GitHub plánované běhy zdržuje),
+   hodina jedno číslo 0–23 a den v měsíci, měsíc i den v týdnu `*`, a k tomu
+   `workflow_dispatch`; běží-li vedle něj `push`
    i `pull_request` bez filtru, je `schedule` jen navíc a neposuzuje se.
    Nic se z obsahového projektu nenasazuje a testy běží lokálně po každé
    odpovědi, takže den zpoždění nic nerozbije a ušetří minuty Actions,
@@ -313,11 +315,27 @@ def events(doc):
     return on if isinstance(on, dict) else {}
 
 
+def number(field, low, high):
+    """Pole cronu je jedno číslo v mezích – ne `*`, výčet, rozsah ani krok."""
+    return re.fullmatch(r"[0-9]{1,2}", field) is not None and low <= int(field) <= high
+
+
 def cron_problems(cron):
+    """Jednou denně: minuta 1–59 (v celou hodinu GitHub plánované běhy
+    zdržuje), hodina 0–23, den v měsíci, měsíc i den v týdnu `*`."""
     fields = cron.split()
-    if len(fields) != 5 or fields[2:] != ["*", "*", "*"]:
-        return [f"cron `{cron}` neběží každý den"]
-    return []
+    if len(fields) != 5:
+        return [f"cron `{cron}` nemá pět polí – GitHub ho nespustí"]
+    found = []
+    if not number(fields[0], 1, 59):
+        found.append(f"cron `{cron}`: minuta má být jedno číslo 1–59")
+    if not number(fields[1], 0, 23):
+        found.append(f"cron `{cron}`: hodina má být jedno číslo 0–23")
+    if fields[2:] != ["*", "*", "*"]:
+        found.append(
+            f"cron `{cron}`: den v měsíci, měsíc i den v týdnu mají být `*` – každý den"
+        )
+    return found
 
 
 def daily_problems(on):
