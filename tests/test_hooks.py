@@ -296,6 +296,10 @@ class WorktreeLocalState(unittest.TestCase):
         (self.container / ".git").write_text("gitdir: ./.bare\n")
         self.add_worktree("main", "main", new_branch=False)
         self.main = self.container / "main"
+        # Identita i v klonu: bez ní commit na runneru bez globální konfigurace
+        # selže a test by měřil větev bez commitu.
+        git(self.main, "config", "user.email", "t@t")
+        git(self.main, "config", "user.name", "t")
         (self.main / ".env").write_text("SECRET=x\n")
         (self.main / ".env.production").write_text("SECRET=y\n")
         (self.main / ".env.local").write_text("PORT=3000\n")
@@ -391,7 +395,8 @@ class WorktreeLocalState(unittest.TestCase):
         git(self.main, "checkout", "-q", "-b", "with-local")
         (self.main / ".env.local").write_text("PORT=4000\n")
         git(self.main, "add", "-f", ".env.local")
-        git(self.main, "commit", "-qm", "local")
+        c = git(self.main, "commit", "-qm", "local")
+        self.assertEqual(c.returncode, 0, c.stderr)
         git(self.main, "checkout", "-q", "main")
         saved.rename(self.main / ".env.local")
         v = git(
