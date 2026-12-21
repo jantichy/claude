@@ -155,6 +155,15 @@ class LeaksOnPush(unittest.TestCase):
         self.commit({"config.txt": f"token = {fake_token()}\n"}, "tajemství")
         self.assertBlocked(self.push("main"))
 
+    def test_finding_shows_fingerprint_but_not_secret(self):
+        """Hláška radí zapsat otisk – musí ho ukázat; tajemství samo do výstupu nesmí."""
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "tajemství")
+        done = self.push("main")
+        self.assertBlocked(done)
+        sha = self.git(self.repo, "rev-parse", "HEAD").stdout.strip()
+        self.assertIn(f"Fingerprint: {sha}:config.txt:", done.stderr)
+        self.assertNotIn(fake_token(), done.stderr)
+
     def test_secret_on_new_branch_is_blocked(self):
         self.git(self.repo, "checkout", "-q", "-b", "feature")
         self.commit({"config.txt": f"token = {fake_token()}\n"}, "tajemství")

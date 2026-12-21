@@ -58,6 +58,7 @@ Hook při každém pushi, v každém repozitáři, pustí gitleaks nad commity, 
 | Necommitnutá výjimka – `.gitleaksignore` nebo `.gitleaks.toml` jen v pracovním stromu | Výjimky se čtou z pushovaného commitu, gitleaks dostane repozitář přes `GIT_DIR` a pracovní strom nevidí | hlídáno, `tests/test_leaks.py` |
 | Nová větev do jiného remote po `git remote set-url` nebo s `pushurl` jinam – sledované větve starého tvrdí, že historie tam už je | U nového refu se vylučuje jen to, co má cílový remote podle `git ls-remote` (`githooks/remote.py`) | hlídáno, `tests/test_leaks.py` |
 | Tajemství v popisu commitu nebo ve zprávě anotovaného tagu – gitleaks čte jen diff | Popisy commitů rozsahu a zpráva tagu jdou přes `gitleaks stdin`; falešný poplach tam vyjme jen allowlist v `.gitleaks.toml`, otisk ne. CI je nečte. | hlídáno, `tests/test_leaks.py` |
+| Hláška bez otisku svádí obejít falešný poplach `--no-verify` místo výjimky | Nález se vypisuje s otiskem, souborem a pravidlem, tajemství redigované | hlídáno, `tests/test_leaks.py` |
 | Push z holého repozitáře (kořen kontejneru, `--mirror`) hook shodil, takže svádí k `--no-verify` | Hook pracovní strom nepotřebuje | hlídáno, `tests/test_leaks.py` |
 | Tajemství už na remote leží (pushnuté dřív, jinou cestou) | Nic – hook prochází jen nové commity | **accepted**: na remote ho najde CI; hook má zastavit nový únik, ne opakovaně hlásit starý. |
 | Druh tajemství, který pravidla gitleaks neznají | Nic | **accepted**: kontrola je tak úplná jako sada pravidel gitleaks. |

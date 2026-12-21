@@ -181,6 +181,8 @@ def run_gitleaks(ctx, mode, *args, text=None):
             mode,
             "--no-banner",
             "--no-color",
+            # Otisk, soubor a pravidlo do hlášky; tajemství samo ne.
+            "--verbose",
             "--redact",
             *ctx[mode],
             *args,
