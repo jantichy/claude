@@ -86,6 +86,12 @@ Běží-li dev server ve víc větvích, potřebuje každý worktree vlastní po
 
 **Nikdy nemerguj sám od sebe.** Po dokončení zadání commitni (má-li projekt autocommit), řekni, co je hotové, a zůstaň ve worktree – větev žije napříč prompty i session. Merguje se jen na výslovný pokyn („přimerguj to“, „ukliď tu větev“, volba v `/end`); nejednoznačný pokyn si ověř. Jiná věc = další worktree vedle, ne merge té rozdělané.
 
+## Natažení hlavní větve
+
+Hlavní větev se do rozdělané větve natahuje opakovaně – při založení, v `/merge` i na pokyn uživatele („přimerguj sem main“). Pro každé natažení, ať ho vede `/merge`, nebo ne:
+
+**Při kolizi pořadového čísla ustupuje větev, číslo z hlavní větve se nemění.** Přidělí-li dvě větve nezávisle totéž číslo (kapitola `decisions.md`, migrace databáze, položka číslovaného katalogu), přečísluje se záznam, který je jen ve větvi, i s odkazy na něj. Číslo z hlavní větve už znají ostatní větve a souběžné session, u migrace i nasazená databáze – jeho změna ve větvi vyrobí novou kolizi u každé z nich a při dalším natažení i ve větvi samé. Kolidují-li dva záznamy, z nichž ani jeden v hlavní větvi není, přečísluje se ten s menším počtem odkazů. *Zamítnuto:* rozhodovat vždy počtem odkazů – při těsném počtu přečísluje záznam z hlavní větve.
+
 ## Dokončení větve
 
 *Jen na výslovný pokyn.* Postup drží `/merge` (`~/.claude/skills/merge/SKILL.md`); z layoutu plyne navíc:
