@@ -331,6 +331,55 @@ class LeaksOnPush(unittest.TestCase):
         self.git(self.repo, "tag", "-a", "v1", "-m", "vydání 1")
         self.assertPassed(self.push("v1"))
 
+    # --- merge commit: jen řádky, které přidal sám --------------------------
+
+    def start_merge(self, branch_files):
+        """Větev `side` s `branch_files`, souběžná změna v `main` a merge bez commitu."""
+        self.git(self.repo, "checkout", "-q", "-b", "side")
+        self.commit(branch_files, "větev")
+        self.git(self.repo, "checkout", "-q", "main")
+        self.commit({"main.txt": "hlavní\n"}, "hlavní")
+        self.git(self.repo, "merge", "-q", "--no-ff", "--no-commit", "side")
+
+    def test_secret_added_only_by_merge_is_blocked(self):
+        """Zlý merge: soubor, který nemá žádný rodič."""
+        self.start_merge({"side.txt": "větev\n"})
+        (self.repo / "config.txt").write_text(f"token = {fake_token()}\n")
+        self.commit({}, "merge")
+        done = self.push("main")
+        self.assertBlocked(done)
+        self.assertIn("přidal až merge", done.stderr)
+
+    def test_secret_in_conflict_resolution_is_blocked(self):
+        """Řádek dopsaný při merge do souboru, který větev mění – soubor je
+        v kombinovaném diffu i se řádky převzatými z větve."""
+        self.start_merge({"readme.txt": "projekt\nvětev\n"})
+        (self.repo / "readme.txt").write_text(
+            f"projekt\nvětev\ntoken = {fake_token()}\n"
+        )
+        self.commit({}, "merge")
+        self.assertBlocked(self.push("main"))
+
+    def test_merge_of_branch_with_excepted_secret_passes(self):
+        """Tajemství vyjmuté otiskem ve větvi pod merge commitem znovu nevyskočí,
+        ani v konfliktu, kde ho kombinovaný diff ukáže vedle řádku z `main`."""
+        self.commit({"doc.txt": "začátek\nkonec\n"}, "dokument")
+        self.git(self.repo, "checkout", "-q", "-b", "side")
+        secret = f"token = {fake_token()}\n"
+        self.commit({"doc.txt": f"začátek\n{secret}konec\n"}, "ukázka v článku")
+        self.commit({".gitleaksignore": self.fingerprints()}, "výjimka")
+        self.git(self.repo, "checkout", "-q", "main")
+        self.commit({"doc.txt": "začátek\nhlavní\nkonec\n"}, "hlavní")
+        self.git(self.repo, "merge", "-q", "side", check=False)  # konflikt
+        self.commit({"doc.txt": f"začátek\nhlavní\n{secret}konec\n"}, "merge")
+        diff = self.git(self.repo, "diff-tree", "--cc", "HEAD").stdout
+        self.assertIn(
+            "\n+ token",
+            diff,
+            "řádek z větve v kombinovaném diffu není – test nic neměří",
+        )
+        self.assertPassed(self.push("main"))
+
     def test_untracked_config_does_not_silence_message_scan(self):
         """`gitleaks stdin` hledá `.gitleaks.toml` v pracovním adresáři."""
         self.commit({"a.txt": "čisté\n"}, f"nastavení, token {fake_token()}")

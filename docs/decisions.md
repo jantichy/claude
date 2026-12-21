@@ -2992,6 +2992,8 @@ Závěr `/slim` hlásil součet proti mezi Claude Code (150 000), kterou `measur
 
 **Zamítnuto – nechat jen CI:** chytí tajemství až po úniku. **Zamítnuto – gitleaks před commitem:** zastavil by i lokální rozdělanou práci, která nikam neodchází; push je chvíle, kdy data opouštějí stroj.
 
+**Merge commit, rozhodl uživatel 21. 12. 2026.** Gitleaks čte `git log -p` a merge v něm diff nemá, takže tajemství přidané při řešení konfliktu prošlo; kombinovaný diff (`--cc`) gitleaks nepřečte. Hook proto z každého merge commitu v rozsahu bere jen řádky, které merge přidal sám vůči všem rodičům (`git diff-tree --cc`), a pouští je přes `gitleaks stdin` – otiskem se tam nález vyjmout nedá. CI zůstává bez kontroly merge (`standards/bypass.md`), totéž se v něm dá pustit později. **Zamítnuto – `--log-opts "-m --first-parent"`:** merge porovná s první rodičovskou větví celý, takže tajemství vyjmuté otiskem ve větvi by pod merge commitem vyskočilo znovu a v CI by naráz zčervenaly staré merge ve všech projektech s výjimkami.
+
 ### Sada pravidel semgrepu je připnutá na commit
 
 **Rozhodnuto 21. 12. 2026, na pokyn uživatele.** Sdílený workflow připínal verzi semgrepu, ale sadu `p/owasp-top-ten` stahoval z registru pokaždé aktuální. Když do ní přibylo pravidlo, CI projektů zčervenalo bez jediné změny v nich – stejná vada, kvůli které workflow odmítá volání přes pohyblivý ref.

@@ -13,8 +13,9 @@ sledovaných větví (`githooks/remote.py`). Výjimky (`.gitleaksignore`,
 čte z commitu taky. Pracovní strom hook nepotřebuje, takže stejně funguje
 push z holého repozitáře (kořen kontejneru ve worktree layoutu, `--mirror`).
 
-Gitleaks v režimu git čte jen diffy. Popisy commitů z rozsahu a zprávu
-pushovaného anotovaného tagu proto hook pouští zvlášť přes `gitleaks stdin`;
+Gitleaks v režimu git čte jen diffy, a u merge commitu ani ty. Popisy commitů
+z rozsahu, zprávu pushovaného anotovaného tagu a řádky, které merge commit
+přidal sám (v žádném rodiči nejsou), proto hook pouští zvlášť přes `gitleaks stdin`;
 nález v nich otisk v `.gitleaksignore` nevyjme (nese jen pravidlo a řádek),
 falešný poplach jen allowlist v `.gitleaks.toml`.
 
@@ -244,6 +245,33 @@ def scan_text(ctx, where, text):
         )
 
 
+def merge_additions(opts):
+    """Řádky, které merge commity rozsahu přidaly samy – nejsou v žádném rodiči.
+
+    V `git log -p`, ze kterého čte gitleaks, merge diff nemá, takže tajemství
+    přidané při řešení konfliktu by prošlo. Řádky, které merge převzal z větve,
+    se neberou: tam je gitleaks viděl u jejich commitu, i s výjimkami.
+    """
+    added = []
+    for merge in checked("rev-list", "--merges", *opts).split():
+        diff = checked("diff-tree", "--cc", "--no-color", "--no-ext-diff", merge)
+        added += added_by_all_parents(diff)
+    return "\n".join(added)
+
+
+def added_by_all_parents(diff):
+    """Z kombinovaného diffu řádky se znaménkem `+` ve sloupci každého rodiče."""
+    added, width = [], 0
+    for line in diff.splitlines():
+        if line.startswith("diff "):
+            width = 0  # hlavička souboru až do prvního `@@@`
+        elif line.startswith("@@"):
+            width = len(line) - len(line.lstrip("@")) - 1
+        elif width and line[:width] == "+" * width:
+            added.append(line[width:])
+    return added
+
+
 def check_ref(gitleaks, git_dir, local, remote_sha, url):
     commit = peel(local)
     excludes = excluded(remote_sha, url)
@@ -258,6 +286,7 @@ def check_ref(gitleaks, git_dir, local, remote_sha, url):
         if has_commits:
             scan(ctx, opts)
             scan_text(ctx, "popisech commitů", checked("log", "--format=%B", *opts))
+            scan_text(ctx, "řádcích, které přidal až merge", merge_additions(opts))
         if is_tag:
             scan_text(ctx, "zprávě tagu", checked("cat-file", "tag", local))
 
