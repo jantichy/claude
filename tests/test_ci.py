@@ -237,16 +237,21 @@ class ReusableWorkflow(unittest.TestCase):
     def test_security_steps_are_present(self):
         for step, invocation in (
             ("gitleaks", '"$RUNNER_TEMP/gitleaks" detect'),
-            ("semgrep", "semgrep --config"),
+            ("semgrep", 'semgrep $(cat "$RUNNER_TEMP/semgrep.args") --error'),
         ):
             with self.subTest(step=step):
                 self.assertIn(
                     invocation, self.body(), f"ve workflow se nespouští krok {step}"
                 )
-        self.assertNotIn(
-            "--quiet --error",
+        self.assertNotRegex(
             self.body(),
+            r"semgrep \$\(cat [^\n]*--quiet",
             "semgrep s `--quiet` nerozliší nulu nálezů od nuly prohledaných souborů",
+        )
+        self.assertNotRegex(
+            self.body(),
+            r"--config[ =]+p/",
+            "sada pravidel z registru není připnutá – CI zčervená bez změny v projektu",
         )
 
     def test_does_not_copy_commands(self):
@@ -592,8 +597,20 @@ class WorkflowMutation(unittest.TestCase):
             self.reports(
                 ReusableWorkflow,
                 lambda s: s.replace(
-                    "semgrep --config p/owasp-top-ten --error",
-                    "semgrep --config p/owasp-top-ten --quiet --error",
+                    'semgrep.args") --error',
+                    'semgrep.args") --quiet --error',
+                ),
+                "test_security_steps_are_present",
+            )
+        )
+
+    def test_registry_ruleset_is_reported(self):
+        self.assertTrue(
+            self.reports(
+                ReusableWorkflow,
+                lambda s: s.replace(
+                    'semgrep $(cat "$RUNNER_TEMP/semgrep.args") --error',
+                    'semgrep $(cat "$RUNNER_TEMP/semgrep.args") --config p/owasp-top-ten --error',
                 ),
                 "test_security_steps_are_present",
             )

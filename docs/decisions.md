@@ -2992,3 +2992,11 @@ Závěr `/slim` hlásil součet proti mezi Claude Code (150 000), kterou `measur
 
 **Zamítnuto – nechat jen CI:** chytí tajemství až po úniku. **Zamítnuto – gitleaks před commitem:** zastavil by i lokální rozdělanou práci, která nikam neodchází; push je chvíle, kdy data opouštějí stroj.
 
+### Sada pravidel semgrepu je připnutá na commit
+
+**Rozhodnuto 21. 12. 2026, na pokyn uživatele.** Sdílený workflow připínal verzi semgrepu, ale sadu `p/owasp-top-ten` stahoval z registru pokaždé aktuální. Když do ní přibylo pravidlo, CI projektů zčervenalo bez jediné změny v nich – stejná vada, kvůli které workflow odmítá volání přes pohyblivý ref.
+
+**Rozhodnutí:** `.github/semgrep.lock` drží commit veřejného repozitáře `semgrep/semgrep-rules`, ze kterého registr pravidla bere, a seznam souborů s pravidly sady; pravidlo, které v takovém souboru leží navíc, vylučuje. CI si repozitář v tom commitu stáhne a semgrep pustí z jeho kořene, protože jinak by do ID pravidel přidal cestu ke klonu. Sada se posouvá vědomě: `.github/semgrep.py update` ověří, že pravidla v klonu se obsahem shodují s registrem, a zámek přepíše; commit ukáže, co přibylo. Projekty dostanou novou sadu, až posunou SHA sdíleného workflow – varování o zastarání na zámek upozorňuje taky.
+
+**Zamítnuto – uložit staženou sadu do repozitáře:** Semgrep Rules License v1.0 pravidla šířit nedovoluje a `~/.claude` je veřejný. **Zamítnuto – nechat registr a posouvat jen verzi semgrepu:** verze sadu neurčuje.
+

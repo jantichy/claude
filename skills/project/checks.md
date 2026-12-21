@@ -58,7 +58,7 @@ Workflow **nesmí opisovat příkazy z kontraktu ani si ho parsovat samo**. Opsa
 
 Kontrakt vypíše **`~/.claude/hooks/verify.sh --contract <project>`** ve tvaru `key<tab>command`. Je to tentýž kód, který příkazy spouští lokálně, takže umí i filtraci HTML komentářů, pojistku proti dvěma sekcím téhož jména a klíč `cwd`.
 
-**CI je napsané jednou a projekt ho jen volá.** Sdílený workflow `~/.claude/.github/workflows/contract.yml` pouští gitleaks, semgrep a kontrakt přes `verify.sh --contract` a runner `.github/run-contract.sh`. Projekt si do `.github/workflows/verify.yml` zapíše jen volání, **připnuté na 40místný SHA commitu** v `jantichy/claude` – dnešní hlavu zjistíš `git -C ~/.claude rev-parse origin/main`:
+**CI je napsané jednou a projekt ho jen volá.** Sdílený workflow `~/.claude/.github/workflows/contract.yml` pouští gitleaks, semgrep s připnutou sadou pravidel (`.github/semgrep.lock`) a kontrakt přes `verify.sh --contract` a runner `.github/run-contract.sh`. Projekt si do `.github/workflows/verify.yml` zapíše jen volání, **připnuté na 40místný SHA commitu** v `jantichy/claude` – dnešní hlavu zjistíš `git -C ~/.claude rev-parse origin/main`:
 
 ```yaml
 name: Kontroly

@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Připnutá sada pravidel semgrepu pro sdílené CI (`.github/workflows/contract.yml`).
+
+Sada `p/owasp-top-ten` se z registru stahuje pokaždé aktuální, takže CI umělo
+zčervenat bez jediné změny v projektu. Pravidla registru vznikají z veřejného
+repozitáře `semgrep/semgrep-rules`; zámek `semgrep.lock` vedle tohohle skriptu
+proto drží jeho commit a seznam souborů s pravidly sady. Samotná pravidla v něm
+neleží: licence Semgrep Rules License v1.0 je nedovoluje šířit a tenhle
+repozitář je veřejný. CI si repozitář pravidel v připnutém commitu naklonuje.
+
+Režimy:
+
+- `commit` – pro CI: vypíše připnutý commit repozitáře pravidel.
+- `args <klon>` – pro CI: ověří, že klon stojí na připnutém commitu a že
+  v něm každý soubor ze zámku je, a vypíše argumenty semgrepu po jednom na
+  řádek. Semgrep se pak pouští **z adresáře klonu** s cestami relativně k němu,
+  jinak by do ID pravidel přidal cestu ke klonu a `--exclude-rule` by neseděl.
+- `update [<klon>]` – ručně, když se má sada posunout: stáhne sadu z registru,
+  najde její pravidla v klonu (bez něj naklonuje aktuální `develop`), ověří,
+  že se obsahem shodují, a zámek přepíše. Potřebuje PyYAML:
+  `uv run --no-project --with pyyaml==6.0.2 python3 .github/semgrep.py update`.
+  Posun sady je vědomá změna – commit zámku ukáže, která pravidla přibyla.
+
+Rozhodnutí: `docs/decisions.md`, *Sada pravidel semgrepu je připnutá na commit*.
+Návratový kód: 0 v pořádku, 1 nesoulad, 2 chyba volání.
+"""
+
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+
+LOCK = Path(__file__).resolve().parent / "semgrep.lock"
+REPO = "https://github.com/semgrep/semgrep-rules"
+RULESET = "p/owasp-top-ten"
+REGISTRY = f"https://semgrep.dev/c/{RULESET}"
+HEADER = (
+    "# Připnutá sada pravidel semgrepu – vyrábí ji `.github/semgrep.py update`,\n"
+    "# ručně se needituje. `commit` je commit semgrep/semgrep-rules, `config`\n"
+    "# soubor s pravidly sady, `exclude` pravidlo, které v souboru leží navíc.\n"
+)
+
+
+class LockError(Exception):
+    pass
+
+
+def read_lock(text):
+    """Zámek → (ruleset, commit, configy, excludy)."""
+    values = {"ruleset": None, "commit": None}
+    configs, excludes = [], []
+    for number, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        key, _, value = line.partition(" ")
+        if not value or any(c.isspace() for c in value):
+            raise LockError(f"semgrep.lock:{number}: nečitelný řádek: {raw}")
+        if key in values:
+            values[key] = value
+        elif key == "config":
+            if value.startswith("/") or ".." in Path(value).parts:
+                raise LockError(f"semgrep.lock:{number}: cesta mimo klon: {value}")
+            configs.append(value)
+        elif key == "exclude":
+            excludes.append(value)
+        else:
+            raise LockError(f"semgrep.lock:{number}: neznámý klíč `{key}`")
+    if not values["commit"] or len(values["commit"]) != 40:
+        raise LockError("semgrep.lock: chybí 40místný `commit`")
+    if not configs:
+        raise LockError("semgrep.lock: žádný `config` – semgrep by nic nekontroloval")
+    return values["ruleset"], values["commit"], configs, excludes
+
+
+def write_lock(ruleset, commit, configs, excludes):
+    lines = [HEADER, f"ruleset {ruleset}", f"commit {commit}"]
+    lines += [f"config {c}" for c in sorted(configs)]
+    lines += [f"exclude {e}" for e in sorted(excludes)]
+    return "\n".join(lines) + "\n"
+
+
+def args(clone):
+    _, commit, configs, excludes = read_lock(LOCK.read_text(encoding="utf-8"))
+    head = subprocess.run(
+        ["git", "-C", str(clone), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    if head != commit:
+        raise LockError(
+            f"klon pravidel stojí na `{head or '?'}`, zámek chce `{commit}`"
+        )
+    missing = [c for c in configs if not (clone / c).is_file()]
+    if missing:
+        raise LockError(f"v klonu chybí soubory ze zámku: {', '.join(missing[:5])}")
+    out = []
+    for c in configs:
+        out += ["--config", c]
+    for e in excludes:
+        out += ["--exclude-rule", e]
+    return out
+
+
+def plan(registry, repo):
+    """Vybere soubory klonu pro pravidla sady.
+
+    `registry`: pravidla sady z registru (slovníky s `id` ve tvaru
+    `<cesta souboru s tečkami>.<id pravidla>`, jméno souboru malými písmeny).
+    `repo`: {relativní cesta souboru: [pravidla v něm]}.
+    Vrátí (configy, excludy, problémy). Exclude je ID, jak ho semgrep hlásí
+    pro soubor spuštěný z kořene klonu: adresáře s tečkami a id pravidla.
+    """
+    index = {}
+    for path, rules in repo.items():
+        stem = ".".join(Path(path).with_suffix("").parts).lower()
+        for rule in rules:
+            index[f"{stem}.{rule['id']}".lower()] = (path, rule)
+    problems, chosen = [], {}
+    for rule in registry:
+        hit = index.get(rule["id"].lower())
+        if not hit:
+            problems.append(f"pravidlo `{rule['id']}` v klonu není")
+            continue
+        path, local = hit
+        strip = lambda r: {k: v for k, v in r.items() if k not in ("id", "metadata")}  # noqa: E731
+        if strip(local) != strip(rule):
+            problems.append(f"pravidlo `{rule['id']}` se v klonu liší od registru")
+        chosen.setdefault(path, set()).add(local["id"])
+    excludes = []
+    for path, ids in chosen.items():
+        prefix = ".".join(Path(path).parts[:-1])
+        excludes += [f"{prefix}.{r['id']}" for r in repo[path] if r["id"] not in ids]
+    return sorted(chosen), sorted(excludes), problems
+
+
+def update(clone=None):
+    import yaml  # jen pro ruční posun sady, CI ho nepotřebuje
+
+    with tempfile.TemporaryDirectory() as tmp:
+        if clone is None:
+            clone = Path(tmp) / "rules"
+            subprocess.run(
+                ["git", "clone", "-q", "--depth", "1", REPO, str(clone)], check=True
+            )
+        commit = subprocess.run(
+            ["git", "-C", str(clone), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        with urllib.request.urlopen(REGISTRY, timeout=60) as response:  # noqa: S310
+            registry = yaml.safe_load(response.read())["rules"]
+        repo = {}
+        for f in sorted(clone.rglob("*.y*ml")):
+            rel = f.relative_to(clone)
+            if rel.parts[0].startswith(".") or f.name.endswith(
+                (".test.yaml", ".fixed.yaml")
+            ):
+                continue
+            try:
+                data = yaml.safe_load(f.read_text(encoding="utf-8"))
+            except yaml.YAMLError:
+                continue
+            if isinstance(data, dict) and isinstance(data.get("rules"), list):
+                repo[str(rel)] = [
+                    r for r in data["rules"] if isinstance(r, dict) and "id" in r
+                ]
+        configs, excludes, problems = plan(registry, repo)
+        if problems:
+            raise LockError("sada nejde připnout:\n  " + "\n  ".join(problems[:20]))
+        old = set()
+        if LOCK.exists():
+            old = set(read_lock(LOCK.read_text(encoding="utf-8"))[2])
+        LOCK.write_text(
+            write_lock(RULESET, commit, configs, excludes), encoding="utf-8"
+        )
+        print(
+            f"semgrep.lock: {len(registry)} pravidel v {len(configs)} souborech, "
+            f"commit {commit[:7]}; souborů přibylo {len(set(configs) - old)}, "
+            f"ubylo {len(old - set(configs))}"
+        )
+
+
+def main(argv):
+    try:
+        if len(argv) == 2 and argv[1] == "commit":
+            print(read_lock(LOCK.read_text(encoding="utf-8"))[1])
+            return 0
+        if len(argv) == 3 and argv[1] == "args":
+            print("\n".join(args(Path(argv[2]).resolve())))
+            return 0
+        if len(argv) in (2, 3) and argv[1] == "update":
+            update(Path(argv[2]).resolve() if len(argv) == 3 else None)
+            return 0
+    except LockError as e:
+        print(e, file=sys.stderr)
+        return 1
+    print(
+        "použití: semgrep.py args <klon> | semgrep.py update [<klon>]", file=sys.stderr
+    )
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

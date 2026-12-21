@@ -79,7 +79,7 @@ jobs:
           # co se v CI pouští, dozví se to tady – varováním, ne pádem, protože
           # starší verze není chyba projektu.
           behind=$(git -C "$HOME/.claude" log --oneline "$WORKFLOW_SHA..origin/HEAD" -- \
-            .github/workflows/contract.yml .github/run-contract.sh hooks/verify.sh skills/links.py skills/order.py | wc -l | tr -d ' ')
+            .github/workflows/contract.yml .github/run-contract.sh hooks/verify.sh skills/links.py skills/order.py .github/semgrep.py .github/semgrep.lock | wc -l | tr -d ' ')
           if [ "$behind" -gt 0 ]; then
             echo "::warning::od připnutého commitu se CI nebo jeho skripty změnily (počet změn: $behind) – posuň SHA v uses:"
           fi
@@ -120,8 +120,23 @@ jobs:
         # souborů z JSON výstupu a nulu odmítne.
         run: |
           python3 -m pip install --quiet semgrep==1.177.0
-          semgrep --config p/owasp-top-ten --error --metrics=off \
-            --json-output="$RUNNER_TEMP/semgrep.json" .
+          # Sada pravidel je připnutá: `.github/semgrep.lock` drží commit
+          # semgrep/semgrep-rules a soubory sady p/owasp-top-ten. Z registru by
+          # se stahovala pokaždé aktuální a CI by zčervenalo bez změny v projektu.
+          # Semgrep běží z klonu pravidel, jinak by do jejich ID přidal cestu.
+          rules="$RUNNER_TEMP/semgrep-rules"
+          commit=$(python3 "$HOME/.claude/.github/semgrep.py" commit)
+          git init --quiet "$rules"
+          git -C "$rules" fetch --quiet --depth 1 https://github.com/semgrep/semgrep-rules "$commit"
+          git -C "$rules" checkout --quiet FETCH_HEAD
+          python3 "$HOME/.claude/.github/semgrep.py" args "$rules" > "$RUNNER_TEMP/semgrep.args"
+          project="$PWD"
+          set -f
+          # Argumenty jsou cesty a ID bez mezer – `semgrep.py` jiné odmítne.
+          # shellcheck disable=SC2046
+          (cd "$rules" && semgrep $(cat "$RUNNER_TEMP/semgrep.args") --error --metrics=off \
+            --json-output="$RUNNER_TEMP/semgrep.json" "$project")
+          set +f
           scanned=$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print(len(d.get('paths',{}).get('scanned',[])))" "$RUNNER_TEMP/semgrep.json")
           echo "semgrep prohledal $scanned souborů"
           [ "$scanned" -gt 0 ] || { echo "semgrep neprohledal jediný soubor"; exit 1; }
