@@ -290,3 +290,27 @@
   **Zapsáno 2026-09-07**, protože mezera dnes není nikde přiznaná a `~/.claude/standards/rules.md`, *Zapiš i to, co vědomě nemáš*, to žádá.
 
 - **`/explain` a `AskUserQuestion` v jedné odpovědi: uživatel vysvětlení nevidí** (13. 11. 2026). Vysvětlení napsané jako text těsně před voláním `AskUserQuestion` uživatel neviděl, viděl jen dialog („Opět vypisuješ ven jen otázku a veškerý /explain si jen myslíš“). Obešlo se to tak, že vysvětlení i otázka šly jen jako text a odpověď uživatel napsal. Zvážit v `/explain`, *Fáze 3*, a v `rules.md`, *Ptej se postupně*: když stojí před dialogem delší vysvětlení, otázku položit textem, nebo vysvětlení dát do `description`/`preview`.
+
+# Mimo frontu
+
+## Rozhodnuto k zapracování
+
+### Nezávislá zkouška vrstev – CI, opravy bez ptaní
+
+Podklad: `research/bypass/ci.md`, případy v `research/bypass/caller_cases.py`. Každá oprava dostane test v `tests/test_ci.py` nebo `tests/test_semgrep.py` (oba směry) a řádek v `standards/bypass.md`.
+
+- **Lokální volání `./.github/workflows/contract.yml` projde v každém projektu.** Přijmout ho jen v repozitáři konfigurační vrstvy samotném (docstring: „z tohohle lokální cestou“); jinde je to kopie sdíleného CI, kterou má volání vyloučit. `.github/caller.py`.
+- **`pull_request: types:` se nebere jako zužující filtr** – `types: [closed]` pustí kontrolu až po zavření PR. Přidat `types` mezi zužující filtry. `.github/caller.py`.
+- **Obsahový projekt s `push` i `pull_request` bez filtru a k tomu `schedule` se odmítne**, přestože docstring říká, že denní běh „smí“ místo nich. Jsou-li `push` a `pull_request` bez filtru, `schedule` je jen navíc a nekontroluje se. `.github/caller.py`.
+- **Cron hlídá jen den, měsíc a den v týdnu.** Dorovnat na `skills/project/checks.md` („minuta mimo celou hodinu“) a na „jednou denně“ z docstringu: minuta jedno číslo 1–59, hodina jedno číslo 0–23; neplatný cron, `*`, krok i minuta 0 odmítnout. `.github/caller.py`.
+- **Obsahový projekt se pozná podle existence adresáře `.tests`** – projde i prázdný (git ho nenese, takže lokálně projde a v CI spadne) a symlink. Obsahový = v `.tests/` leží aspoň jeden trackovaný soubor (`git ls-files`). `.github/caller.py`.
+- **Soubor mimo UTF-8 shodí `caller.py` tracebackem s kódem 1**, stejným jako nález. Chybu čtení vracet jako chybu volání (kód 2) s hláškou. `.github/caller.py`.
+- **Varování „posuň SHA v `uses:`“ nesleduje `.github/caller.py` ani `.github/gitleaksignore.py`**, přestože je projekty pouštějí z připnutého klonu – oprava ani denní režim se do připnutého projektu nedostanou a nic na to neupozorní. Doplnit oba do výčtu v `.github/workflows/contract.yml` a do týchž výčtů v `standards/bypass.md` a `skills/project/checks.md`.
+- **`semgrep.py args` ověřuje jen `HEAD` klonu, ne pracovní strom** – upravený nebo symlinkovaný soubor pravidel na připnutém commitu projde. Odmítnout klon se změnou v pracovním stromu (`git status --porcelain`) a soubor pravidel, který je symlink. `.github/semgrep.py`.
+- **Dva soubory pravidel se stejnou cílovou cestou po `layout()` se tiše přepíšou.** Kolizi ohlásit jako `LockError`. `.github/semgrep.py`.
+- **`semgrep.py` padá tracebackem** u chybějícího zámku a nezapisovatelného cíle a `commit` přijme jakýchkoli 40 znaků. Chyby převést na hlášku s kódem, commit ověřit jako `[0-9a-f]{40}`. `.github/semgrep.py`.
+
+### Nezávislá zkouška vrstev – CI, rozhodnuto
+
+- **`caller.py` čte YAML regulárními výrazy, ne jako strukturu** (filtr za prázdným řádkem, v uvozovkách nebo aliasem; `push:` zanořené pod `inputs`; `uses:` uvnitř `run: |`; `contents: write` v uvozovkách, s komentářem nebo ve flow stylu; `if:` při odsazení po čtyřech mezerách; komentář na konci řádku a prázdný řádek v `on:` jako falešný poplach; `on: [push, pull_request]`, `'on':`, BOM). **Zvoleno: přísný vlastní parser bez závislostí** – blokové YAML (mapy, seznamy, skaláry, komentáře, prázdné řádky, víceřádkové hodnoty `|`/`>`) se přečte do struktury a kontroly běží nad ní; flow styl, kotvy a aliasy, klíče v uvozovkách, tagy a víc dokumentů jsou nález „zápis, který kontrola nezná“ s pravdivou hláškou. Zavrženo PyYAML: závislost do testů všech projektů, lokální kontroly i CI a klíč `on` čtený jako `True`. Opravy bez ptaní v `caller.py` výš se dělají už nad novým parserem. Rozhodnutí zapsat do `docs/decisions.md`.
+- **Vstup `install` ve sdíleném CI běží před gitleaksem, semgrepem i kontraktem** a umí je vyřadit (přepsat skripty v `~/.claude`, podstrčit nástroj přes `$GITHUB_PATH`); obdobně `runs-on` pošle běh na vlastní runner. **Zvoleno: přijmout** – řádek `accepted` v `standards/bypass.md`, sekce *CI*: kdo píše `install`, píše celý volající soubor a může volání sdíleného CI rovnou smazat (obdoba řádku „Přepsat workflow v témže PR“); `caller.py` hlídá omyl, ne úmysl majitele projektu. Zavrženo přeskládání kroků (gitleaks a semgrep před `install`, ověření čistého `~/.claude` před kontraktem): proti úmyslu nepomůže a omylem napsaný `install`, který přepíše `~/.claude`, je nepravděpodobný.
