@@ -21,11 +21,23 @@ jobs:
   contract:
     uses: ./.github/workflows/contract.yml
     with:
-      # macOS kvůli `swiftc` v klíči `typecheck`.
-      runs-on: macos-latest
-      # Ruff se nepřipíná vědomě – viz `bypass.md`, *CI*.
+      # Výchozí runner (Linux). `typecheck` je `swiftc` nad skripty, které
+      # importují EventKit, a ten je jen na macOS – na macOS runner se ale
+      # čekávalo tak dlouho, že GitHub běh zrušil. Swift proto hlídá jen
+      # lokální průběžná kontrola (`docs/decisions.md`, *CI běží na Linuxu,
+      # Swift jen lokálně*; `bypass.md`, *CI*).
+      skip: typecheck
+      # Ruff a shellcheck se nepřipínají vědomě – viz `bypass.md`, *CI*.
+      # Gitleaks potřebuje `tests/test_leaks.py` na pevném místě, které čte
+      # hook (`/usr/local/bin`); stahuje se připnutý a s ověřeným otiskem.
       install: |
-        command -v shellcheck >/dev/null || brew install shellcheck
-        command -v gtimeout >/dev/null || brew install coreutils
-        command -v gitleaks >/dev/null || brew install gitleaks
-        python3 -m pip install --quiet ruff
+        set -e
+        python3 -m pip install --quiet ruff shellcheck-py
+        version=8.30.1
+        sha256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        archive="$RUNNER_TEMP/gitleaks-tools.tar.gz"
+        curl -fsSL -o "$archive" \
+          "https://github.com/gitleaks/gitleaks/releases/download/v$version/gitleaks_${version}_linux_x64.tar.gz"
+        echo "$sha256  $archive" | sha256sum -c -
+        tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+        sudo install -m 0755 "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks

@@ -3023,3 +3023,13 @@ Po zapracování nezávislé zkoušky CI měl `standards/bypass.md` kolem 27 400
 **Rozhodnutí:** mez registru zvednutá vědomě na 35 000 znaků, s rezervou na řádky ze zkoušky gitleaks a semgrepu. Registr se nenačítá do žádné session, čte se jen při rozhodování o některé kontrole, takže jeho velikost nestojí kontext paušálně.
 
 **Zamítnuto – rozdělit registr na soubor za vrstvu** (`standards/bypass/<vrstva>.md` s rozcestníkem): sedělo by na to, jak se registr čte, ale znamenalo by přestavbu odkazů a testu, který hlídá řádek u každé vrstvy, a uživatel dal přednost menšímu zásahu. Přijde-li mez znovu na řadu, je tohle varianta, která růst zastaví.
+
+### CI běží na Linuxu, Swift jen lokálně
+
+**Rozhodnuto 21. 12. 2026, rozhodl uživatel.** CI tohohle repozitáře běželo na macOS runneru jen kvůli klíči `typecheck`: `swiftc` nad `skills/invoicing/calendar.swift`, který importuje EventKit, a ten je jen na macOS. Na macOS runner se občas čekalo tak dlouho, že GitHub úlohu po 15 minutách zrušil, aniž by pustila jediný krok – a každé zrušení poslalo e-mail o selhání, za kterým žádná vada v kódu nebyla.
+
+**Rozhodnutí:** `verify.yml` běží na výchozím Linuxu a `typecheck` vynechává novým vstupem `skip` sdíleného `contract.yml`. Nástroje doinstaluje bez Homebrew: `ruff` a `shellcheck-py` přes pip, gitleaks pro `tests/test_leaks.py` jako připnutou binárku s ověřeným otiskem na pevné místo, které čte hook (`/usr/local/bin`). Vstup `skip` je obecný, aby ho mohl použít i projekt s nástrojem, který na Linuxu není: výchozí hodnota je prázdná, takže projekty připnuté dřív se chovají beze změny; runner každý vynechaný krok ohlásí varováním a neznámé jméno ho shodí dřív, než se cokoli spustí; `caller.py` přijme jen vyjmenovaná jména kroků z výčtu v `run-contract.sh`, ne výraz `${{ }}`. Vynechání samo nálezem není – je to vědomé oslabení zapsané v souboru.
+
+**Čím se nehlídaný Swift nahrazuje:** lokální průběžnou kontrolou na Macu, která `typecheck` pouští dál. Úpravu Swiftu mimo session (cizí PR) chytí až ona; řádek v `standards/bypass.md`, *CI*.
+
+**Zamítnuto – nechat macOS a zrušení zapsat jako známý jev:** e-maily o selhání bez vady v kódu by chodily dál a učily by je přehlížet, i když jednou selhání skutečné bude.

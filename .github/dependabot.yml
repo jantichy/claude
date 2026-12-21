@@ -3,8 +3,9 @@
 # bez něj chrání připnutý commit před přesměrovanou značkou, ale zmrazí i chyby,
 # které v něm jsou – a přesně proto se tu do 15. 9. 2026 nepřipínalo.
 #
-# Nevidí do shellu, takže nástroje instalované přes `brew` v kroku
-# `Doinstaluj nástroje` sem nespadají – ty se aktualizují samy s Homebrew.
+# Nevidí do shellu, takže nástroje z kroku `Doinstaluj nástroje` sem
+# nespadají: ruff a shellcheck se nepřipínají a berou se vždy nejnovější,
+# připnutý gitleaks ve `verify.yml` se posouvá ručně i s otiskem.
 version: 2
 updates:
   - package-ecosystem: github-actions
