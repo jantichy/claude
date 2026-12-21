@@ -3030,6 +3030,8 @@ Po zapracování nezávislé zkoušky CI měl `standards/bypass.md` kolem 27 400
 
 **Rozhodnutí:** `verify.yml` běží na výchozím Linuxu a `typecheck` vynechává novým vstupem `skip` sdíleného `contract.yml`. Nástroje doinstaluje bez Homebrew: `ruff` a `shellcheck-py` přes pip, gitleaks pro `tests/test_leaks.py` jako připnutou binárku s ověřeným otiskem na pevné místo, které čte hook (`/usr/local/bin`). Vstup `skip` je obecný, aby ho mohl použít i projekt s nástrojem, který na Linuxu není: výchozí hodnota je prázdná, takže projekty připnuté dřív se chovají beze změny; runner každý vynechaný krok ohlásí varováním a neznámé jméno ho shodí dřív, než se cokoli spustí; `caller.py` přijme jen vyjmenovaná jména kroků z výčtu v `run-contract.sh`, ne výraz `${{ }}`. Vynechání samo nálezem není – je to vědomé oslabení zapsané v souboru.
 
+**`skip` smí vynechat kterýkoli krok, ne jen platformní** (rozhodl uživatel týž den). Zavrženo omezit ho na kroky závislé na platformě: seznam by byla výjimka bez kritéria, která roste s každým nástrojem, a `skip: test` omylem nevznikne – `caller.py` hlídá omyl, ne úmysl.
+
 **Čím se nehlídaný Swift nahrazuje:** lokální průběžnou kontrolou na Macu, která `typecheck` pouští dál. Úpravu Swiftu mimo session (cizí PR) chytí až ona; řádek v `standards/bypass.md`, *CI*.
 
 **Zamítnuto – nechat macOS a zrušení zapsat jako známý jev:** e-maily o selhání bez vady v kódu by chodily dál a učily by je přehlížet, i když jednou selhání skutečné bude.
