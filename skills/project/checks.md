@@ -76,7 +76,16 @@ jobs:
     uses: jantichy/claude/.github/workflows/contract.yml@<sha>
     with:
       install: python3 -m pip install --quiet ruff==0.16.7
+
+  automerge:
+    needs: contract
+    uses: jantichy/claude/.github/workflows/automerge.yml@<sha>
+    permissions:
+      contents: write
+      pull-requests: write
 ```
+
+**Úloha `automerge` sloučí pull request od Dependabotu s patch nebo minor verzí, až CI prošlo** – `needs: contract` ji bez zeleného CI vůbec nepustí, takže na GitHub Free, kde soukromý repozitář nemá nativní auto-merge ani povinnou kontrolu, drží podmínku volání samo. Zápisové oprávnění má jen ona: kód z PR běží v `contract` s tokenem jen ke čtení. Major verzi a minor pod 1.0 nesloučí, nabídne je `/next`. Připíná se na týž SHA jako `contract`. **Projekt bez CI slučovací úlohu nemá a nesloučí se v něm nic samo** – PR od Dependabotu, i nižší verze, vypisuje `/next` a vyřizují se v session projektu.
 
 Ten jeden SHA připíná workflow i nástroje: job si `jantichy/claude` naklonuje přesně v téhle verzi (`job.workflow_sha`) do `~/.claude` na runneru – tam, kde ho testy projektu hledají i lokálně. Volání přes `@main` nebo značku workflow odmítne. Projekt **nekopíruje workflow, runner ani jejich testy** – kopie se rozejdou.
 
@@ -100,7 +109,7 @@ Volání se liší jen vstupy:
 
 **Klíče, které do CI patří**, drží runner jako jmenovaný seznam – vedle `typecheck`, `lint` a `test` i `build`, `e2e`, `audit`, `coverage`, `a11y`, `perf` a `mutation`. Rovnost s kontraktem to schválně není: `dev` je watch server, který nikdy neskončí, a kontrola, která na něm zčervená, je falešný poplach; `format` soubory přepisuje, nic nekontroluje.
 
-**Test volajícího workflow** si projekt nese, ale jen jako volání sdílené kontroly – co se uvnitř hlídá (spouštěče bez filtrů, `permissions: contents: read`, job bez `if:`, připnuté volání, ve `skip` jen kroky CI), drží `~/.claude/.github/caller.py`:
+**Test volajícího workflow** si projekt nese, ale jen jako volání sdílené kontroly – co se uvnitř hlídá (spouštěče bez filtrů, `permissions: contents: read`, job bez `if:`, připnuté volání, ve `skip` jen kroky CI, slučovací úloha za CI a jako jediná se zápisem), drží `~/.claude/.github/caller.py`:
 
 ```python
 CONFIG = Path.home() / ".claude"
@@ -116,7 +125,7 @@ def test_ci_caller(self):
 
 Stejně se v testech projektu dostane k `skills/links.py` a `order.py` – přes `~/.claude`, ne přes kopii. **Cestu nepřebíjí žádná proměnná prostředí:** semgrep by spuštění skriptu z cesty složené z proměnné hlásil jako vstup zvenku, a ona není potřeba, protože CI klonuje tam, kde je konfigurace i lokálně. Test, že chybějící skript v CI test shodí, proto podvrhuje `HOME`. **V CI chybějící skript test shodí, nepřeskočí** (`os.environ.get("CI")`): zelený běh, který nic nezkontroloval, se od kontroly nepozná.
 
-**Po změně sdíleného CI se SHA v projektech posouvá ručně.** Dependabot to neudělá, protože `jantichy/claude` nemá vydání ani značky; workflow proto vypíše varování, když od připnutého commitu přibyla změna ve workflow, runneru, `verify.sh`, `links.py`, `order.py`, `semgrep.py` se zámkem, `caller.py` nebo `gitleaksignore.py`.
+**Po změně sdíleného CI se SHA v projektech posouvá ručně.** Dependabot to neudělá, protože `jantichy/claude` nemá vydání ani značky; workflow proto vypíše varování, když od připnutého commitu přibyla změna ve workflow, runneru, `verify.sh`, `links.py`, `order.py`, `semgrep.py` se zámkem, `caller.py`, `gitleaksignore.py` nebo `automerge.yml`.
 
 ## Dependabot: podmínka toho, aby připínání dávalo smysl
 

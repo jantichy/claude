@@ -3035,3 +3035,21 @@ Po zapracování nezávislé zkoušky CI měl `standards/bypass.md` kolem 27 400
 **Čím se nehlídaný Swift nahrazuje:** lokální průběžnou kontrolou na Macu, která `typecheck` pouští dál. Úpravu Swiftu mimo session (cizí PR) chytí až ona; řádek v `standards/bypass.md`, *CI*.
 
 **Zamítnuto – nechat macOS a zrušení zapsat jako známý jev:** e-maily o selhání bez vady v kódu by chodily dál a učily by je přehlížet, i když jednou selhání skutečné bude.
+
+### PR od Dependabotu slučuje sdílená úloha za CI
+
+**Rozhodnuto 21. 12. 2026, rozhodl uživatel; podoba úlohy podle implementace téhož dne.** Dependabot otevíral pull requesty v několika repozitářích a nikdo je nesledoval – visely měsíce, i ty, které nic neměnily. Soukromé repozitáře na GitHub Free nemají nativní auto-merge ani povinnou kontrolu (ochrana větve i rulesety vrací 403), takže „sloučit po zeleném CI“ musí zajistit něco jiného než nastavení GitHubu.
+
+**Rozhodnutí:** patch a minor verze sloučí sdílený volaný workflow `.github/workflows/automerge.yml`. Projekt ho volá připnutý na SHA z úlohy s `needs: contract` a se zápisovým oprávněním (`contents`, `pull-requests`) jen pro tuhle úlohu – zelené CI je tak podmínkou strukturálně, ne nastavením. Úloha vezme metadata z `dependabot/fetch-metadata` (ta zároveň ověří, že PR i commity jsou od Dependabotu) a sloučí přes `gh pr merge --match-head-commit` na hlavu, kterou CI otestovalo. Tvar volání hlídá `caller.py`; co úlohu obejde, drží `standards/bypass.md`.
+
+- **Major verze se samy neslučují**, vypíše je `/next` na začátku session projektu a zpracují se tam – chtějí projít změny a často upravit kód (rozhodl uživatel).
+- **Minor verze pod 1.0 se bere jako major** – podle semver je v řadě 0.x každá minor zlomová. Patch pod 1.0 se slučuje.
+- **Slučuje se merge commitem**, ne squashem – jako všechny větve tady (*Historie main drží jeden řádek na větev přes `git log --first-parent`*), s názvem PR jako předmětem merge commitu, aby byl ve výpisu `--first-parent` vidět.
+- **Podmínka na událost a autora PR stojí ve volaném workflow, ne ve volání.** `caller.py` zakazuje `if` na volajících jobech, protože podmíněný job se tiše přeskočí; výjimka pro slučovací job by tu zásadu rozmělnila a projekt by podmínku mohl zapsat špatně. Volající job je proto bez `if` a podmínku nese sdílený kód.
+- **Projekt bez CI nesloučí nic samo** – `/next` v něm vypíše všechny PR od Dependabotu, i nižší verze; zavést CI je úkol session toho projektu (rozhodl uživatel). `/next` přitom nerozlišuje projekt s CI a bez něj, ale s voláním `automerge.yml` a bez něj – projekt s CI a bez slučovací úlohy by jinak nižší verze schoval a ty by visely jako dřív.
+- **Na `@dependabot rebase` se nespoléhá** – v ručním vyřízení na něj Dependabot nereagoval; konflikt řeší člověk, `/next` uvízlý PR nabídne.
+- **Štítek `závislosti` se z `dependabot.yml` odebírá** – nikdo ho nečte, PR se poznají podle autora, a Dependabot si výchozí štítek založí sám (rozhodl uživatel).
+
+**Zamítnuto – nativní auto-merge s GitHub Pro:** placený tarif kvůli tomu, co jde i bez něj. **Zamítnuto – šablona slučovací úlohy v `skills/project/checks.md` kopírovaná do projektů:** kopie se rozejdou, kvůli čemuž vzniklo sdílené `contract.yml`. **Zamítnuto – úloha uvnitř `contract.yml`:** zápisové oprávnění by dostal i kód z PR, který tam běží. **Zamítnuto – vše jen přes `/next`:** PR v projektu, na kterém se zrovna nepracuje, by čekal. **Zamítnuto – štítek zakládat:** nastavení mimo repozitář bez čtenáře.
+
+**Cena:** sloučení pushne `GITHUB_TOKEN`, a push tímhle tokenem nespustí další workflow – nad `main` po sloučení neběží CI ani nasazení z GitHub Actions (integrace hostingu ano). U projektů, které se nasazují z `main` přes Actions, to zbývá ověřit.

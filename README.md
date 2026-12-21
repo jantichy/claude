@@ -120,7 +120,7 @@ První skupina provází každou session od začátku po konec. Další dvě tvo
 
 #### [`/next`](skills/next/) – s čím pokračovat, když se k projektu vrátím
 
-Na začátku session se nejdřív podívá, jestli předchozí session nepřerušila rozdělanou práci. Pokud ano, přejde do adresáře, kde leží, krátce shrne, kde se stojí, a rovnou pokračuje tím, co zápis z `/end` určil jako první krok – nic dalšího nesbírá, takže navázání je hned. Jinak posbírá všechno, co v projektu čeká – seznam úkolů, zbytek plánu, kola rozpracovaného návrhu, rozdělané větve a necommitnuté změny –, vypíše zvlášť, na čem se právě pracuje v jiné session, nabídne pokračování v zapomenutých větvích, zbytek seřadí podle závislostí, u každého úkolu řekne, v čem spočívá a jak je velký, a nejaktuálnější mi nabídne k výběru. Po výběru se do toho rovnou pustí. Nahrazuje dlouhý prompt, který jsem psal do každé nové session.
+Na začátku session se nejdřív podívá, jestli předchozí session nepřerušila rozdělanou práci. Pokud ano, přejde do adresáře, kde leží, krátce shrne, kde se stojí, a rovnou pokračuje tím, co zápis z `/end` určil jako první krok – nic dalšího nesbírá, takže navázání je hned. Jinak posbírá všechno, co v projektu čeká – seznam úkolů, zbytek plánu, kola rozpracovaného návrhu, rozdělané větve, necommitnuté změny a aktualizace od Dependabotu, které se samy nesloučí –, vypíše zvlášť, na čem se právě pracuje v jiné session, nabídne pokračování v zapomenutých větvích, zbytek seřadí podle závislostí, u každého úkolu řekne, v čem spočívá a jak je velký, a nejaktuálnější mi nabídne k výběru. Po výběru se do toho rovnou pustí. Nahrazuje dlouhý prompt, který jsem psal do každé nové session.
 
 #### [`/end`](skills/end/) – ať po mně zůstane čisto a jasno
 
