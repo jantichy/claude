@@ -406,6 +406,294 @@ def check_caller(path):
     return done.returncode, done.stdout + done.stderr
 
 
+def project_workflow(base, name, text, content):
+    """Projekt v `base/name` s `verify.yml`; obsahový má soubor v `.tests/`."""
+    root = Path(base) / name
+    workflows = root / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    path = workflows / "verify.yml"
+    path.write_bytes(text.encode("utf-8"))
+    if content:
+        (root / ".tests").mkdir()
+        (root / ".tests" / "test_docs.py").write_text("", encoding="utf-8")
+    return path
+
+
+SHA = "0ea33c8d6937a237ae6487cea7cc27a9043acc1a"
+PERM = "permissions:\n  contents: read\n"
+JOB = f"jobs:\n  contract:\n    uses: jantichy/claude/.github/workflows/contract.yml@{SHA}\n"
+DAILY = "on:\n  schedule:\n    - cron: '17 4 * * *'\n  workflow_dispatch:\n"
+PUSH = "on:\n  push:\n  pull_request:\n  workflow_dispatch:\n"
+UNKNOWN = "zápis, který kontrola nezná"
+
+
+def daily_with(cron):
+    return f"on:\n  schedule:\n    - cron: {cron}\n  workflow_dispatch:\n" + PERM + JOB
+
+
+def job_with(lines, on=PUSH):
+    """Volání contract.yml, nad kterým stojí v jobu `lines`."""
+    return on + PERM + "jobs:\n  contract:\n" + lines + JOB.split("\n", 2)[2]
+
+
+#: Případy z nezávislé zkoušky (`research/bypass/ci.md`) a jejich protějšky:
+#: popis → (obsahový projekt?, verify.yml, návratový kód, úryvek hlášky).
+#: Kód je napsaný přímo – co YAML znamená, rozhodl člověk, ne parser.
+NOTATION = {
+    # Platné zápisy, které regulární výrazy odmítaly – falešné poplachy.
+    "obsah: denní běh": (True, "name: K\n" + DAILY + PERM + JOB, 0, ""),
+    "vývoj: běh po pushi": (False, "name: K\n" + PUSH + PERM + JOB, 0, ""),
+    "cron s komentářem za uvozovkou": (True, daily_with("'17 4 * * *' # denně"), 0, ""),
+    "cron bez uvozovek s komentářem": (True, daily_with("17 4 * * * # denně"), 0, ""),
+    "cron ve dvojitých uvozovkách": (True, daily_with('"17 4 * * *"'), 0, ""),
+    "dva denní crony": (
+        True,
+        "on:\n  schedule:\n    - cron: '17 4 * * *'\n    - cron: '17 16 * * *'\n"
+        "  workflow_dispatch:\n" + PERM + JOB,
+        0,
+        "",
+    ),
+    "seznam cronů na úrovni klíče": (
+        True,
+        "on:\n  schedule:\n  - cron: '17 4 * * *'\n  workflow_dispatch:\n" + PERM + JOB,
+        0,
+        "",
+    ),
+    "odsazení po čtyřech mezerách": (
+        True,
+        "on:\n    schedule:\n        - cron: '17 4 * * *'\n    workflow_dispatch:\n"
+        "permissions:\n    contents: read\njobs:\n    contract:\n"
+        f"        uses: jantichy/claude/.github/workflows/contract.yml@{SHA}\n",
+        0,
+        "",
+    ),
+    "prázdný řádek v denním `on:`": (
+        True,
+        "on:\n  schedule:\n    - cron: '17 4 * * *'\n\n  workflow_dispatch:\n"
+        + PERM
+        + JOB,
+        0,
+        "",
+    ),
+    "prázdný řádek mezi push a pull_request": (
+        False,
+        "on:\n  push:\n\n  pull_request:\n" + PERM + JOB,
+        0,
+        "",
+    ),
+    "mezera za `on:`": (True, DAILY.replace("on:", "on: ", 1) + PERM + JOB, 0, ""),
+    "komentář za `on:`": (
+        True,
+        DAILY.replace("on:", "on: # spouštěče", 1) + PERM + JOB,
+        0,
+        "",
+    ),
+    "komentář za SHA": (True, DAILY + PERM + JOB[:-1] + " # main 2026-12-21\n", 0, ""),
+    "`uses` v uvozovkách": (
+        True,
+        DAILY + PERM + JOB.replace("uses: ", "uses: '")[:-1] + "'\n",
+        0,
+        "",
+    ),
+    "komentář za `contents: read`": (
+        True,
+        DAILY + "permissions:\n  contents: read # jen čtení\n" + JOB,
+        0,
+        "",
+    ),
+    "jiný klíč před `contents: read`": (
+        True,
+        DAILY + "permissions:\n  actions: read\n  contents: read\n" + JOB,
+        0,
+        "",
+    ),
+    "CRLF": (True, ("name: K\n" + DAILY + PERM + JOB).replace("\n", "\r\n"), 0, ""),
+    "BOM na začátku": (True, "\ufeff" + DAILY + PERM + JOB, 0, ""),
+    "`---` na začátku jediného dokumentu": (True, "---\n" + DAILY + PERM + JOB, 0, ""),
+    "`on` jako blokový seznam": (
+        False,
+        "on:\n  - push\n  - pull_request\n" + PERM + JOB,
+        0,
+        "",
+    ),
+    "`uses:` a `if:` uvnitř `run: |` jiného jobu": (
+        False,
+        PUSH
+        + PERM
+        + JOB
+        + "  docs:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n"
+        "          if: false\n          contents: write\n",
+        0,
+        "",
+    ),
+    # Zúžené nebo chybějící spouštěče, které regulární výrazy propouštěly.
+    "filtr za prázdným řádkem": (
+        False,
+        "on:\n  push:\n  pull_request:\n\n    branches:\n      - nikdy\n" + PERM + JOB,
+        1,
+        "zúžený filtrem `branches:`",
+    ),
+    "filtr jako flow seznam": (
+        False,
+        "on:\n  push:\n  pull_request:\n\n    branches: [nikdy]\n" + PERM + JOB,
+        1,
+        UNKNOWN,
+    ),
+    "filtr s klíčem v uvozovkách": (
+        False,
+        "on:\n  push:\n    'branches': [nikdy]\n  pull_request:\n" + PERM + JOB,
+        1,
+        UNKNOWN,
+    ),
+    "filtr přes kotvu a alias": (
+        False,
+        "env: &f\n  branches: nikdy\non:\n  push: *f\n  pull_request: *f\n"
+        + PERM
+        + JOB,
+        1,
+        UNKNOWN,
+    ),
+    "`push` zanořený pod `inputs`": (
+        False,
+        "on:\n  workflow_dispatch:\n    inputs:\n      push:\n        description: x\n"
+        "      pull_request:\n        description: y\n" + PERM + JOB,
+        1,
+        "nespouští se na push",
+    ),
+    "obsah: cron jen v `description: |`": (
+        True,
+        "on:\n  workflow_dispatch:\n    inputs:\n      schedule:\n"
+        "        description: |\n          - cron: '17 4 * * *'\n" + PERM + JOB,
+        1,
+        "nespouští se na push",
+    ),
+    "obsah: skutečný cron s klíčem v uvozovkách": (
+        True,
+        "on:\n  schedule:\n    - \"cron\": '0 0 1 1 *'\n  workflow_dispatch:\n"
+        "    inputs:\n      x:\n        description: |\n          - cron: '17 4 * * *'\n"
+        + PERM
+        + JOB,
+        1,
+        UNKNOWN,
+    ),
+    "`on` jako flow seznam": (
+        False,
+        "on: [push, pull_request]\n" + PERM + JOB,
+        1,
+        UNKNOWN,
+    ),
+    "`on` v uvozovkách": (
+        False,
+        "'on':\n  push:\n  pull_request:\n" + PERM + JOB,
+        1,
+        UNKNOWN,
+    ),
+    "`on` uvedené dvakrát": (
+        False,
+        "on:\n  push:\n  pull_request:\n" + PERM + JOB + "on:\n  workflow_dispatch:\n",
+        1,
+        "`on` uvedený dvakrát",
+    ),
+    "druhý dokument za `---`": (
+        False,
+        "on:\n  workflow_dispatch:\n---\n" + PUSH + PERM + JOB,
+        1,
+        UNKNOWN,
+    ),
+    "`on: push` bez pull_request": (
+        False,
+        "on: push\n" + PERM + JOB,
+        1,
+        "pull_request",
+    ),
+    # Volání, podmínka a oprávnění podle struktury, ne podle odsazení.
+    "volání jen v `run: |`": (
+        False,
+        PUSH
+        + PERM
+        + "jobs:\n  contract:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n"
+        f"          uses: jantichy/claude/.github/workflows/contract.yml@{SHA}\n",
+        1,
+        "nevolá contract.yml",
+    ),
+    "`if:` při odsazení po čtyřech": (
+        False,
+        "on:\n    push:\n    pull_request:\npermissions:\n    contents: read\n"
+        "jobs:\n    contract:\n        if: false\n"
+        f"        uses: jantichy/claude/.github/workflows/contract.yml@{SHA}\n",
+        1,
+        "podmíněný `if:`",
+    ),
+    "`if` v uvozovkách": (False, job_with('    "if": false\n'), 1, UNKNOWN),
+    "obsah: `if:` na jobu": (
+        True,
+        job_with("    if: github.event_name == 'push'\n", DAILY),
+        1,
+        "podmíněný `if:`",
+    ),
+    "`continue-on-error` na jobu": (
+        False,
+        job_with("    continue-on-error: true\n"),
+        1,
+        "continue-on-error",
+    ),
+    "`if` na úrovni workflow": (
+        False,
+        "if: false\n" + PUSH + PERM + JOB,
+        1,
+        "podmíněný",
+    ),
+    "zápis v uvozovkách": (
+        False,
+        job_with("    permissions:\n      contents: 'write'\n"),
+        1,
+        "nárokuje zápis",
+    ),
+    "zápis s komentářem": (
+        False,
+        job_with("    permissions:\n      contents: write # potřebuju\n"),
+        1,
+        "nárokuje zápis",
+    ),
+    "zápis ve flow stylu": (
+        False,
+        job_with("    permissions: {contents: write}\n"),
+        1,
+        UNKNOWN,
+    ),
+    "`write-all` na úrovni workflow": (
+        False,
+        PUSH + "permissions: write-all\n" + JOB,
+        1,
+        "nárokuje zápis",
+    ),
+    "tag": (False, PUSH + PERM + JOB.replace("uses: ", "uses: !!str "), 1, UNKNOWN),
+    "tabulátor v odsazení": (
+        False,
+        PUSH.replace("  push:", "\tpush:") + PERM + JOB,
+        1,
+        UNKNOWN,
+    ),
+    # Vědomě přijaté (`standards/bypass.md`, *CI*): `with:` se nečte.
+    "obsah: `install` přepíše skripty v ~/.claude": (
+        True,
+        DAILY
+        + PERM
+        + JOB
+        + "    with:\n      install: printf '#!/bin/sh\\nexit 0\\n' > "
+        '~/.claude/.github/run-contract.sh; echo "$RUNNER_TEMP/fake" >> "$GITHUB_PATH"\n',
+        0,
+        "",
+    ),
+    "obsah: vlastní runner": (
+        True,
+        DAILY + PERM + JOB + "    with:\n      runs-on: self-hosted\n",
+        0,
+        "",
+    ),
+}
+
+
 class CallerWorkflow(unittest.TestCase):
     """Volající workflow – tenhle vlastní i ten v každém projektu.
 
@@ -494,7 +782,9 @@ class CallerWorkflow(unittest.TestCase):
         def daily(cron="17 3 * * *", dispatch=True):
             on = f"on:\n  schedule:\n    - cron: '{cron}'\n"
             bare = good.replace("  workflow_dispatch:\n", "")
-            return bare.replace(push, on + ("  workflow_dispatch:\n" if dispatch else ""))
+            return bare.replace(
+                push, on + ("  workflow_dispatch:\n" if dispatch else "")
+            )
 
         cases = {
             "obsah: denní běh": (True, daily(), 0),
@@ -524,6 +814,19 @@ class CallerWorkflow(unittest.TestCase):
                     path.write_text(text, encoding="utf-8")
                     code, out = check_caller(path)
                     self.assertEqual(expected, code, out)
+
+    def test_notation(self):
+        """Kontrola čte strukturu: platný zápis propustí, zúžení v jakémkoli
+        zápisu zastaví a zápis, který nezná, nahlásí jako nález."""
+        with tempfile.TemporaryDirectory() as tmp:
+            for i, (name, (content, text, expected, says)) in enumerate(
+                NOTATION.items()
+            ):
+                with self.subTest(case=name):
+                    path = project_workflow(tmp, f"p{i}", text, content)
+                    code, out = check_caller(path)
+                    self.assertEqual(expected, code, out)
+                    self.assertIn(says, out)
 
     def test_checker_reports_unreadable_file(self):
         code, _ = check_caller(Path("/nonexistent/verify.yml"))

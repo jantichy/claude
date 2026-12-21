@@ -7,23 +7,29 @@ každý projekt tyhle kontroly nesl v kopii, rozešly by se jako dřív celé CI
 Projekt proto pouští tenhle skript ze svého testu, lokálně z `~/.claude`,
 v CI z klonu připnutého commitu, který workflow uloží do `~/.claude` na runneru.
 
+Soubor se čte přísným parserem do struktury a kontroly běží nad ní, ne nad
+řádky textu. Parser zná blokové YAML: mapy, seznamy, skaláry v uvozovkách
+i bez nich, víceřádkové hodnoty `|` a `>`, komentáře včetně komentáře na
+konci řádku, prázdné řádky, CRLF a BOM. Flow styl (`{`, `[`), kotvy a aliasy,
+klíče v uvozovkách, tagy, víc dokumentů a klíč uvedený dvakrát jsou nález
+„zápis, který kontrola nezná“ – kontrola, která by je odhadovala, by se dala
+obejít právě jimi. Klíč `on` je řetězec, jak ho čte GitHub.
+
 Hlídá:
 
-1. volání `contract.yml` – z jiného repozitáře připnuté na 40místný SHA,
-   z tohohle lokální cestou,
-2. spouštěče `push` a `pull_request` bez zužujícího filtru – osekané `on:`
-   vypne CI tiše a soubor dál vypadá platně. **Obsahový projekt** (testy ve
-   skrytém `.tests/` v kořeni, `~/Context/Coding/quality.md`) smí místo nich
-   běžet jednou denně: `schedule` s cronem, který platí každý den, a k tomu
-   `workflow_dispatch`. Nic se z něj nenasazuje a testy běží lokálně po každé
-   odpovědi, takže den zpoždění nic nerozbije a ušetří minuty Actions,
-   které se počítají po každém pushi,
-3. job bez `if:` a bez `continue-on-error`,
-4. `permissions: contents: read` a žádné právo k zápisu – volaný workflow
-   oprávnění dědí, takže tady se rozhoduje o tokenu celého běhu.
-
-Komentářové řádky se ignorují: věta o volání v komentáři nesmí vypadat jako
-volání.
+1. volání `contract.yml` jako hodnotu `uses` některého jobu – z jiného
+   repozitáře připnuté na 40místný SHA, z tohohle lokální cestou,
+2. spouštěče `push` a `pull_request` přímo pod `on` bez zužujícího filtru –
+   osekané `on:` vypne CI tiše a soubor dál vypadá platně. **Obsahový
+   projekt** (testy ve skrytém `.tests/` v kořeni, `~/Context/Coding/quality.md`)
+   smí místo nich běžet jednou denně: `on.schedule` s cronem, který platí
+   každý den, a k tomu `workflow_dispatch`. Nic se z něj nenasazuje a testy
+   běží lokálně po každé odpovědi, takže den zpoždění nic nerozbije a ušetří
+   minuty Actions, které se počítají po každém pushi,
+3. workflow ani job bez `if` a bez `continue-on-error`,
+4. `permissions: contents: read` na úrovni workflow a nikde právo k zápisu
+   (`write`, `write-all`) – volaný workflow oprávnění dědí, takže tady se
+   rozhoduje o tokenu celého běhu.
 
 Použití: caller.py <workflow.yml>
 Návratový kód: 0 v pořádku, 1 nálezy, 2 chyba volání.
@@ -33,51 +39,333 @@ import re
 import sys
 from pathlib import Path
 
-USES = re.compile(
-    r"(?m)^\s+uses:\s*(?:\./\.github/workflows/contract\.yml"
-    r"|jantichy/claude/\.github/workflows/contract\.yml@[0-9a-f]{40})\s*$"
-)
+PINNED = re.compile(r"jantichy/claude/\.github/workflows/contract\.yml@[0-9a-f]{40}")
+LOCAL = "./.github/workflows/contract.yml"
 NARROWING = ("branches", "branches-ignore", "paths", "paths-ignore", "tags")
+WRITE = ("write", "write-all")
+
+KEY = re.compile(r"([A-Za-z0-9_][A-Za-z0-9_.-]*):(?:[ \t]+|$)")
+QUOTED_KEY = re.compile(r"""(?:'[^']*'|"(?:[^"\\]|\\.)*")[ \t]*:(?:[ \t]|$)""")
+BLOCK = re.compile(r"[|>](?:[1-9][+-]?|[+-][1-9]?)?")
+DOCUMENT = re.compile(r"(?:---|\.\.\.)(?:[ \t].*)?")
+#: Znak na začátku hodnoty, kterým začíná zápis mimo blokové YAML.
+FOREIGN = {
+    "{": "flow styl `{`",
+    "[": "flow styl `[`",
+    "&": "kotva `&`",
+    "*": "alias `*`",
+    "!": "tag `!`",
+    "%": "direktiva `%`",
+    "@": "vyhrazený znak `@`",
+    "`": "vyhrazený znak `` ` ``",
+    "?": "složitý klíč `?`",
+}
 
 
-def body(text):
-    return (
-        "\n".join(r for r in text.splitlines() if not r.lstrip().startswith("#")) + "\n"
-    )
+class Unknown(Exception):
+    """Zápis, který kontrola nezná – nález, ne chyba volání."""
 
 
-CRON = re.compile(r"""(?m)^\s+-\s*cron:\s*['"]?([^'"\n]+?)['"]?\s*$""")
+class Reader:
+    """Řádky dokumentu a ukazatel na ten, který se právě čte."""
+
+    def __init__(self, text):
+        self.lines = text.split("\n")
+        self.i = 0
+
+    def fail(self, what):
+        raise Unknown(f"zápis, který kontrola nezná: {what} (řádek {self.i + 1})")
+
+    def peek(self):
+        """Další významný řádek jako (odsazení, obsah); prázdné a komentáře přeskočí."""
+        while self.i < len(self.lines):
+            raw = self.lines[self.i]
+            text = raw.lstrip(" ")
+            if not text.strip() or text.startswith("#"):
+                self.i += 1
+                continue
+            if text[0] == "\t":
+                self.fail("tabulátor v odsazení")
+            if DOCUMENT.fullmatch(text):
+                self.fail("víc dokumentů v souboru (`---`)")
+            return len(raw) - len(text), text
+        return -1, ""
 
 
-def daily_problems(block):
+def is_item(text):
+    return text == "-" or text.startswith(("- ", "-\t"))
+
+
+def is_key(r, text):
+    """Je řádek `klíč: …`? Klíč, který kontrola nezná, je nález."""
+    if KEY.match(text):
+        return True
+    if QUOTED_KEY.match(text):
+        r.fail("klíč v uvozovkách")
+    if text.startswith(("? ", "<<")):
+        r.fail("složitý nebo slučovací klíč")
+    return False
+
+
+def strip_comment(text):
+    """Odřízne komentář na konci řádku – `#` za mezerou, ne uvnitř slova."""
+    if text.startswith("#"):
+        return ""
+    return re.split(r"[ \t]#", text, maxsplit=1)[0].rstrip()
+
+
+def quoted(r, text):
+    """Skalár v uvozovkách na jednom řádku; za ním smí být jen komentář."""
+    mark, value, i = text[0], [], 1
+    while i < len(text):
+        c = text[i]
+        if c == mark and mark == "'" and text[i + 1 : i + 2] == "'":
+            value.append("'")
+            i += 2
+            continue
+        if c == mark:
+            if strip_comment(text[i + 1 :].lstrip(" \t")):
+                r.fail("text za uzavírací uvozovkou")
+            return "".join(value)
+        if c == "\\" and mark == '"':
+            i += 1
+            c = text[i : i + 1]
+        value.append(c)
+        i += 1
+    r.fail("hodnota v uvozovkách přes víc řádků")
+
+
+def plain(r, text, parent):
+    """Skalár bez uvozovek, i pokračující na dalších, víc odsazených řádcích."""
+    parts = [strip_comment(text)]
+    while True:
+        n, more = r.peek()
+        if n <= parent:
+            break
+        parts.append(strip_comment(more))
+        r.i += 1
+    value = " ".join(parts)
+    if ": " in value or value.endswith(":"):
+        r.fail("dvojtečka s mezerou uvnitř hodnoty bez uvozovek")
+    return value
+
+
+def block(r, parent):
+    """Víceřádková hodnota `|` nebo `>`: řádky odsazené víc než rodič."""
+    lines = []
+    while r.i < len(r.lines):
+        raw = r.lines[r.i]
+        if raw.strip() and len(raw) - len(raw.lstrip(" ")) <= parent:
+            break
+        lines.append(raw)
+        r.i += 1
+    while lines and not lines[-1].strip():
+        lines.pop()
+    margin = min((len(x) - len(x.lstrip(" ")) for x in lines if x.strip()), default=0)
+    return "\n".join(x[margin:] for x in lines)
+
+
+def scalar(r, text, parent):
+    """Hodnota na řádku (už přečteném): skalár, nebo začátek `|`/`>`."""
+    if text[0] in FOREIGN:
+        r.fail(FOREIGN[text[0]])
+    if is_item(text):
+        r.fail("položka seznamu za dvojtečkou na témže řádku")
+    head = text.split(None, 1)
+    if BLOCK.fullmatch(head[0]) and not strip_comment(" " + "".join(head[1:])):
+        return block(r, parent)
+    if text[0] in "'\"":
+        value = quoted(r, text)
+        if r.peek()[0] > parent:
+            r.fail("pokračování za hodnotou v uvozovkách")
+        return value
+    return plain(r, text, parent)
+
+
+def node(r, parent):
+    """Uzel odsazený víc než rodič; None, když tam žádný není."""
+    n, text = r.peek()
+    if n <= parent:
+        return None
+    if is_item(text):
+        return sequence(r, n)
+    if is_key(r, text):
+        return mapping(r, n)
+    r.i += 1
+    return scalar(r, text, parent)
+
+
+def value(r, rest, indent):
+    """Hodnota za `klíč:` – na témže řádku, nebo odsazená pod ním."""
+    if not strip_comment(rest):
+        n, text = r.peek()
+        if n == indent and is_item(text):
+            return sequence(r, indent)
+        return node(r, indent)
+    return scalar(r, rest, indent)
+
+
+def mapping(r, indent):
+    result = {}
+    while True:
+        n, text = r.peek()
+        if n < indent:
+            return result
+        if n > indent:
+            r.fail("odsazení, které nepatří k žádnému klíči")
+        if not is_key(r, text):
+            r.fail("řádek, který není `klíč: hodnota`")
+        m = KEY.match(text)
+        key = m.group(1)
+        if key in result:
+            r.fail(f"klíč `{key}` uvedený dvakrát")
+        r.i += 1
+        result[key] = value(r, text[m.end() :], indent)
+
+
+def item(r, indent, text):
+    """Jedna položka seznamu; obsah za `- ` se čte jako uzel na jeho sloupci."""
+    rest = text[1:]
+    inner = rest.lstrip(" ")
+    if not strip_comment(inner):
+        r.i += 1
+        return node(r, indent)
+    column = indent + 1 + len(rest) - len(inner)
+    if is_item(inner) or is_key(r, inner):
+        r.lines[r.i] = " " * column + inner
+        return node(r, indent)
+    r.i += 1
+    return scalar(r, inner, indent)
+
+
+def sequence(r, indent):
+    result = []
+    while True:
+        n, text = r.peek()
+        if n < indent or (n == indent and not is_item(text)):
+            return result
+        if n > indent:
+            r.fail("odsazení, které nepatří k žádné položce")
+        result.append(item(r, indent, text))
+
+
+def parse(text):
+    """Blokové YAML do slovníků, seznamů a řetězců; neznámý zápis je `Unknown`."""
+    text = text.removeprefix("\ufeff").replace("\r\n", "\n")
+    r = Reader(text)
+    first = next((i for i, x in enumerate(r.lines) if strip_comment(x.strip())), None)
+    if first is not None and DOCUMENT.fullmatch(r.lines[first]):
+        if r.lines[first].startswith("...") or strip_comment(
+            r.lines[first][3:].lstrip(" \t")
+        ):
+            r.i = first
+            r.fail("obsah na řádku `---`")
+        r.lines[first] = ""
+    doc = node(r, -1)
+    if r.peek()[0] != -1:
+        r.fail("řádek mimo strukturu dokumentu")
+    if not isinstance(doc, dict):
+        raise Unknown("zápis, který kontrola nezná: dokument není mapa")
+    return doc
+
+
+def jobs(doc):
+    found = doc.get("jobs")
+    if not isinstance(found, dict):
+        return {}
+    return {k: v for k, v in found.items() if isinstance(v, dict)}
+
+
+def scopes(doc):
+    """Workflow a každý job – místa, kde smí stát `if`, `permissions` a spol."""
+    return [("workflow", doc)] + [(f"job `{k}`", v) for k, v in jobs(doc).items()]
+
+
+def call_problems(doc):
+    calls = [job.get("uses") for job in jobs(doc).values()]
+    if any(isinstance(c, str) and (PINNED.fullmatch(c) or c == LOCAL) for c in calls):
+        return []
+    return ["nevolá contract.yml – nebo ho volá bez připnutí na 40místný SHA"]
+
+
+def events(doc):
+    """Spouštěče jako mapa událost → nastavení; řetězec a seznam jsou zkratky."""
+    on = doc.get("on")
+    if isinstance(on, str):
+        return {on: None}
+    if isinstance(on, list) and all(isinstance(e, str) for e in on):
+        return dict.fromkeys(on)
+    return on if isinstance(on, dict) else {}
+
+
+def cron_problems(cron):
+    fields = cron.split()
+    if len(fields) != 5 or fields[2:] != ["*", "*", "*"]:
+        return [f"cron `{cron}` neběží každý den"]
+    return []
+
+
+def daily_problems(on):
     """Denní běh obsahového projektu: každý cron platí každý den, plus ruční spuštění."""
-    crons = CRON.findall(block)
+    schedule = on.get("schedule")
+    entries = schedule if isinstance(schedule, list) else []
+    crons = [e.get("cron") for e in entries if isinstance(e, dict)]
     found = [] if crons else ["`schedule` nemá žádný cron – CI se nespouští"]
-    found += [
-        f"cron `{c}` neběží každý den"
-        for c in crons
-        if len(c.split()) != 5 or c.split()[2:] != ["*", "*", "*"]
-    ]
-    if not re.search(r"(?m)^\s+workflow_dispatch:", block):
+    for cron in crons:
+        if not isinstance(cron, str):
+            found.append("položka `schedule` bez cronu")
+            continue
+        found += cron_problems(cron)
+    if "workflow_dispatch" not in on:
         found.append("chybí `workflow_dispatch` – denní běh nejde spustit ručně")
     return found
 
 
-def trigger_problems(b, content=False):
-    on = re.search(r"(?m)^on:\n((?:[ \t]+\S.*\n)+)", b)
+def narrowing(on):
+    found = []
+    for event in ("push", "pull_request"):
+        config = on.get(event)
+        if isinstance(config, dict):
+            found += [
+                f"spouštěč `{event}` je zúžený filtrem `{n}:`"
+                for n in NARROWING
+                if n in config
+            ]
+        elif config is not None:
+            found.append(f"spouštěč `{event}` má nastavení, které kontrola nezná")
+    return found
+
+
+def trigger_problems(doc, content=False):
+    on = events(doc)
     if not on:
         return ["chybí blok `on:` – CI se nespouští"]
-    block = on.group(1)
-    found = [
-        f"spouštěče jsou zúžené filtrem `{n}:`" for n in NARROWING if f"{n}:" in block
+    found = narrowing(on)
+    if content and "schedule" in on:
+        return found + daily_problems(on)
+    return found + [
+        f"nespouští se na {t}" for t in ("push", "pull_request") if t not in on
     ]
-    if content and re.search(r"(?m)^\s+schedule:", block):
-        return found + daily_problems(block)
-    found += [
-        f"nespouští se na {t}"
-        for t in ("push", "pull_request")
-        if not re.search(rf"(?m)^\s+{t}:", block)
-    ]
+
+
+def claims_write(permissions):
+    if isinstance(permissions, dict):
+        return any(v in WRITE for v in permissions.values())
+    return permissions in WRITE
+
+
+def scope_problems(doc):
+    found = []
+    for where, scope in scopes(doc):
+        if "if" in scope:
+            found.append(f"{where} je podmíněný `if:` – může se tiše přeskočit")
+        if "continue-on-error" in scope:
+            found.append(f"{where}: `continue-on-error` spolkne selhání")
+        if claims_write(scope.get("permissions")):
+            found.append(f"{where} si nárokuje zápis")
+    permissions = doc.get("permissions")
+    if not isinstance(permissions, dict) or permissions.get("contents") != "read":
+        found.append("chybí `permissions: contents: read`")
     return found
 
 
@@ -88,25 +376,16 @@ def is_content(path):
 
 
 def problems(text, content=False):
-    b = body(text)
-    found = []
-    if not USES.search(b):
-        found.append("nevolá contract.yml – nebo ho volá bez připnutí na 40místný SHA")
-    found += trigger_problems(b, content)
-    if re.search(r"(?m)^ {4}if:\s", b):
-        found.append("job je podmíněný `if:` – může se tiše přeskočit")
-    if "continue-on-error" in b:
-        found.append("`continue-on-error` spolkne selhání")
-    if not re.search(r"(?m)^permissions:\n\s+contents: read\s*$", b):
-        found.append("chybí `permissions: contents: read`")
-    if re.search(r"(?m)^\s*[a-z][a-z-]*:[ \t]*(write|write-all)[ \t]*$", b):
-        found.append("workflow si nárokuje zápis")
-    return found
+    try:
+        doc = parse(text)
+    except Unknown as e:
+        return [str(e)]
+    return call_problems(doc) + trigger_problems(doc, content) + scope_problems(doc)
 
 
 def main(argv):
     if len(argv) != 2:
-        print(__doc__.strip().splitlines()[-3], file=sys.stderr)
+        print(__doc__.strip().splitlines()[-2], file=sys.stderr)
         return 2
     path = Path(argv[1])
     try:

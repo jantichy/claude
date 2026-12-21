@@ -3000,3 +3000,10 @@ Závěr `/slim` hlásil součet proti mezi Claude Code (150 000), kterou `measur
 
 **Zamítnuto – uložit staženou sadu do repozitáře:** Semgrep Rules License v1.0 pravidla šířit nedovoluje a `~/.claude` je veřejný. **Zamítnuto – nechat registr a posouvat jen verzi semgrepu:** verze sadu neurčuje.
 
+### `caller.py` čte workflow přísným vlastním parserem
+
+**Rozhodnuto 21. 12. 2026, rozhodl uživatel.** Kontrola volajícího workflow (`.github/caller.py`) četla YAML regulárními výrazy nad řádky textu. Nezávislá zkouška (`research/bypass/ci.md`) ukázala, že tak propouští, co zastavit má – filtr spouštěčů za prázdným řádkem, v uvozovkách nebo přes alias, `push:` zanořené pod `inputs`, volání `contract.yml` uvnitř `run: |`, právo k zápisu v uvozovkách, s komentářem nebo ve flow stylu, `if:` při odsazení po čtyřech mezerách –, a naopak odmítá platné soubory: komentář na konci řádku, prázdný řádek v `on:`, BOM.
+
+**Rozhodnutí:** vlastní parser bez závislostí, který zná jen blokové YAML – mapy, seznamy, skaláry v uvozovkách i bez nich, víceřádkové hodnoty `|` a `>`, komentáře včetně komentáře na konci řádku, prázdné řádky, CRLF a BOM – a přečte soubor do struktury; kontroly běží nad ní (volání je hodnota `uses` jobu, spouštěče jsou klíče přímo pod `on`, `if`, `continue-on-error` a `permissions` se čtou na workflow i na jobu). Co nezná – flow styl, kotvy a aliasy, klíče v uvozovkách, tagy, víc dokumentů, klíč uvedený dvakrát –, je nález „zápis, který kontrola nezná“ s číslem řádku. Odhadovat ho by znamenalo nechat v kontrole cestu, jak ji obejít; volající workflow je krátký a jeho autor ho přepíše do blokového zápisu za minutu. Klíč `on` je řetězec, jak ho čte GitHub.
+
+**Zamítnuto – PyYAML:** byl by závislostí testů všech projektů, lokální průběžné kontroly i CI, které dnes vystačí se standardní knihovnou, a klíč `on` čte podle YAML 1.1 jako `True`, takže by kontrola stejně potřebovala vlastní výklad. **Zamítnuto – opravit regulární výrazy:** každý z nálezů je jiný zápis téže struktury a další by přišel s dalším zápisem.
