@@ -126,6 +126,7 @@ Hook při pushi na GitHub zjistí, jestli je repozitář veřejný, a projde odc
 | Zápis v jiném jobu, slučovací job bez `needs` na CI nebo nepřipnutý | `caller.py` | hlídáno, `tests/test_ci.py` |
 | Ruční sloučení PR s červeným CI | Nic – Free nemá povinnou kontrolu | **accepted**: vědomá volba člověka |
 | Patch či minor se škodlivým kódem, který CI nechytí; projekt s chabými testy | `cooldown` 7 dní v `dependabot.yml` | **accepted**: major a 0.x minor se samy neslučují |
+| Sloučení odmítne konflikt nebo posunutá hlava PR – úloha je zelená s notice | `/next` vypíše PR otevřený déle než den | **accepted**: Dependabot přeskládá, sloučí další běh; jiná chyba `gh` červená |
 | Sloučení pushne `GITHUB_TOKEN`, takže nad `main` nespustí CI ani nasazení z Actions (integrace hostingu ano) | Nic | **accepted**: CI prošlo nad PR sloučeným s tehdejším `main` |
 
 ## Zastavení destruktivního git příkazu (`git-guard.py` jako `PreToolUse` hook)

@@ -74,7 +74,22 @@ jobs:
             echo "::notice::nesloučeno samo – $blocked; nabídne ho /next"
             exit 0
           fi
-          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --merge \
+          # Konflikt (sloučil se sousední PR) a posunutá hlava (Dependabot
+          # mezitím přeskládal) nejsou vada: PR přeskládá Dependabot a sloučí
+          # ho další běh. Červená by jen poslala mail o selhání. Každá jiná
+          # chyba `gh` zůstane červená.
+          if out=$(gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --merge \
             --match-head-commit "$HEAD_SHA" \
             --subject "$PR_TITLE (#$PR_NUMBER)" \
-            --body "Sloučeno samo po zeleném CI (.github/workflows/automerge.yml)."
+            --body "Sloučeno samo po zeleném CI (.github/workflows/automerge.yml)." 2>&1); then
+            printf '%s\n' "$out"
+            exit 0
+          fi
+          printf '%s\n' "$out"
+          case "$out" in
+            *"Pull Request has merge conflicts"* | *"Head branch was modified"*)
+              echo "::notice::nesloučeno teď – konflikt nebo posunutá hlava PR; Dependabot ho přeskládá a sloučí ho další běh, uvízne-li, nabídne ho /next po dni"
+              exit 0
+              ;;
+          esac
+          exit 1

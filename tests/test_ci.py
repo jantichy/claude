@@ -396,13 +396,17 @@ class MergeWorkflow(unittest.TestCase):
         self.assertEqual(1, len(steps), "krok se sloučením se nenašel")
         return steps[0]["run"]
 
-    def run_step(self, dependencies):
-        """Pustí krok se sloučením; vrátí kód, výstup a argumenty volání `gh`."""
+    def run_step(self, dependencies, failure=""):
+        """Pustí krok se sloučením; vrátí kód, výstup a argumenty volání `gh`.
+
+        Neprázdné `failure` podvržený `gh` vypíše na stderr a skončí chybou."""
         self.assertIsNotNone(shutil.which("jq"), "krok potřebuje jq")
         with tempfile.TemporaryDirectory() as tmp:
             stub = Path(tmp) / "gh"
             stub.write_text(
-                '#!/bin/sh\nprintf "%s\\n" "$@" > "$GH_LOG"\n', encoding="utf-8"
+                '#!/bin/sh\nprintf "%s\\n" "$@" > "$GH_LOG"\n'
+                'if [ -n "$GH_FAIL" ]; then printf "%s\\n" "$GH_FAIL" >&2; exit 1; fi\n',
+                encoding="utf-8",
             )
             stub.chmod(0o755)
             log = Path(tmp) / "gh.log"
@@ -412,6 +416,7 @@ class MergeWorkflow(unittest.TestCase):
                     **os.environ,
                     "PATH": f"{tmp}{os.pathsep}{os.environ['PATH']}",
                     "GH_LOG": str(log),
+                    "GH_FAIL": failure,
                     "DEPENDENCIES": dependencies,
                     "PR_NUMBER": "7",
                     "PR_TITLE": 'Bump "x" $(touch pwned)',
@@ -465,6 +470,38 @@ class MergeWorkflow(unittest.TestCase):
                     self.assertIn("::notice::", out, "nesloučení neřeklo proč")
         code, out, args = self.run_step("")
         self.assertEqual((0, None), (code, args), "prázdná metadata " + out)
+
+    def test_expected_merge_failures_stay_green(self):
+        """Konflikt a posunutou hlavu PR přeskládá Dependabot a sloučí další běh –
+        úloha je zelená s notice; každá jiná chyba `gh` zůstane červená."""
+        import json
+
+        patch = json.dumps([dependency("patch", "7.0.0")])
+        cases = {
+            "konflikt": (
+                "GraphQL: Pull Request has merge conflicts (mergePullRequest)",
+                0,
+            ),
+            "posunutá hlava": (
+                "GraphQL: Head branch was modified. Review and try the merge"
+                " again. (mergePullRequest)",
+                0,
+            ),
+            "jiná chyba": ("HTTP 403: Resource not accessible by integration", 1),
+        }
+        for name, (failure, expected) in cases.items():
+            with self.subTest(case=name):
+                code, out, args = self.run_step(patch, failure)
+                self.assertIsNotNone(args, "gh se nezavolal")
+                self.assertEqual(expected, code, out)
+                self.assertIn(failure, out, "výstup gh se nevypsal")
+                if expected == 0:
+                    self.assertIn("::notice::", out, "zelená neřekla proč")
+                else:
+                    self.assertNotIn("::notice::", out, out)
+        code, out, _ = self.run_step(patch)
+        self.assertEqual(0, code, out)
+        self.assertNotIn("::notice::", out, "úspěšné sloučení hlásí notice")
 
 
 IGNORE_CHECK = ROOT / ".github" / "gitleaksignore.py"
@@ -1478,6 +1515,15 @@ class WorkflowMutation(unittest.TestCase):
                 MergeWorkflow,
                 lambda s: s.replace('--match-head-commit "$HEAD_SHA"', ""),
                 "test_merges_only_patch_and_minor_from_one_up",
+            )
+        )
+
+    def test_green_on_any_merge_failure_is_reported(self):
+        self.assertTrue(
+            self.reports(
+                MergeWorkflow,
+                lambda s: s.replace("          exit 1\n", "          exit 0\n"),
+                "test_expected_merge_failures_stay_green",
             )
         )
 
