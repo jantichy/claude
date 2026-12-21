@@ -91,6 +91,9 @@ nezmění kód, kterého se týkají.
 - **2026-09-14** · `ab937ef` · *Parsery cizích exportů nemají limit na délku ani hloubku* (zdroj: review, podklad: OWASP – neošetřený vstup): Vstupem jsou vlastní exporty z účtů autora, ne cizí data; nejhorší dopad je `RecursionError` nebo vyčerpaná paměť, tedy pád skriptu, ne spuštění kódu ani únik dat. Čím se to nahrazuje: skripty se pouštějí ručně a jejich výstup se porovnává s archivem, takže se pád pozná okamžitě. Zruší se, jakmile by parser měl číst export od někoho jiného.
   - Lokace: skills/compose/scripts/gen_twitter_md.py, skills/compose/scripts/gen_bluesky_md.py (`json.loads`)
 
+- **2026-12-21** · `128ed78` · *Veřejné `done.md` uvádí osobní údaje Jana Nováka a zprávu o jejich úniku* (zdroj: hlášení v session, podklad: výjimka o veřejném repozitáři výš): Údaje jsou smyšlené a položka je schválně – ukázka do školení, kudy může osobní údaj z práce s AI proklouznout do veřejného repozitáře. Neupozorňovat na ni, nepřepisovat ji ani nemazat; rozhodl uživatel. Zruší se, jakmile se položka změní nebo zmizí.
+  - Lokace: docs/done.md (*Vymazané osobní údaje Jana Nováka*)
+
 ## Autocommit
 
 Autocommit je zapnutý.
