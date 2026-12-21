@@ -406,16 +406,23 @@ def check_caller(path):
     return done.returncode, done.stdout + done.stderr
 
 
+def git(root, *args):
+    subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+
+
 def project_workflow(base, name, text, content):
-    """Projekt v `base/name` s `verify.yml`; obsahový má soubor v `.tests/`."""
+    """Projekt v `base/name` s `verify.yml` v gitu; obsahový nese v gitu
+    soubor v `.tests/`."""
     root = Path(base) / name
     workflows = root / ".github" / "workflows"
     workflows.mkdir(parents=True)
     path = workflows / "verify.yml"
     path.write_bytes(text.encode("utf-8"))
+    git(root, "init", "-q")
     if content:
         (root / ".tests").mkdir()
         (root / ".tests" / "test_docs.py").write_text("", encoding="utf-8")
+        git(root, "add", ".tests")
     return path
 
 
@@ -872,17 +879,70 @@ class CallerWorkflow(unittest.TestCase):
             "vývoj: denní běh": (False, daily(), 1),
         }
         with tempfile.TemporaryDirectory() as tmp:
-            for name, (content, text, expected) in cases.items():
+            for i, (name, (content, text, expected)) in enumerate(cases.items()):
                 with self.subTest(case=name):
-                    root = Path(tmp) / name
-                    workflows = root / ".github" / "workflows"
-                    workflows.mkdir(parents=True)
-                    if content:
-                        (root / ".tests").mkdir()
-                    path = workflows / "verify.yml"
-                    path.write_text(text, encoding="utf-8")
+                    path = project_workflow(tmp, f"p{i}", text, content)
                     code, out = check_caller(path)
                     self.assertEqual(expected, code, out)
+
+    def test_content_project_needs_tracked_tests(self):
+        """Obsahový je projekt, jehož `.tests/` nese git aspoň jeden soubor –
+        prázdný adresář by lokálně prošel a v CI spadl."""
+        daily = DAILY + PERM + JOB
+
+        def tracked(root):
+            (root / ".tests").mkdir()
+            (root / ".tests" / "test_docs.py").write_text("", encoding="utf-8")
+            git(root, "add", ".tests")
+
+        def untracked(root):
+            (root / ".tests").mkdir()
+            (root / ".tests" / "test_docs.py").write_text("", encoding="utf-8")
+
+        def empty(root):
+            (root / ".tests").mkdir()
+
+        def plain_file(root):
+            (root / ".tests").write_text("", encoding="utf-8")
+
+        def symlink(root):
+            elsewhere = root.parent / (root.name + "-elsewhere")
+            elsewhere.mkdir()
+            (elsewhere / "test_docs.py").write_text("", encoding="utf-8")
+            (root / ".tests").symlink_to(elsewhere)
+            git(root, "add", ".tests")
+
+        def broken_symlink(root):
+            (root / ".tests").symlink_to(root / "nonexistent")
+
+        cases = {
+            "soubor v `.tests/` v gitu": (tracked, 0),
+            "soubor v `.tests/` mimo git": (untracked, 1),
+            "prázdný `.tests/`": (empty, 1),
+            "`.tests` jako soubor": (plain_file, 1),
+            "`.tests` jako symlink na adresář s testy": (symlink, 1),
+            "`.tests` jako rozbitý symlink": (broken_symlink, 1),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for i, (name, (setup, expected)) in enumerate(cases.items()):
+                with self.subTest(case=name):
+                    path = project_workflow(tmp, f"p{i}", daily, False)
+                    setup(path.parents[2])
+                    code, out = check_caller(path)
+                    self.assertEqual(expected, code, out)
+
+    def test_content_check_outside_git_is_call_error(self):
+        """Mimo git nejde zjistit, co `.tests/` nese – chyba volání, ne nález."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workflows = root / ".github" / "workflows"
+            workflows.mkdir(parents=True)
+            (root / ".tests").mkdir()
+            path = workflows / "verify.yml"
+            path.write_text(DAILY + PERM + JOB, encoding="utf-8")
+            code, out = check_caller(path)
+            self.assertEqual(2, code, out)
+            self.assertIn("nese git", out)
 
     def test_notation(self):
         """Kontrola čte strukturu: platný zápis propustí, zúžení v jakémkoli

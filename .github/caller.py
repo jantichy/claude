@@ -23,7 +23,8 @@ Hlídá:
    kterou má volání vyloučit,
 2. spouštěče `push` a `pull_request` přímo pod `on` bez zužujícího filtru –
    osekané `on:` vypne CI tiše a soubor dál vypadá platně. **Obsahový
-   projekt** (testy ve skrytém `.tests/` v kořeni, `~/Context/Coding/quality.md`)
+   projekt** (testy ve skrytém `.tests/` v kořeni, `~/Context/Coding/quality.md`;
+   pozná se podle toho, že v `.tests/` leží aspoň jeden soubor, který nese git)
    smí místo nich běžet jednou denně: `on.schedule` s cronem, jehož minuta
    je jedno číslo 1–59 (v celou hodinu GitHub plánované běhy zdržuje),
    hodina jedno číslo 0–23 a den v měsíci, měsíc i den v týdnu `*`, a k tomu
@@ -42,6 +43,7 @@ Návratový kód: 0 v pořádku, 1 nálezy, 2 chyba volání.
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -404,10 +406,33 @@ def scope_problems(doc):
     return found
 
 
+class CallError(Exception):
+    """Chyba volání – kontrola nemá z čeho rozhodnout, kód 2."""
+
+
 def is_content(path):
-    """Obsahový projekt má testy ve skrytém `.tests/` v kořeni (`<kořen>/.github/workflows/<soubor>`)."""
+    """Obsahový projekt nese v gitu aspoň jeden soubor ve skrytém `.tests/`
+    v kořeni (`<kořen>/.github/workflows/<soubor>`). Prázdný adresář git
+    nenese, takže by lokálně prošel a v CI spadl; symlink testy projektu
+    v gitu nenese."""
     parents = path.resolve().parents
-    return len(parents) > 2 and (parents[2] / ".tests").is_dir()
+    if len(parents) <= 2:
+        return False
+    root = parents[2]
+    tests = root / ".tests"
+    if tests.is_symlink() or not tests.is_dir():
+        return False
+    done = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-z", "--", ".tests/"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if done.returncode:
+        raise CallError(
+            f"nelze zjistit, co v `.tests/` nese git – {done.stderr.strip()}"
+        )
+    return bool(done.stdout)
 
 
 def problems(text, content=False, own=False):
@@ -430,7 +455,12 @@ def main(argv):
     except OSError as e:
         print(f"{path}: nelze přečíst – {e}", file=sys.stderr)
         return 2
-    found = problems(text, is_content(path), is_own(path))
+    try:
+        content = is_content(path)
+    except CallError as e:
+        print(f"{path}: {e}", file=sys.stderr)
+        return 2
+    found = problems(text, content, is_own(path))
     for p in found:
         print(f"{path}: {p}")
     return 1 if found else 0
