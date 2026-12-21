@@ -533,6 +533,18 @@ NOTATION = {
         1,
         "zúžený filtrem `branches:`",
     ),
+    "`pull_request` jen při zavření PR": (
+        False,
+        "on:\n  push:\n  pull_request:\n    types:\n      - closed\n" + PERM + JOB,
+        1,
+        "zúžený filtrem `types:`",
+    ),
+    "`pull_request` jen při štítku, flow seznam": (
+        False,
+        "on:\n  push:\n  pull_request:\n    types: [labeled]\n" + PERM + JOB,
+        1,
+        UNKNOWN,
+    ),
     "filtr jako flow seznam": (
         False,
         "on:\n  push:\n  pull_request:\n\n    branches: [nikdy]\n" + PERM + JOB,

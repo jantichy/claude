@@ -43,7 +43,9 @@ from pathlib import Path
 
 PINNED = re.compile(r"jantichy/claude/\.github/workflows/contract\.yml@[0-9a-f]{40}")
 LOCAL = "./.github/workflows/contract.yml"
-NARROWING = ("branches", "branches-ignore", "paths", "paths-ignore", "tags")
+#: Klíče, které spouštěč zúží. `types` u `pull_request` pustí kontrolu jen
+#: na vyjmenované akce – `types: [closed]` až po zavření PR.
+NARROWING = ("branches", "branches-ignore", "paths", "paths-ignore", "tags", "types")
 WRITE = ("write", "write-all")
 
 KEY = re.compile(r"([A-Za-z0-9_][A-Za-z0-9_.-]*):(?:[ \t]+|$)")

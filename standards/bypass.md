@@ -90,6 +90,7 @@ Hook při pushi na GitHub zjistí, jestli je repozitář veřejný, a projde odc
 | Projekt si sdílený workflow nevolá, nebo ho volá s osekanými spouštěči či bez `permissions` | Nic odsud – sdílený workflow, který neběží, nemá co hlídat | hlídá krátký test volajícího v každém projektu (`tests/test_ci.py` tam) |
 | Zapsat zúžení spouštěčů, podmínku jobu nebo právo k zápisu tak, aby ho kontrola volajícího přehlédla – filtr za prázdným řádkem, v uvozovkách, přes kotvu a alias, ve flow stylu, odsazení po čtyřech mezerách, `push:` zanořené pod `inputs`, volání jen v `run: \|` | `caller.py` čte soubor přísným parserem do struktury a kontroly běží nad ní; zápis, který parser nezná (flow styl, kotvy, aliasy, klíče v uvozovkách, tagy, víc dokumentů, klíč dvakrát), je nález | hlídáno, `tests/test_ci.py` |
 | Projekt si zkopíruje `contract.yml` k sobě, osekne ho a volá lokální cestou `./.github/workflows/contract.yml` | `caller.py` přijme lokální cestu jen u workflow, který leží v témže stromu jako on sám – tedy jen v tomhle repozitáři; v projektu je to nález | hlídáno, `tests/test_ci.py` |
+| Zúžit `pull_request` na vybrané akce (`types: [closed]` – kontrola poběží až po zavření PR) | `caller.py` bere `types` jako zužující filtr stejně jako `branches` nebo `paths` | hlídáno, `tests/test_ci.py` |
 
 ## Zastavení destruktivního git příkazu (`git-guard.py` jako `PreToolUse` hook)
 
