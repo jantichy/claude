@@ -44,6 +44,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+# `python3 -I` adresář skriptu do cesty nepřidá; sousední modul se bere odsud.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import remote  # noqa: E402
+
 ZERO = re.compile(r"^0+$")
 # `ssh.github.com:443` je obchvat firewallu, který GitHub sám doporučuje.
 GITHUB = re.compile(
@@ -161,12 +165,13 @@ def git(*args):
     )
 
 
-def outgoing(lines, remote):
+def outgoing(lines, url):
     """Pro každý odcházející ref: (lokální ref, vzdálený ref, sha, argumenty pro `git log`).
 
-    U nové větve se vylučují jen commity, které už má **cílový** remote – commit
-    poslaný dřív do soukromé zálohy se do veřejného remote dostává teprve teď.
-    Je-li remote zadaný adresou, nemá sledované větve a kontroluje se všechno.
+    U nové větve se vylučují jen commity, které už má **cílový** remote, a to
+    podle něj samotného, ne podle lokálních sledovaných větví (`githooks/remote.py`)
+    – commit poslaný dřív do soukromé zálohy nebo do remote, na který `origin`
+    mířil před `git remote set-url`, se do veřejného remote dostává teprve teď.
     """
     for line in lines:
         parts = line.split()
@@ -177,9 +182,11 @@ def outgoing(lines, remote):
             not ZERO.match(remote_sha)
             and git("cat-file", "-e", f"{remote_sha}^{{commit}}").returncode == 0
         )
-        rng = (
-            [f"{remote_sha}..{sha}"] if known else [sha, "--not", f"--remotes={remote}"]
-        )
+        if known:
+            rng = [f"{remote_sha}..{sha}"]
+        else:
+            tips = sorted(remote.tips(url))
+            rng = [sha, "--not", *tips] if tips else [sha]
         yield local_ref, remote_ref, sha, rng
 
 
@@ -285,9 +292,10 @@ def main():
     if not names and not exact:
         return 0
     find = build_matcher(names, exact, allow)
-    remote = sys.argv[1] if len(sys.argv) > 1 else ""
+    # Adresa, kam push opravdu jde (u `pushurl` ta, ne fetch URL); bez ní jméno.
+    target = url or (sys.argv[1] if len(sys.argv) > 1 else "origin")
     findings = []
-    for local_ref, remote_ref, sha, rng in outgoing(lines, remote):
+    for local_ref, remote_ref, sha, rng in outgoing(lines, target):
         findings += scan_ref(local_ref, remote_ref, sha, find) + scan(rng, find)
     if not findings:
         return 0

@@ -174,6 +174,34 @@ class LeaksOnPush(unittest.TestCase):
         self.commit({".gitleaks.toml": ALLOW_CONFIG}, "výjimka")
         self.assertPassed(self.push("main"))
 
+    # --- nový ref: vylučuje se jen to, co má cílový remote ----------------
+
+    def old_secret_and_new_remote(self):
+        """Tajemství leží jen ve starém remote; vrátí cestu k novému, prázdnému."""
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "staré tajemství")
+        self.git(self.repo, "push", "-q", "origin", "main")
+        new = self.tmp / "new.git"
+        self.git(self.tmp, "init", "-q", "--bare", "-b", "main", str(new))
+        return new
+
+    def test_set_url_to_new_remote_scans_history(self):
+        """Sledované větve starého remote netvrdí nic o novém."""
+        new = self.old_secret_and_new_remote()
+        self.git(self.repo, "remote", "set-url", "origin", str(new))
+        self.assertBlocked(self.push("main"))
+
+    def test_pushurl_elsewhere_scans_history(self):
+        new = self.old_secret_and_new_remote()
+        self.git(self.repo, "config", "remote.origin.pushurl", str(new))
+        self.assertBlocked(self.push("main"))
+
+    def test_push_by_path_skips_what_remote_has(self):
+        """Push na adresu místo jména nesmí znovu hlásit, co remote už má."""
+        self.old_secret_and_new_remote()
+        self.git(self.repo, "checkout", "-q", "-b", "feature")
+        self.commit({"a.txt": "nová práce\n"}, "čisté")
+        self.assertPassed(self.push("feature", remote=str(self.remote)))
+
     # --- výjimky platí z pushovaného commitu, ne z pracovního stromu ------
 
     def test_uncommitted_gitleaksignore_does_not_pass(self):

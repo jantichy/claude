@@ -7,7 +7,8 @@ stroj, a ve všech repozitářích naráz (globální `core.hooksPath`). CI zůs
 nezávislá vrstva. Rozhodnutí: `docs/decisions.md`, *Gitleaks běží i před pushem*.
 
 Prochází jen commity, které push posílá: u existující větve `<remote>..<local>`,
-u nové všechno, co není na žádné větvi remote. Výjimky (`.gitleaksignore`,
+u nové všechno, co cílový remote nemá – podle něj samotného, ne podle lokálních
+sledovaných větví (`githooks/remote.py`). Výjimky (`.gitleaksignore`,
 `.gitleaks.toml`) bere z pushovaného commitu, ne z pracovního stromu – CI je
 čte z commitu taky. Pracovní strom hook nepotřebuje, takže stejně funguje
 push z holého repozitáře (kořen kontejneru ve worktree layoutu, `--mirror`).
@@ -31,6 +32,10 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+# `python3 -I` adresář skriptu do cesty nepřidá; sousední modul se bere odsud.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import remote  # noqa: E402
 
 BLOCKED = "push zastaven – gitleaks"
 SCANNED = re.compile(r"(\d+) commits scanned")
@@ -86,12 +91,12 @@ def peel(sha):
     return done.stdout.strip()
 
 
-def excluded(remote_sha, remote):
-    """Commity, které remote už má: jeho dosavadní stav refu, u nového refu sledované větve."""
+def excluded(remote_sha, url):
+    """Commity, které cílový remote už má: dosavadní stav refu, u nového refu
+    všechny jeho refy (`githooks/remote.py`)."""
     if not is_zero(remote_sha) and known(remote_sha):
         return [remote_sha]
-    out = checked("for-each-ref", "--format=%(objectname)", f"refs/remotes/{remote}/")
-    return sorted(set(out.split()))
+    return sorted(remote.tips(url))
 
 
 def scannable(opts):
@@ -178,9 +183,9 @@ def scan(ctx, opts):
         )
 
 
-def check_ref(gitleaks, git_dir, local, remote_sha, remote):
+def check_ref(gitleaks, git_dir, local, remote_sha, url):
     commit = peel(local)
-    excludes = excluded(remote_sha, remote)
+    excludes = excluded(remote_sha, url)
     opts = [commit, "--not", *excludes] if excludes else [commit]
     if not checked("rev-list", "--max-count=1", *opts).strip():
         return
@@ -206,7 +211,8 @@ def find_gitleaks():
 
 
 def main(argv, stdin):
-    remote = argv[1] if len(argv) > 1 else "origin"
+    # Adresa, kam push opravdu jde (u `pushurl` ta, ne fetch URL); bez ní jméno.
+    url = argv[2] if len(argv) > 2 else (argv[1] if len(argv) > 1 else "origin")
     refs = list(pushed(stdin.read().splitlines()))
     if not refs:
         return 0
@@ -216,7 +222,7 @@ def main(argv, stdin):
             "rev-parse", "--path-format=absolute", "--git-common-dir"
         ).strip()
         for local, remote_sha in refs:
-            check_ref(gitleaks, git_dir, local, remote_sha, remote)
+            check_ref(gitleaks, git_dir, local, remote_sha, url)
     except Stop as stop:
         print(f"{BLOCKED}: {stop}", file=sys.stderr)
         return 1

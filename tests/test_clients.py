@@ -308,6 +308,15 @@ class MustPass(PushFixture):
         self.plain_push("main")
         self.assertPassedLine("další čistý řádek")
 
+    def test_new_branch_pushed_by_path_skips_what_remote_has(self):
+        """Push na adresu místo jména nemá sledované větve; co remote má, se
+        přesto nehlásí – ptá se remote samotného."""
+        self.commit({"notes.md": "Acmecorp\n"}, "Acmecorp")
+        self.plain_push("main")
+        self.git(self.repo, "checkout", "-q", "-b", "feat/p")
+        self.commit({"a.md": "čisté\n"})
+        self.assertPassed(self.push("feat/p", remote=str(self.remote)))
+
     def test_delete_remote_branch(self):
         self.git(self.repo, "checkout", "-q", "-b", "feat/old")
         self.commit({"a.md": "Acmecorp\n"}, "Acmecorp")
@@ -386,6 +395,16 @@ class KnownGaps(PushFixture):
         self.commit({"a.md": "Acmecorp\n"})
         self.plain_push("feat/b", remote="backup")
         self.assertBlocked(self.push("feat/b"), "Acmecorp")
+
+    def test_set_url_to_new_remote(self):
+        """Sledované větve starého (soukromého) remote po `set-url` netvrdí nic
+        o novém – historie se jménem by do něj odešla bez kontroly."""
+        self.commit({"a.md": "Acmecorp\n"})
+        self.plain_push("main")
+        public = self.tmp / "public.git"
+        self.git(self.tmp, "init", "-q", "--bare", "-b", "main", str(public))
+        self.git(self.repo, "remote", "set-url", "origin", str(public))
+        self.assertBlocked(self.push("main"), "Acmecorp")
 
     def test_annotated_tag_message(self):
         """Zpráva anotovaného tagu je na GitHubu veřejná stejně jako popis commitu."""
