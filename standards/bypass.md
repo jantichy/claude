@@ -52,7 +52,8 @@ Hook při každém pushi, v každém repozitáři, pustí gitleaks nad commity, 
 |---|---|---|
 | `--no-verify` a vypnutí hooků z Claude (`core.hooksPath`, `GIT_CONFIG_*`, `HOME`) | `git-guard.py` takový push zastaví – týž hook jako u jmen klientů | hlídáno, `tests/test_hooks.py` |
 | `git push --no-verify` nebo vypnutí hooků z terminálu | CI v projektu – gitleaks nad celou historií | **accepted**: falešný poplach se trvale řeší otiskem v `.gitleaksignore`, obejití je vědomá volba člověka. |
-| Gitleaks není nainstalovaný | Push se zastaví s návodem na instalaci | hlídáno, `tests/test_leaks.py` |
+| Gitleaks není nainstalovaný | Push se zastaví s návodem na instalaci; hledá se nejdřív na pevných místech Homebrew, takže `PATH` z launchd (GUI klient) falešný poplach nedá | hlídáno, `tests/test_leaks.py` |
+| Vypnout kontrolu z Claude proměnnou – `GITLEAKS_CONFIG`, `GITLEAKS_CONFIG_TOML`, `PATH` s falešným gitleaks | Proměnné `GITLEAKS_*` hook gitleaksu nepředá a gitleaks z pevného místa Homebrew má přednost před `PATH`; jinde než v Homebrew se bere z `PATH` | hlídáno, `tests/test_leaks.py` |
 | Shodit git uvnitř gitleaks (rozbitý ref pod `refs/remotes/`, cesta k remote s mezerou) – gitleaks pak skončí kódem 0; ref na blob | Rozsah skládá hook sám ze sha a ověří, že gitleaks prošel tolik commitů, kolik rozsah má; ref na jiné než commit či tag push zastaví | hlídáno, `tests/test_leaks.py` |
 | Necommitnutá výjimka – `.gitleaksignore` nebo `.gitleaks.toml` jen v pracovním stromu | Výjimky se čtou z pushovaného commitu, gitleaks dostane repozitář přes `GIT_DIR` a pracovní strom nevidí | hlídáno, `tests/test_leaks.py` |
 | Nová větev do jiného remote po `git remote set-url` nebo s `pushurl` jinam – sledované větve starého tvrdí, že historie tam už je | U nového refu se vylučuje jen to, co má cílový remote podle `git ls-remote` (`githooks/remote.py`) | hlídáno, `tests/test_leaks.py` |

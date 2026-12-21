@@ -23,6 +23,10 @@ ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = ROOT / "githooks"
 BLOCKED_MARK = "push zastaven – gitleaks"
 GITLEAKS = shutil.which("gitleaks")
+HOMEBREW_GITLEAKS = any(
+    os.access(p, os.X_OK)
+    for p in ("/opt/homebrew/bin/gitleaks", "/usr/local/bin/gitleaks")
+)
 # Allowlist, který pustí všechno v `config.txt` – výjimka v `.gitleaks.toml`.
 ALLOW_CONFIG = (
     "[extend]\nuseDefault = true\n[allowlist]\npaths = ['''config\\.txt''']\n"
@@ -88,11 +92,11 @@ class LeaksOnPush(unittest.TestCase):
         self.git(self.repo, "add", "-A")
         self.git(self.repo, "commit", "-q", "-m", message)
 
-    def push(self, *args, env=None, remote="origin"):
+    def push(self, *args, env=None, remote="origin", hooks=HOOKS_DIR):
         return self.git(
             self.repo,
             "-c",
-            f"core.hooksPath={HOOKS_DIR}",
+            f"core.hooksPath={hooks}",
             "push",
             remote,
             *args,
@@ -111,6 +115,24 @@ class LeaksOnPush(unittest.TestCase):
             (bin_dir / "gitleaks").chmod(0o755)
         path = [str(bin_dir), "/usr/bin", "/bin"]
         return {**self.env, "PATH": os.pathsep.join(path)}
+
+    def hooks_with_gitleaks_in(self, fixed_dir):
+        """Kopie hooků, která gitleaks hledá jen v `fixed_dir` a v PATH.
+
+        Pevná místa Homebrew mají přednost před PATH, takže chybějící nebo
+        podvržený gitleaks se jinak než přes kopii hooku nasimulovat nedá.
+        """
+        hooks = self.tmp / "hooks"
+        shutil.copytree(HOOKS_DIR, hooks)
+        leaks = hooks / "leaks.py"
+        text = leaks.read_text(encoding="utf-8")
+        line = next(
+            (x for x in text.splitlines() if x.startswith("FIXED_GITLEAKS = ")), None
+        )
+        self.assertIsNotNone(line, "leaks.py nemá FIXED_GITLEAKS – test nic neměří")
+        fixed = f"FIXED_GITLEAKS = ({str(Path(fixed_dir) / 'gitleaks')!r},)"
+        leaks.write_text(text.replace(line, fixed), encoding="utf-8")
+        return hooks
 
     def assertBlocked(self, done):
         self.assertNotEqual(
@@ -273,10 +295,39 @@ class LeaksOnPush(unittest.TestCase):
             any((Path(d) / "gitleaks").exists() for d in ("/usr/bin", "/bin")),
             "gitleaks leží v systémovém PATH – test by nic neměřil",
         )
+        hooks = self.hooks_with_gitleaks_in(self.tmp / "nowhere")
         self.commit({"a.txt": "čisté\n"}, "čisté")
-        done = self.push("main", env=env)
+        done = self.push("main", env=env, hooks=hooks)
         self.assertBlocked(done)
         self.assertIn("brew install gitleaks", done.stderr)
+
+    # --- hook nejde vypnout proměnnou prostředí ----------------------------
+
+    @unittest.skipUnless(HOMEBREW_GITLEAKS, "gitleaks neleží na pevném místě Homebrew")
+    def test_fake_gitleaks_in_path_is_ignored(self):
+        # Podvrh, který počet prošlých commitů trefí – zastavit ho musí pevná cesta.
+        env = self.fake_bin("#!/bin/sh\necho 'INF 1 commits scanned.'\nexit 0\n")
+        env["PATH"] += os.pathsep + self.env["PATH"]
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "tajemství")
+        self.assertBlocked(self.push("main", env=env))
+
+    def test_gitleaks_config_from_environment_is_ignored(self):
+        noop = "[[rules]]\nid = 'none'\nregex = '''QQQQQQQQQQQQQQQQQQQQ'''\n"
+        (self.tmp / "noop.toml").write_text(noop)
+        env = {
+            **self.env,
+            "GITLEAKS_CONFIG": str(self.tmp / "noop.toml"),
+            "GITLEAKS_CONFIG_TOML": noop,
+        }
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "tajemství")
+        self.assertBlocked(self.push("main", env=env))
+
+    @unittest.skipUnless(HOMEBREW_GITLEAKS, "gitleaks neleží na pevném místě Homebrew")
+    def test_launchd_path_finds_homebrew_gitleaks(self):
+        """GUI klient spuštěný z launchd má PATH bez Homebrew."""
+        env = {**self.env, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}
+        self.commit({"a.txt": "čisté\n"}, "čisté")
+        self.assertPassed(self.push("main", env=env))
 
     # --- kontrola, která neproběhla celá, push zastaví --------------------
 
@@ -313,8 +364,9 @@ class LeaksOnPush(unittest.TestCase):
     def test_incomplete_scan_blocks(self):
         """Gitleaks, který skončí 0, ale commity neprošel, se za prošlou kontrolu nevydává."""
         env = self.fake_bin("#!/bin/sh\necho 'INF 0 commits scanned.'\nexit 0\n")
+        hooks = self.hooks_with_gitleaks_in(self.tmp / "bin")
         self.commit({"a.txt": "čisté\n"}, "čisté")
-        done = self.push("main", env=env)
+        done = self.push("main", env=env, hooks=hooks)
         self.assertBlocked(done)
         self.assertIn("0 z 1", done.stderr)
 

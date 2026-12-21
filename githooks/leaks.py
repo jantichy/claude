@@ -20,6 +20,10 @@ ref na jiný objekt než commit či tag a sken, ve kterém gitleaks prošel mén
 commitů, než rozsah má – selže-li git uvnitř gitleaks, gitleaks skončí kódem 0.
 Rozsah proto hook skládá sám ze sha a gitleaksu ho předává hotový.
 
+Gitleaks hledá nejdřív na pevných místech Homebrew, teprve pak v `PATH`,
+a proměnné `GITLEAKS_*` mu nepředá – podvržený `PATH` nebo `GITLEAKS_CONFIG`
+před `git push` by kontrolu jinak vypnul.
+
 Vstup: řádky `<lokální ref> <lokální sha> <vzdálený ref> <vzdálený sha>` na
 stdin, argumenty `<remote> <url>` – tak, jak je git předává hooku `pre-push`.
 Návratový kód: 0 push smí, 1 zastaven.
@@ -40,6 +44,9 @@ import remote  # noqa: E402
 BLOCKED = "push zastaven – gitleaks"
 SCANNED = re.compile(r"(\d+) commits scanned")
 EXCEPTIONS = (".gitleaksignore", ".gitleaks.toml")
+# Pevná místa mají přednost před `PATH`: ten jde z Claude podvrhnout
+# (`PATH=<falešný gitleaks>:$PATH git push`) a GUI klientovi z launchd Homebrew chybí.
+FIXED_GITLEAKS = ("/opt/homebrew/bin/gitleaks", "/usr/local/bin/gitleaks")
 
 
 class Stop(Exception):
@@ -140,6 +147,14 @@ def exception_flags(commit, workdir):
     return flags + (["--config", str(config)] if config.exists() else [])
 
 
+def gitleaks_env(git_dir):
+    """Prostředí bez `GITLEAKS_*` – `GITLEAKS_CONFIG` s prázdnými pravidly by
+    kontrolu vypnul jedním slovem před `git push`; config platí jen z commitu."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GITLEAKS_")}
+    env["GIT_DIR"] = git_dir
+    return env
+
+
 def run_gitleaks(ctx, *args):
     done = subprocess.run(
         [
@@ -195,12 +210,16 @@ def check_ref(gitleaks, git_dir, local, remote_sha, url):
             "gitleaks": gitleaks,
             "workdir": workdir,
             "flags": exception_flags(commit, workdir),
-            "env": {**os.environ, "GIT_DIR": git_dir},
+            "env": gitleaks_env(git_dir),
         }
         scan(ctx, opts)
 
 
 def find_gitleaks():
+    """Gitleaks nejdřív na pevných místech Homebrew, teprve pak v `PATH`."""
+    for path in FIXED_GITLEAKS:
+        if os.access(path, os.X_OK):
+            return path
     gitleaks = shutil.which("gitleaks")
     if not gitleaks:
         raise Stop(
