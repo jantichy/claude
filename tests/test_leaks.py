@@ -28,6 +28,8 @@ HOMEBREW_GITLEAKS = any(
     for p in ("/opt/homebrew/bin/gitleaks", "/usr/local/bin/gitleaks")
 )
 # Allowlist, který pustí všechno v `config.txt` – výjimka v `.gitleaks.toml`.
+# Config bez jediného použitelného pravidla – podvržený, kontrolu by vypnul.
+NOOP_CONFIG = "[[rules]]\nid = 'none'\nregex = '''Q{40}'''\n"
 ALLOW_CONFIG = (
     "[extend]\nuseDefault = true\n[allowlist]\npaths = ['''config\\.txt''']\n"
 )
@@ -301,6 +303,31 @@ class LeaksOnPush(unittest.TestCase):
         self.assertBlocked(done)
         self.assertIn("brew install gitleaks", done.stderr)
 
+    # --- tajemství mimo diff: popis commitu, zpráva tagu --------------------
+
+    def test_secret_in_commit_message_is_blocked(self):
+        self.commit({"a.txt": "čisté\n"}, f"nastavení, token {fake_token()}")
+        done = self.push("main")
+        self.assertBlocked(done)
+        self.assertIn("popisech commitů", done.stderr)
+
+    def test_secret_in_annotated_tag_message_is_blocked(self):
+        """Tag na commitu, který remote už má – nová je jen jeho zpráva."""
+        self.git(self.repo, "tag", "-a", "v1", "-m", f"vydání, token {fake_token()}")
+        done = self.push("v1")
+        self.assertBlocked(done)
+        self.assertIn("zprávě tagu", done.stderr)
+
+    def test_clean_annotated_tag_passes(self):
+        self.git(self.repo, "tag", "-a", "v1", "-m", "vydání 1")
+        self.assertPassed(self.push("v1"))
+
+    def test_untracked_config_does_not_silence_message_scan(self):
+        """`gitleaks stdin` hledá `.gitleaks.toml` v pracovním adresáři."""
+        self.commit({"a.txt": "čisté\n"}, f"nastavení, token {fake_token()}")
+        (self.repo / ".gitleaks.toml").write_text(NOOP_CONFIG)
+        self.assertBlocked(self.push("main"))
+
     # --- hook nejde vypnout proměnnou prostředí ----------------------------
 
     @unittest.skipUnless(HOMEBREW_GITLEAKS, "gitleaks neleží na pevném místě Homebrew")
@@ -312,7 +339,7 @@ class LeaksOnPush(unittest.TestCase):
         self.assertBlocked(self.push("main", env=env))
 
     def test_gitleaks_config_from_environment_is_ignored(self):
-        noop = "[[rules]]\nid = 'none'\nregex = '''QQQQQQQQQQQQQQQQQQQQ'''\n"
+        noop = NOOP_CONFIG
         (self.tmp / "noop.toml").write_text(noop)
         env = {
             **self.env,

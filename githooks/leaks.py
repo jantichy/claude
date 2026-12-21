@@ -13,6 +13,11 @@ sledovaných větví (`githooks/remote.py`). Výjimky (`.gitleaksignore`,
 čte z commitu taky. Pracovní strom hook nepotřebuje, takže stejně funguje
 push z holého repozitáře (kořen kontejneru ve worktree layoutu, `--mirror`).
 
+Gitleaks v režimu git čte jen diffy. Popisy commitů z rozsahu a zprávu
+pushovaného anotovaného tagu proto hook pouští zvlášť přes `gitleaks stdin`;
+nález v nich otisk v `.gitleaksignore` nevyjme (nese jen pravidlo a řádek),
+falešný poplach jen allowlist v `.gitleaks.toml`.
+
 Kontrola, která tiše neproběhla, se od prošlé nepozná (`~/Context/Coding/quality.md`,
 *Hlasitost hlášení se řídí tím, co se přestalo hlídat*), proto push zastaví i to,
 co gitleaks prověřit nedokázal: chybějící gitleaks, rozsah, který git nespočítá,
@@ -126,14 +131,19 @@ def has_text_change(chunk):
     return False
 
 
-def exception_flags(commit, workdir):
-    """Výjimky z pushovaného commitu, ne z pracovního stromu.
+def prepare(gitleaks, git_dir, commit, workdir):
+    """Kontext běhů gitleaks nad jedním pushovaným commitem.
 
-    Necommitnutá výjimka by push pustila a v historii po ní nezůstala stopa;
-    výjimka zacommitovaná v pushované větvi naopak platí, i když je vybraná jiná.
-    Gitleaks dostane jako zdroj dočasný adresář s nimi a repozitář přes `GIT_DIR`,
-    takže soubory z pracovního stromu nevidí a holé repozitáře fungují stejně.
+    Výjimky se berou z pushovaného commitu, ne z pracovního stromu: necommitnutá
+    výjimka by push pustila a v historii po ní nezůstala stopa, výjimka
+    zacommitovaná v pushované větvi naopak platí, i když je vybraná jiná.
+    Gitleaks dostane repozitář přes `GIT_DIR`, jako zdroj adresář s výjimkami
+    a jako pracovní adresář prázdný – `.gitleaks.toml` i `.gitleaksignore` jinak
+    hledá i v něm. Pracovní strom tak nevidí a holé repozitáře fungují stejně.
     """
+    exceptions, empty = workdir / "exceptions", workdir / "empty"
+    exceptions.mkdir()
+    empty.mkdir()
     for name in EXCEPTIONS:
         done = subprocess.run(
             ["git", "cat-file", "blob", f"{commit}:{name}"],
@@ -141,10 +151,19 @@ def exception_flags(commit, workdir):
             check=False,
         )
         if done.returncode == 0:
-            (workdir / name).write_bytes(done.stdout)
-    flags = ["--gitleaks-ignore-path", str(workdir)]
-    config = workdir / ".gitleaks.toml"
-    return flags + (["--config", str(config)] if config.exists() else [])
+            (exceptions / name).write_bytes(done.stdout)
+    config = exceptions / ".gitleaks.toml"
+    config_flags = ["--config", str(config)] if config.exists() else []
+    return {
+        "gitleaks": gitleaks,
+        "env": gitleaks_env(git_dir),
+        "cwd": empty,
+        "source": exceptions,
+        "git": ["--gitleaks-ignore-path", str(exceptions), *config_flags],
+        # Otisk textu mimo commit nese jen pravidlo a řádek, platil by pro každý
+        # takový text – výjimky z `.gitleaksignore` se na něj nepoužijí.
+        "stdin": ["--gitleaks-ignore-path", str(empty), *config_flags],
+    }
 
 
 def gitleaks_env(git_dir):
@@ -155,39 +174,49 @@ def gitleaks_env(git_dir):
     return env
 
 
-def run_gitleaks(ctx, *args):
+def run_gitleaks(ctx, mode, *args, text=None):
     done = subprocess.run(
         [
             ctx["gitleaks"],
-            *args,
+            mode,
             "--no-banner",
             "--no-color",
             "--redact",
-            *ctx["flags"],
+            *ctx[mode],
+            *args,
         ],
+        input=text,
         capture_output=True,
         text=True,
+        cwd=ctx["cwd"],
         env=ctx["env"],
         check=False,
     )
     return done.returncode, done.stdout + done.stderr
 
 
+def failed(code, output, found):
+    """Nenulový kód gitleaks: nález (`found` jde do hlášky), nebo chyba."""
+    sys.stderr.write(output)
+    if "leaks found" in output:
+        raise Stop(found)
+    raise Stop(f"gitleaks skončil chybou (kód {code}), výstup výš.")
+
+
 def scan(ctx, opts):
     """Pustí gitleaks nad rozsahem; nález, chyba i neúplný sken push zastaví."""
     expected = scannable(opts)
     code, output = run_gitleaks(
-        ctx, "git", "--log-opts", " ".join(opts), str(ctx["workdir"])
+        ctx, "git", "--log-opts", " ".join(opts), str(ctx["source"])
     )
     if code:
-        sys.stderr.write(output)
-        if "leaks found" in output:
-            raise Stop(
-                "v pushovaných commitech je nález. Skutečné tajemství z historie "
-                "odstraň a vyměň; falešný poplach zapiš otiskem do .gitleaksignore "
-                "a ten commitni – hook bere výjimky z pushovaného commitu."
-            )
-        raise Stop(f"gitleaks skončil chybou (kód {code}), výstup výš.")
+        failed(
+            code,
+            output,
+            "v pushovaných commitech je nález. Skutečné tajemství z historie "
+            "odstraň a vyměň; falešný poplach zapiš otiskem do .gitleaksignore "
+            "a ten commitni – hook bere výjimky z pushovaného commitu.",
+        )
     scanned = SCANNED.search(output)
     if not scanned or int(scanned.group(1)) != expected:
         sys.stderr.write(output)
@@ -198,21 +227,37 @@ def scan(ctx, opts):
         )
 
 
+def scan_text(ctx, where, text):
+    """Text, který gitleaks v režimu git nečte (popisy commitů, zpráva tagu), přes `gitleaks stdin`."""
+    if not text.strip():
+        return
+    code, output = run_gitleaks(ctx, "stdin", text=text)
+    if code:
+        failed(
+            code,
+            output,
+            f"v {where} je nález. Skutečné tajemství odstraň (`git commit --amend`, "
+            "`git rebase -i`) a vyměň; otiskem v .gitleaksignore se tu vyjmout "
+            "nedá, falešný poplach jen allowlistem v commitnutém .gitleaks.toml.",
+        )
+
+
 def check_ref(gitleaks, git_dir, local, remote_sha, url):
     commit = peel(local)
     excludes = excluded(remote_sha, url)
     opts = [commit, "--not", *excludes] if excludes else [commit]
-    if not checked("rev-list", "--max-count=1", *opts).strip():
+    has_commits = bool(checked("rev-list", "--max-count=1", *opts).strip())
+    # Anotovaný tag na commitu, který remote už má, nese novou jen svou zprávu.
+    is_tag = git("cat-file", "-t", local).stdout.strip() == "tag"
+    if not (has_commits or is_tag):
         return
     with tempfile.TemporaryDirectory(prefix="leaks-") as tmp:
-        workdir = Path(tmp)
-        ctx = {
-            "gitleaks": gitleaks,
-            "workdir": workdir,
-            "flags": exception_flags(commit, workdir),
-            "env": gitleaks_env(git_dir),
-        }
-        scan(ctx, opts)
+        ctx = prepare(gitleaks, git_dir, commit, Path(tmp))
+        if has_commits:
+            scan(ctx, opts)
+            scan_text(ctx, "popisech commitů", checked("log", "--format=%B", *opts))
+        if is_tag:
+            scan_text(ctx, "zprávě tagu", checked("cat-file", "tag", local))
 
 
 def find_gitleaks():
