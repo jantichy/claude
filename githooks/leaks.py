@@ -322,6 +322,8 @@ def main(argv, stdin):
             check_ref(gitleaks, git_dir, local, remote_sha, url)
     except Stop as stop:
         print(f"{BLOCKED}: {stop}", file=sys.stderr)
+        if remote.note(url):
+            print(remote.note(url), file=sys.stderr)
         return 1
     return 0
 

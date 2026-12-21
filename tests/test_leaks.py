@@ -11,6 +11,7 @@ Falešný token se skládá za běhu – jako literál by ho gitleaks hlásil v 
 souboru.
 """
 
+import hashlib
 import json
 import os
 import random
@@ -35,6 +36,23 @@ NOOP_CONFIG = "[[rules]]\nid = 'none'\nregex = '''Q{40}'''\n"
 ALLOW_CONFIG = (
     "[extend]\nuseDefault = true\n[allowlist]\npaths = ['''config\\.txt''']\n"
 )
+
+
+UNREACHABLE_MARK = "Stav cílového remote se zjistit nepodařilo"
+
+
+def unreachable_queries(git, repo, remote, tmp):
+    """Remote `origin`, do kterého push projde, ale `git ls-remote` na něj ne.
+
+    Push jde přes `pushInsteadOf` na skutečný bare repozitář a hook dostane jeho
+    adresu. Dotaz v hooku na tutéž adresu přepíše `insteadOf` na neexistující
+    cestu – tak se chová remote, který na dotaz neodpoví (výpadek, časový limit).
+    Přepsanou push adresu `insteadOf` už znovu nepřepisuje.
+    """
+    alias = "unreachable:remote"
+    git(repo, "remote", "set-url", "origin", alias)
+    git(repo, "config", f"url.{remote}.pushInsteadOf", alias)
+    git(repo, "config", f"url.{tmp / 'missing.git'}.insteadOf", str(remote))
 
 
 def fake_token():
@@ -236,6 +254,37 @@ class LeaksOnPush(unittest.TestCase):
         self.git(self.repo, "checkout", "-q", "-b", "feature")
         self.commit({"a.txt": "nová práce\n"}, "čisté")
         self.assertPassed(self.push("feature", remote=str(self.remote)))
+
+    def test_unreachable_remote_scans_history_and_says_why(self):
+        """Selže-li `git ls-remote`, kontroluje se celá historie – staré tajemství
+        push zastaví a hláška řekne, že příčinou je nezjištěný stav remote."""
+        self.old_secret_and_new_remote()
+        self.git(self.repo, "checkout", "-q", "-b", "feature")
+        self.commit({"a.txt": "nová práce\n"}, "čisté")
+        unreachable_queries(self.git, self.repo, self.remote, self.tmp)
+        done = self.push("feature")
+        self.assertBlocked(done)
+        self.assertIn(UNREACHABLE_MARK, done.stderr)
+
+    def test_remote_answer_from_environment_is_ignored(self):
+        """Podvržená odpověď remote (`PUSH_REMOTE_CACHE`), že historii už má,
+        kontrolu nevypne – adresář zakládá `pre-push` sám."""
+        self.git(self.repo, "checkout", "-q", "-b", "feature")
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "tajemství")
+        head = self.git(self.repo, "rev-parse", "HEAD").stdout.strip()
+        fake = self.tmp / "fake-cache"
+        fake.mkdir()
+        name = hashlib.sha256(str(self.remote).encode()).hexdigest()
+        (fake / name).write_text(f"ok\n{head}\n", encoding="utf-8")
+        env = {**self.env, "PUSH_REMOTE_CACHE": str(fake)}
+        self.assertBlocked(self.push("feature", env=env))
+
+    def test_reachable_remote_finding_has_no_remote_note(self):
+        self.git(self.repo, "checkout", "-q", "-b", "feature")
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "tajemství")
+        done = self.push("feature")
+        self.assertBlocked(done)
+        self.assertNotIn(UNREACHABLE_MARK, done.stderr)
 
     # --- výjimky platí z pushovaného commitu, ne z pracovního stromu ------
 

@@ -2998,6 +2998,8 @@ Závěr `/slim` hlásil součet proti mezi Claude Code (150 000), kterou `measur
 
 **Zápis přes `gh api`, rozhodl uživatel 21. 12. 2026.** `Bash(gh api:*)` je povolené bez ptaní a zápis přes API dá soubor rovnou do repozitáře na GitHubu, mimo hook před pushem. `hooks/git-guard.py` proto každé volání `gh api`, které zapisuje (metoda jiná než GET či HEAD, bez výslovné metody pole nebo tělo, i u `graphql`), předloží ke schválení rozhodnutím `ask` – legitimní zápis projde kliknutím, čtení se neptá. Obsah `$(…)` a zpětných apostrofů se prohledává i uvnitř uvozovek; stejně zapsaný příklad v heredocu se tím zeptá taky, u dialogu je to levnější omyl než propuštěný zápis. **Zamítnuto – přijmout v `standards/bypass.md`:** tajemství by našlo až CI na remote, kde se už musí rotovat.
 
+**Nedostupný cílový remote, rozhodl uživatel 21. 12. 2026.** Selže-li `git ls-remote`, kontroluje se dál celá historie nové větve – nic neproklouzne –, ale hláška u nálezu tajemství i jména klienta řekne, že se stav remote zjistit nepodařilo; jinak by staré tajemství, které remote už má, zastavilo push bez vysvětlení. Odpověď remote si `leaks.py` a `clients.py` předají přes adresář, který `pre-push` pro každý push založí sám (`PUSH_REMOTE_CACHE`, hodnotu z prostředí přepíše), takže push otevře jedno spojení místo dvou. **Zamítnuto – zastavit push při selhání dotazu:** zastavil by i čistý push, který jde zkontrolovat celý.
+
 ### Sada pravidel semgrepu je připnutá na commit
 
 **Rozhodnuto 21. 12. 2026, na pokyn uživatele.** Sdílený workflow připínal verzi semgrepu, ale sadu `p/owasp-top-ten` stahoval z registru pokaždé aktuální. Když do ní přibylo pravidlo, CI projektů zčervenalo bez jediné změny v nich – stejná vada, kvůli které workflow odmítá volání přes pohyblivý ref.

@@ -305,6 +305,8 @@ def main():
     )
     for sha, where, hit in sorted(set(findings)):
         print(f"  {sha}  {where}: {hit}", file=sys.stderr)
+    if remote.note(target):
+        print(remote.note(target), file=sys.stderr)
     print(
         "Oprav commity (git commit --amend, git rebase) a pushni znovu. "
         "Je-li nález falešný poplach, přidej výjimku `!slovo` do ~/Context/Organizations/names.txt.",

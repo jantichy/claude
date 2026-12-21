@@ -22,6 +22,12 @@ if [ -x "$local_hook" ] && [ "$local_hook" != "$0" ]; then
 fi
 
 hook_dir="$(cd "$(dirname "$0")" && pwd)"
+# Odpověď cílového remote (`git ls-remote`) si obě kontroly předají, ať se na push
+# ptá jen jednou – `githooks/remote.py`. Adresář zakládá hook vždy sám a hodnotu
+# z prostředí přepíše; nevznikne-li, ptá se každá kontrola zvlášť.
+PUSH_REMOTE_CACHE="$(mktemp -d 2>/dev/null)" || PUSH_REMOTE_CACHE=""
+export PUSH_REMOTE_CACHE
+trap 'if [ -n "$PUSH_REMOTE_CACHE" ]; then rm -rf "$PUSH_REMOTE_CACHE"; fi' EXIT
 # Tajemství v pushovaných commitech, ve všech repozitářích – `githooks/leaks.py`.
 printf '%s\n' "$input" | python3 -I "$hook_dir/leaks.py" "$@" || exit $?
-printf '%s\n' "$input" | exec python3 -I "$hook_dir/clients.py" "$@"
+printf '%s\n' "$input" | python3 -I "$hook_dir/clients.py" "$@"

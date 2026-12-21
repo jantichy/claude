@@ -32,6 +32,8 @@ import urllib.error
 from pathlib import Path
 from unittest import mock
 
+from test_leaks import UNREACHABLE_MARK, unreachable_queries
+
 ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = ROOT / "githooks"
 CLIENTS = ROOT / "githooks" / "clients.py"
@@ -268,6 +270,25 @@ class MustBlock(PushFixture):
         self.commit({"b.md": "Umbra\n"})
         self.assertBlocked(self.push("clean", "main"), "Umbra")
 
+    def test_unreachable_remote_scans_history_and_says_why(self):
+        """Selže-li `git ls-remote`, kontroluje se celá historie – jméno, které
+        remote už má, push zastaví a hláška řekne, že příčinou je nezjištěný stav remote."""
+        self.commit({"notes.md": "Acmecorp\n"}, "Acmecorp")
+        self.plain_push("main")
+        self.git(self.repo, "checkout", "-q", "-b", "feat/u")
+        self.commit({"a.md": "čisté\n"})
+        unreachable_queries(self.git, self.repo, self.remote, self.tmp)
+        done = self.push("feat/u")
+        self.assertBlocked(done, "Acmecorp")
+        self.assertIn(UNREACHABLE_MARK, done.stderr)
+
+    def test_reachable_remote_finding_has_no_remote_note(self):
+        self.git(self.repo, "checkout", "-q", "-b", "feat/r")
+        self.commit({"a.md": "Acmecorp\n"})
+        done = self.push("feat/r")
+        self.assertBlocked(done, "Acmecorp")
+        self.assertNotIn(UNREACHABLE_MARK, done.stderr)
+
 
 class MustPass(PushFixture):
     """Co push propustit musí."""
@@ -302,6 +323,25 @@ class MustPass(PushFixture):
         self.plain_push("main")
         self.commit({"notes.md": "zbytek\n", "acmecorp.md": None}, "úklid")
         self.assertPassed(self.push("main"))
+
+    def test_one_remote_query_per_push(self):
+        """Na stav cílového remote se ptá jen jednou za push, i když ho potřebuje
+        kontrola tajemství i jmen – odpověď si předávají (`githooks/remote.py`)."""
+        self.git(self.repo, "checkout", "-q", "-b", "feat/q")
+        self.commit({"a.md": "čisté\n"})
+        trace = self.tmp / "trace.log"
+        self.env["GIT_TRACE"] = str(trace)
+        try:
+            self.assertPassed(self.push("feat/q"))
+        finally:
+            del self.env["GIT_TRACE"]
+        queries = [
+            line
+            for line in trace.read_text(encoding="utf-8").splitlines()
+            # `--get-url` volá gitleaks a ke spojení nevede, počítají se dotazy hooku.
+            if "built-in: git ls-remote -- " in line
+        ]
+        self.assertEqual(1, len(queries), "\n".join(queries))
 
     def test_name_already_on_remote(self):
         self.commit({"notes.md": "Acmecorp\n"}, "Acmecorp")
