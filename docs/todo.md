@@ -291,11 +291,3 @@
   **Zapsáno 2026-09-07**, protože mezera dnes není nikde přiznaná a `~/.claude/standards/rules.md`, *Zapiš i to, co vědomě nemáš*, to žádá.
 
 - **`/explain` a `AskUserQuestion` v jedné odpovědi: uživatel vysvětlení nevidí** (13. 11. 2026). Vysvětlení napsané jako text těsně před voláním `AskUserQuestion` uživatel neviděl, viděl jen dialog („Opět vypisuješ ven jen otázku a veškerý /explain si jen myslíš“). Obešlo se to tak, že vysvětlení i otázka šly jen jako text a odpověď uživatel napsal. Zvážit v `/explain`, *Fáze 3*, a v `rules.md`, *Ptej se postupně*: když stojí před dialogem delší vysvětlení, otázku položit textem, nebo vysvětlení dát do `description`/`preview`.
-
-# Mimo frontu
-
-## Otázky dalšího kola
-
-### Dependabot – slučovací úloha
-
-- **Které PR od Dependabotu vypisuje `/next` v projektu s CI.** Zadání říká: v projektu s CI (volá `contract.yml`) jen major verze, bez CI všechny. Dvě mezery: projekt s CI, který slučovací úlohu ještě nevolá (dnes všechny kromě tohohle repozitáře), by nižší verze schoval a visely by jako dřív; a nižší verze, kterou úloha nesloučí (červené CI, konflikt), by zmizela z očí navždy. A) Rozhoduje volání `automerge.yml`, ne `contract.yml`, a nižší verze otevřená déle než den se vypíše jako uvízlá – úloha slučuje pár minut po otevření PR, takže den znamená, že se něco zadrhlo. B) Přesně podle zadání – rozhoduje `contract.yml` a nižší verze se v projektu s CI nevypisují; uvízlé PR nikdo neuvidí. **Doporučuju A** a je tak implementované (`skills/next/collect.py`, `merges_itself`, `STUCK`); změnit to jde jedním místem.
