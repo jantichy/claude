@@ -17,8 +17,10 @@ obejít právě jimi. Klíč `on` je řetězec, jak ho čte GitHub.
 
 Hlídá:
 
-1. volání `contract.yml` jako hodnotu `uses` některého jobu – z jiného
-   repozitáře připnuté na 40místný SHA, z tohohle lokální cestou,
+1. volání `contract.yml` jako hodnotu `uses` některého jobu – připnuté na
+   40místný SHA; lokální cestou jen workflow tohohle repozitáře (leží
+   v témže stromu jako tenhle skript), v projektu je to kopie sdíleného CI,
+   kterou má volání vyloučit,
 2. spouštěče `push` a `pull_request` přímo pod `on` bez zužujícího filtru –
    osekané `on:` vypne CI tiše a soubor dál vypadá platně. **Obsahový
    projekt** (testy ve skrytém `.tests/` v kořeni, `~/Context/Coding/quality.md`)
@@ -281,9 +283,18 @@ def scopes(doc):
     return [("workflow", doc)] + [(f"job `{k}`", v) for k, v in jobs(doc).items()]
 
 
-def call_problems(doc):
+def is_own(path):
+    """Workflow tohohle repozitáře (`<kořen>/.github/workflows/<soubor>` vedle `<kořen>/.github/caller.py`)."""
+    parents = path.resolve().parents
+    return len(parents) > 2 and parents[2] == Path(__file__).resolve().parents[1]
+
+
+def call_problems(doc, own=False):
+    """Lokální cesta platí jen tady – v projektu je to kopie, kterou má volání vyloučit."""
     calls = [job.get("uses") for job in jobs(doc).values()]
-    if any(isinstance(c, str) and (PINNED.fullmatch(c) or c == LOCAL) for c in calls):
+    if any(isinstance(c, str) and PINNED.fullmatch(c) for c in calls):
+        return []
+    if own and LOCAL in calls:
         return []
     return ["nevolá contract.yml – nebo ho volá bez připnutí na 40místný SHA"]
 
@@ -375,12 +386,14 @@ def is_content(path):
     return len(parents) > 2 and (parents[2] / ".tests").is_dir()
 
 
-def problems(text, content=False):
+def problems(text, content=False, own=False):
     try:
         doc = parse(text)
     except Unknown as e:
         return [str(e)]
-    return call_problems(doc) + trigger_problems(doc, content) + scope_problems(doc)
+    return (
+        call_problems(doc, own) + trigger_problems(doc, content) + scope_problems(doc)
+    )
 
 
 def main(argv):
@@ -393,7 +406,7 @@ def main(argv):
     except OSError as e:
         print(f"{path}: nelze přečíst – {e}", file=sys.stderr)
         return 2
-    found = problems(text, is_content(path))
+    found = problems(text, is_content(path), is_own(path))
     for p in found:
         print(f"{path}: {p}")
     return 1 if found else 0

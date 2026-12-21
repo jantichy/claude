@@ -616,6 +616,14 @@ NOTATION = {
         1,
         "nevolá contract.yml",
     ),
+    "lokální kopie contract.yml v projektu": (
+        False,
+        PUSH
+        + PERM
+        + "jobs:\n  contract:\n    uses: ./.github/workflows/contract.yml\n",
+        1,
+        "nevolá contract.yml",
+    ),
     "`if:` při odsazení po čtyřech": (
         False,
         "on:\n    push:\n    pull_request:\npermissions:\n    contents: read\n"
@@ -706,25 +714,26 @@ class CallerWorkflow(unittest.TestCase):
         self.assertEqual(0, code, out)
 
     def test_checker_rejects_and_accepts(self):
-        """Oba směry selhání: zastaví, co má, a propustí, co má."""
-        good = CALLER.read_text(encoding="utf-8")
-        pinned = good.replace(
+        """Oba směry selhání: zastaví, co má, a propustí, co má.
+
+        Mutuje se volání z projektu, tedy připnuté: lokální cestu smí jen
+        workflow tohohle repozitáře (`test_own_caller_passes`)."""
+        own = CALLER.read_text(encoding="utf-8")
+        good = own.replace(
             "uses: ./.github/workflows/contract.yml",
             "uses: jantichy/claude/.github/workflows/contract.yml@" + "0" * 40,
         )
+        self.assertNotEqual(own, good, "změnil se tvar volání – uprav mutace")
         cases = {
-            "lokální volání": (good, 0),
-            "připnuté volání z projektu": (pinned, 0),
+            "připnuté volání z projektu": (good, 0),
             "neškodný komentář": (good + "\n# uses: nic\n", 0),
+            "lokální volání mimo konfigurační vrstvu": (own, 1),
             "volání přes @main": (
-                good.replace(
-                    "uses: ./.github/workflows/contract.yml",
-                    "uses: jantichy/claude/.github/workflows/contract.yml@main",
-                ),
+                good.replace("@" + "0" * 40, "@main"),
                 1,
             ),
             "volání jen v komentáři": (
-                good.replace("    uses: ./.github", "    # uses: ./.github"),
+                good.replace("    uses: jantichy", "    # uses: jantichy"),
                 1,
             ),
             "osekané spouštěče": (
@@ -734,7 +743,7 @@ class CallerWorkflow(unittest.TestCase):
                 1,
             ),
             "filtr větví": (
-                good.replace("  push:\n", "  push:\n    branches: [ nikdy ]\n"),
+                good.replace("  push:\n", "  push:\n    branches:\n      - nikdy\n"),
                 1,
             ),
             "podmíněný job": (
@@ -775,7 +784,10 @@ class CallerWorkflow(unittest.TestCase):
     def test_daily_run_only_in_content_project(self):
         """Denní běh místo pushe smí jen obsahový projekt (`.tests/` v kořeni),
         a jen s cronem, který platí každý den, a s ručním spuštěním."""
-        good = CALLER.read_text(encoding="utf-8")
+        good = CALLER.read_text(encoding="utf-8").replace(
+            "uses: ./.github/workflows/contract.yml",
+            "uses: jantichy/claude/.github/workflows/contract.yml@" + "0" * 40,
+        )
         push = "on:\n  push:\n  pull_request:\n"
         self.assertIn(push, good, "změnil se tvar spouštěčů – uprav mutace")
 
