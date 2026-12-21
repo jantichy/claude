@@ -1,6 +1,6 @@
 # Nezávislá zkouška CI: denní režim v `caller.py`, zámek semgrepu
 
-Výstup agenta bez kontextu session, který autorovu kontrolu zkoušel obejít (`docs/todo.md`, *Nezávislá zkouška vynucovacích vrstev z 20.–21. 12. 2026*). Doslova, neověřeno hlavní session; ověření a vypořádání nálezů stojí v `standards/bypass.md` a testech. Pomocné skripty agenta (`caller_cases.py`) leží vedle.
+Výstup agenta bez kontextu session, který autorovu kontrolu zkoušel obejít (`docs/todo.md`, *Nezávislá zkouška vynucovacích vrstev z 20.–21. 12. 2026*). Doslova, neověřeno hlavní session; ověření a vypořádání nálezů stojí v `standards/bypass.md` a testech. Agentův pomocný skript `caller_cases.py`, na který odkazují reprodukce, v repozitáři nezůstal – spustitelný kód sem nepatří (`tests/test_skills.py`, pokrytí kontraktem); jeho případy přecházejí do `tests/test_ci.py`.
 
 ```json
 {
