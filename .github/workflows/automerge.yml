@@ -1,0 +1,80 @@
+# Sloučí pull request od Dependabotu s nižší verzí závislosti – jen po zeleném
+# CI. Soukromý repozitář na GitHub Free nemá nativní auto-merge ani povinnou
+# kontrolu, takže podmínku „CI prošlo“ drží volání: projekt tenhle workflow
+# volá z úlohy s `needs` na úlohu, která volá `contract.yml`, a úloha se bez
+# zeleného CI vůbec nespustí (`docs/decisions.md`, *PR od Dependabotu slučuje
+# sdílená úloha za CI*).
+#
+# Projekt ho volá připnutý na týž commit jako `contract.yml` a zápisové
+# oprávnění dává jen téhle úloze – do `contract.yml` nepatří, protože by ho
+# dostal i kód z PR, který se tam pouští:
+#
+#   automerge:
+#     needs: contract
+#     uses: jantichy/claude/.github/workflows/automerge.yml@<40 hex>
+#     permissions:
+#       contents: write
+#       pull-requests: write
+#
+# Tvar volání hlídá `.github/caller.py`. Major verze ani minor verze pod 1.0
+# se nesloučí – vypíše je `/next` na začátku session projektu.
+
+name: Slučování PR od Dependabotu
+
+on:
+  workflow_call:
+
+jobs:
+  automerge:
+    # Podmínka stojí tady, ne ve volání: volající úloha je bez `if`, aby
+    # `caller.py` nemusel mít výjimku, a projekt ji nemůže zapsat špatně.
+    # Autor PR, ne `github.actor` – ruční opakování běhu změní aktéra,
+    # ne autora. Push do větve Dependabotu pouští CI podruhé a tam se
+    # neslučuje nic.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      # Akce je připnutá na SHA jako v `contract.yml`; hlídá ji Dependabot
+      # tohohle repozitáře. Sama ověří, že PR i jeho commity pocházejí od
+      # Dependabotu – jinak úloha spadne a nesloučí nic.
+      - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        id: metadata
+
+      - name: Slouč patch a minor verzi
+        # Hodnoty z PR jdou přes proměnné, ne vložením do skriptu: `${{ }}`
+        # v těle `run` by z názvu PR udělalo shell.
+        #
+        # Slučuje se merge commitem jako všechny větve tady (`docs/decisions.md`,
+        # *Historie main drží jeden řádek na větev přes `git log --first-parent`*),
+        # s názvem PR jako předmětem, aby byl ve výpisu vidět. `--match-head-commit`
+        # sloučí jen commit, který CI otestovalo – push mezi testem a sloučením
+        # sloučení odmítne.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPENDENCIES: ${{ steps.metadata.outputs.updated-dependencies-json }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          # Co se nesloučí: major verze, minor verze pod 1.0 (podle semver
+          # zlomová), neznámý typ i verze, kterou nejde přečíst.
+          blocked=$(printf '%s' "$DEPENDENCIES" | jq -rn '
+            def major: (. // "" | ltrimstr("v") | capture("^(?<n>[0-9]+)\\.") | .n | tonumber) // 0;
+            [inputs] | if length == 1 then .[0] else null end
+            | if type != "array" or length == 0 then "metadata nenesou žádnou závislost"
+            else [.[] | select(
+                (.updateType == "version-update:semver-patch"
+                 or (.updateType == "version-update:semver-minor" and (.prevVersion | major) >= 1))
+                | not)
+              | "\(.dependencyName) \(.prevVersion // "?") → \(.newVersion // "?") (\(.updateType // "typ neznámý"))"]
+              | join(", ")
+            end')
+          if [ -n "$blocked" ]; then
+            echo "::notice::nesloučeno samo – $blocked; nabídne ho /next"
+            exit 0
+          fi
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --merge \
+            --match-head-commit "$HEAD_SHA" \
+            --subject "$PR_TITLE (#$PR_NUMBER)" \
+            --body "Sloučeno samo po zeleném CI (.github/workflows/automerge.yml)."

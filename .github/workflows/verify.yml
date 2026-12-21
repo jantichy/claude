@@ -1,5 +1,5 @@
-# CI tohohle repozitáře. Samo nic nespouští – volá sdílený
-# `contract.yml`, který stejně volají projekty, jen místo připnutého SHA
+# CI tohohle repozitáře. Samo nic nespouští – volá sdílené `contract.yml`
+# a `automerge.yml`, které stejně volají projekty, jen místo připnutého SHA
 # lokální cestou: tady je workflow i konfigurační vrstva v témže commitu.
 
 name: Kontroly
@@ -9,7 +9,8 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Token jobu nesmí umět zapisovat. Bez tohohle bloku rozhoduje nastavení
+# Token jobu nesmí umět zapisovat – kromě úlohy `automerge` níž, která si
+# zápis bere vlastním blokem. Bez tohohle bloku rozhoduje nastavení
 # GitHubu (Settings → Actions), tedy hodnota mimo repozitář, kterou kdokoli
 # s právy přepne a od dalšího pushe dostane každý job zapisovací
 # `GITHUB_TOKEN` – aniž by se v repozitáři cokoli změnilo. Volaný workflow
@@ -41,3 +42,13 @@ jobs:
         echo "$sha256  $archive" | sha256sum -c -
         tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
         sudo install -m 0755 "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
+
+  # Sloučí PR od Dependabotu s patch nebo minor verzí, až CI prošlo (`needs`).
+  # Zápis do repozitáře dostane jen tahle úloha – kód z PR běží v `contract`
+  # s tokenem jen ke čtení. Podmínku na událost a autora nese volaný workflow.
+  automerge:
+    needs: contract
+    uses: ./.github/workflows/automerge.yml
+    permissions:
+      contents: write
+      pull-requests: write

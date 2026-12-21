@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ověří workflow, kterým projekt volá sdílené CI (`contract.yml`).
+"""Ověří workflow, kterým projekt volá sdílené CI (`contract.yml`, `automerge.yml`).
 
 Sdílený workflow uhlídá skoro všechno zevnitř – jen ne to, jestli se vůbec
 spustí a s jakým tokenem. To rozhoduje volající soubor v projektu, a kdyby si
@@ -34,14 +34,18 @@ Hlídá:
    odpovědi, takže den zpoždění nic nerozbije a ušetří minuty Actions,
    které se počítají po každém pushi,
 3. workflow ani job bez `if` a bez `continue-on-error`,
-4. `permissions: contents: read` na úrovni workflow a nikde právo k zápisu
-   (`write`, `write-all`) – volaný workflow oprávnění dědí, takže tady se
-   rozhoduje o tokenu celého běhu,
+4. `permissions: contents: read` na úrovni workflow a právo k zápisu
+   (`write`, `write-all`) jen u jobu, který volá `automerge.yml`, a jen
+   `contents` a `pull-requests` – volaný workflow oprávnění dědí, takže tady
+   se rozhoduje o tokenu celého běhu, a zápis jinde by dostal i kód z PR,
 5. vstup `skip` (kroky kontraktu, které CI vynechá) jen jako vyjmenovaná
    jména kroků z výčtu v `run-contract.sh` – ne výraz `${{ }}`, který by
    v souboru neukázal, co se vynechává, a ne překlep, který by nevynechal
    nic a krok by v CI dál padal. Vynechání samo nálezem není: je to vědomé
-   oslabení zapsané v souboru a běh ho ohlásí varováním.
+   oslabení zapsané v souboru a běh ho ohlásí varováním,
+6. volání `automerge.yml` (nepovinné) připnuté stejně jako `contract.yml`
+   a s `needs` na job, který volá `contract.yml` – bez něj by se PR od
+   Dependabotu sloučil, i když CI neprošlo.
 
 Použití: caller.py <workflow.yml>
 Návratový kód: 0 v pořádku, 1 nálezy, 2 chyba volání (soubor nejde
@@ -56,6 +60,12 @@ from pathlib import Path
 
 PINNED = re.compile(r"jantichy/claude/\.github/workflows/contract\.yml@[0-9a-f]{40}")
 LOCAL = "./.github/workflows/contract.yml"
+MERGE_PINNED = re.compile(
+    r"jantichy/claude/\.github/workflows/automerge\.yml@[0-9a-f]{40}"
+)
+MERGE_LOCAL = "./.github/workflows/automerge.yml"
+#: Oprávnění, která slučovací job potřebuje k zápisu; jiné mu nepatří.
+MERGE_WRITE = ("contents", "pull-requests")
 #: Klíče, které spouštěč zúží. `types` u `pull_request` pustí kontrolu jen
 #: na vyjmenované akce – `types: [closed]` až po zavření PR.
 NARROWING = ("branches", "branches-ignore", "paths", "paths-ignore", "tags", "types")
@@ -307,14 +317,48 @@ def is_own(path):
     return len(parents) > 2 and parents[2] == Path(__file__).resolve().parents[1]
 
 
-def call_problems(doc, own=False):
+def calls_contract(job, own):
     """Lokální cesta platí jen tady – v projektu je to kopie, kterou má volání vyloučit."""
-    calls = [job.get("uses") for job in jobs(doc).values()]
-    if any(isinstance(c, str) and PINNED.fullmatch(c) for c in calls):
-        return []
-    if own and LOCAL in calls:
+    uses = job.get("uses")
+    return isinstance(uses, str) and (
+        PINNED.fullmatch(uses) is not None or (own and uses == LOCAL)
+    )
+
+
+def calls_merge(job, own):
+    uses = job.get("uses")
+    return isinstance(uses, str) and (
+        MERGE_PINNED.fullmatch(uses) is not None or (own and uses == MERGE_LOCAL)
+    )
+
+
+def call_problems(doc, own=False):
+    if any(calls_contract(job, own) for job in jobs(doc).values()):
         return []
     return ["nevolá contract.yml – nebo ho volá bez připnutí na 40místný SHA"]
+
+
+def merge_problems(doc, own=False):
+    """Slučovací job: připnutý jako `contract.yml` a za ním přes `needs`."""
+    found = []
+    ci = {name for name, job in jobs(doc).items() if calls_contract(job, own)}
+    for name, job in jobs(doc).items():
+        uses = job.get("uses")
+        if not (isinstance(uses, str) and "automerge.yml" in uses):
+            continue
+        if not calls_merge(job, own):
+            found.append(
+                f"job `{name}` volá automerge.yml bez připnutí na 40místný SHA"
+                " (lokální cestou jen v konfigurační vrstvě)"
+            )
+        needs = job.get("needs")
+        needs = [needs] if isinstance(needs, str) else needs
+        if not (isinstance(needs, list) and ci.intersection(needs)):
+            found.append(
+                f"job `{name}` nemá `needs` na job, který volá contract.yml –"
+                " sloučilo by se i bez zeleného CI"
+            )
+    return found
 
 
 def events(doc):
@@ -395,21 +439,25 @@ def trigger_problems(doc, content=False):
     return found
 
 
-def claims_write(permissions):
+def claims_write(permissions, allowed=()):
+    """Nárokuje si `permissions` zápis mimo `allowed`? `write-all` vždy."""
     if isinstance(permissions, dict):
-        return any(v in WRITE for v in permissions.values())
+        return any(v in WRITE and k not in allowed for k, v in permissions.items())
     return permissions in WRITE
 
 
-def scope_problems(doc):
+def scope_problems(doc, own=False):
     found = []
+    merging = {f"job `{k}`" for k, v in jobs(doc).items() if calls_merge(v, own)}
     for where, scope in scopes(doc):
         if "if" in scope:
             found.append(f"{where} je podmíněný `if:` – může se tiše přeskočit")
         if "continue-on-error" in scope:
             found.append(f"{where}: `continue-on-error` spolkne selhání")
-        if claims_write(scope.get("permissions")):
-            found.append(f"{where} si nárokuje zápis")
+        allowed = MERGE_WRITE if where in merging else ()
+        if claims_write(scope.get("permissions"), allowed):
+            beyond = " mimo `contents` a `pull-requests`" if allowed else ""
+            found.append(f"{where} si nárokuje zápis{beyond}")
     permissions = doc.get("permissions")
     if not isinstance(permissions, dict) or permissions.get("contents") != "read":
         found.append("chybí `permissions: contents: read`")
@@ -490,8 +538,9 @@ def problems(text, steps, content=False, own=False):
         return [str(e)]
     return (
         call_problems(doc, own)
+        + merge_problems(doc, own)
         + trigger_problems(doc, content)
-        + scope_problems(doc)
+        + scope_problems(doc, own)
         + skip_problems(doc, steps)
     )
 

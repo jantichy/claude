@@ -332,6 +332,141 @@ class ReusableWorkflow(unittest.TestCase):
         )
 
 
+MERGE = ROOT / ".github" / "workflows" / "automerge.yml"
+HEAD = "c" * 40
+
+
+def dependency(update, prev, new="9.9.9", name="actions/checkout"):
+    """Jedna položka `updated-dependencies-json` z `dependabot/fetch-metadata`."""
+    return {
+        "dependencyName": name,
+        "updateType": f"version-update:semver-{update}" if update else None,
+        "prevVersion": prev,
+        "newVersion": new,
+    }
+
+
+class MergeWorkflow(unittest.TestCase):
+    """Sdílený workflow, který slučuje PR od Dependabotu za zeleným CI.
+
+    Rozhodnutí, co se sloučí, se měří spuštěním kroku s podvrženým `gh` –
+    textová kontrola by nepoznala, že krok slučuje i major verzi.
+    """
+
+    WORKFLOW = MERGE
+
+    def doc(self):
+        sys.path.insert(0, str(ROOT / ".github"))
+        try:
+            import caller
+        finally:
+            sys.path.pop(0)
+        return caller.parse(self.WORKFLOW.read_text(encoding="utf-8"))
+
+    def job(self):
+        return self.doc()["jobs"]["automerge"]
+
+    def test_is_callable(self):
+        self.assertEqual({"workflow_call": None}, self.doc()["on"])
+
+    def test_runs_only_on_dependabot_pull_request(self):
+        """Podmínku nese volaný workflow, ne volající job – ten je bez `if`."""
+        condition = self.job().get("if", "")
+        self.assertIn("github.event_name == 'pull_request'", condition)
+        self.assertIn(
+            "github.event.pull_request.user.login == 'dependabot[bot]'", condition
+        )
+        self.assertNotIn("||", condition, "podmínka se dá splnit i jinak")
+
+    def test_actions_pinned_to_commit(self):
+        uses = [s["uses"] for s in self.job()["steps"] if "uses" in s]
+        self.assertTrue(uses, "workflow nepoužívá fetch-metadata – opravdu?")
+        for u in uses:
+            with self.subTest(uses=u):
+                self.assertRegex(u, r"@[0-9a-f]{40}$", f"akce `{u}` není připnutá")
+
+    def test_values_from_pull_request_are_not_shell(self):
+        """Název PR píše Dependabot z changelogu cizího balíčku – vložený
+        výrazem do `run` by byl shell."""
+        for step in self.job()["steps"]:
+            self.assertNotIn("${{", step.get("run", ""), step.get("name"))
+
+    def merge_step(self):
+        steps = [s for s in self.job()["steps"] if "gh pr merge" in s.get("run", "")]
+        self.assertEqual(1, len(steps), "krok se sloučením se nenašel")
+        return steps[0]["run"]
+
+    def run_step(self, dependencies):
+        """Pustí krok se sloučením; vrátí kód, výstup a argumenty volání `gh`."""
+        self.assertIsNotNone(shutil.which("jq"), "krok potřebuje jq")
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = Path(tmp) / "gh"
+            stub.write_text(
+                '#!/bin/sh\nprintf "%s\\n" "$@" > "$GH_LOG"\n', encoding="utf-8"
+            )
+            stub.chmod(0o755)
+            log = Path(tmp) / "gh.log"
+            done = subprocess.run(
+                ["sh", "-c", self.merge_step()],
+                env={
+                    **os.environ,
+                    "PATH": f"{tmp}{os.pathsep}{os.environ['PATH']}",
+                    "GH_LOG": str(log),
+                    "DEPENDENCIES": dependencies,
+                    "PR_NUMBER": "7",
+                    "PR_TITLE": 'Bump "x" $(touch pwned)',
+                    "HEAD_SHA": HEAD,
+                    "GITHUB_REPOSITORY": "owner/project",
+                },
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertFalse((Path(tmp) / "pwned").exists(), "název PR se spustil")
+            args = (
+                log.read_text(encoding="utf-8").splitlines() if log.exists() else None
+            )
+        return done.returncode, done.stdout + done.stderr, args
+
+    def test_merges_only_patch_and_minor_from_one_up(self):
+        """Patch a minor se sloučí; major, minor pod 1.0 (podle semver zlomová),
+        neznámý typ a prázdná metadata ne – a úloha přitom zůstane zelená."""
+        import json
+
+        cases = {
+            "patch": ([dependency("patch", "7.0.0")], True),
+            "patch pod 1.0": ([dependency("patch", "0.4.1")], True),
+            "minor": ([dependency("minor", "7.0.0")], True),
+            "minor s v": ([dependency("minor", "v7.0.0")], True),
+            "minor pod 1.0": ([dependency("minor", "0.27.4")], False),
+            "minor bez verze": ([dependency("minor", None)], False),
+            "major": ([dependency("major", "6.3.0")], False),
+            "neznámý typ": ([dependency(None, "7.0.0")], False),
+            "skupina s major": (
+                [dependency("patch", "1.0.0"), dependency("major", "2.0.0", name="b")],
+                False,
+            ),
+            "prázdný seznam": ([], False),
+        }
+        for name, (deps, merged) in cases.items():
+            with self.subTest(case=name):
+                code, out, args = self.run_step(json.dumps(deps))
+                self.assertEqual(0, code, out)
+                if merged:
+                    self.assertIsNotNone(args, f"nesloučilo se: {out}")
+                    self.assertIn("--merge", args)
+                    head = args[args.index("--match-head-commit") + 1]
+                    self.assertEqual(
+                        HEAD, head, "slučuje se jiný commit než otestovaný"
+                    )
+                else:
+                    self.assertIsNone(args, f"sloučilo se: {args}")
+                    self.assertIn("::notice::", out, "nesloučení neřeklo proč")
+        code, out, args = self.run_step("")
+        self.assertEqual((0, None), (code, args), "prázdná metadata " + out)
+
+
 IGNORE_CHECK = ROOT / ".github" / "gitleaksignore.py"
 
 
@@ -892,6 +1027,17 @@ NOTATION = {
 }
 
 
+def as_project(own):
+    """Vlastní `verify.yml` tak, jak ho píše projekt: obě sdílená volání
+    připnutá na SHA místo lokální cesty."""
+    for name in ("contract", "automerge"):
+        own = own.replace(
+            f"uses: ./.github/workflows/{name}.yml",
+            f"uses: jantichy/claude/.github/workflows/{name}.yml@" + "0" * 40,
+        )
+    return own
+
+
 class CallerWorkflow(unittest.TestCase):
     """Volající workflow – tenhle vlastní i ten v každém projektu.
 
@@ -909,11 +1055,12 @@ class CallerWorkflow(unittest.TestCase):
         Mutuje se volání z projektu, tedy připnuté: lokální cestu smí jen
         workflow tohohle repozitáře (`test_own_caller_passes`)."""
         own = CALLER.read_text(encoding="utf-8")
-        good = own.replace(
-            "uses: ./.github/workflows/contract.yml",
-            "uses: jantichy/claude/.github/workflows/contract.yml@" + "0" * 40,
+        good = as_project(own)
+        self.assertEqual(
+            2, good.count("@" + "0" * 40), "změnil se tvar volání – uprav mutace"
         )
-        self.assertNotEqual(own, good, "změnil se tvar volání – uprav mutace")
+        merge = "  automerge:\n    needs: contract\n"
+        self.assertIn(merge, good, "změnil se tvar slučovacího jobu – uprav mutace")
         cases = {
             "připnuté volání z projektu": (good, 0),
             "neškodný komentář": (good + "\n# uses: nic\n", 0),
@@ -956,6 +1103,58 @@ class CallerWorkflow(unittest.TestCase):
                 ),
                 1,
             ),
+            # Slučovací job: nepovinný, ale když je, tak připnutý, za CI
+            # a jako jediný se zápisem – a jen do obsahu a PR.
+            "bez slučovacího jobu": (good.split("\n  # Sloučí PR")[0] + "\n", 0),
+            "needs jako seznam": (
+                good.replace(merge, "  automerge:\n    needs:\n      - contract\n"),
+                0,
+            ),
+            "slučovací job bez needs": (
+                good.replace(merge, "  automerge:\n"),
+                1,
+            ),
+            "needs na job, který CI nevolá": (
+                good.replace(merge, "  automerge:\n    needs: build\n")
+                + "  build:\n    runs-on: ubuntu-latest\n",
+                1,
+            ),
+            "slučovací workflow přes @main": (
+                good.replace("automerge.yml@" + "0" * 40, "automerge.yml@main"),
+                1,
+            ),
+            "slučovací workflow lokální kopií": (
+                good.replace(
+                    "jantichy/claude/.github/workflows/automerge.yml@" + "0" * 40,
+                    "./.github/workflows/automerge.yml",
+                ),
+                1,
+            ),
+            "zápis u jobu s kontraktem": (
+                good.replace(
+                    "  contract:\n",
+                    "  contract:\n    permissions:\n      contents: write\n",
+                ),
+                1,
+            ),
+            "slučovací job se zápisem navíc": (
+                good.replace(
+                    "      pull-requests: write\n",
+                    "      pull-requests: write\n      actions: write\n",
+                ),
+                1,
+            ),
+            "slučovací job s write-all": (
+                good.replace(
+                    "    permissions:\n      contents: write\n      pull-requests: write\n",
+                    "    permissions: write-all\n",
+                ),
+                1,
+            ),
+            "podmíněný slučovací job": (
+                good.replace(merge, merge + "    if: true\n"),
+                1,
+            ),
         }
         with tempfile.TemporaryDirectory() as tmp:
             for name, (text, expected) in cases.items():
@@ -974,10 +1173,7 @@ class CallerWorkflow(unittest.TestCase):
     def test_daily_run_only_in_content_project(self):
         """Denní běh místo pushe smí jen obsahový projekt (`.tests/` v kořeni),
         a jen s cronem, který platí každý den, a s ručním spuštěním."""
-        good = CALLER.read_text(encoding="utf-8").replace(
-            "uses: ./.github/workflows/contract.yml",
-            "uses: jantichy/claude/.github/workflows/contract.yml@" + "0" * 40,
-        )
+        good = as_project(CALLER.read_text(encoding="utf-8"))
         push = "on:\n  push:\n  pull_request:\n"
         self.assertIn(push, good, "změnil se tvar spouštěčů – uprav mutace")
 
@@ -1087,10 +1283,7 @@ class CallerWorkflow(unittest.TestCase):
         """Vstup `skip` vynechá krok v CI. Samo vynechání nálezem není, ale
         smí jen vyjmenovat kroky z výčtu v runneru: výraz by v souboru
         neukázal, co se vynechává, a překlep by nevynechal nic."""
-        good = CALLER.read_text(encoding="utf-8").replace(
-            "uses: ./.github/workflows/contract.yml",
-            "uses: jantichy/claude/.github/workflows/contract.yml@" + "0" * 40,
-        )
+        good = as_project(CALLER.read_text(encoding="utf-8"))
         line = "      skip: typecheck\n"
         self.assertIn(line, good, "změnil se tvar vstupu `skip` – uprav mutace")
         cases = {
@@ -1270,6 +1463,24 @@ class WorkflowMutation(unittest.TestCase):
             )
         )
 
+    def test_zero_minor_merge_is_reported(self):
+        self.assertTrue(
+            self.reports(
+                MergeWorkflow,
+                lambda s: s.replace("(.prevVersion | major) >= 1", "true"),
+                "test_merges_only_patch_and_minor_from_one_up",
+            )
+        )
+
+    def test_unpinned_merge_commit_is_reported(self):
+        self.assertTrue(
+            self.reports(
+                MergeWorkflow,
+                lambda s: s.replace('--match-head-commit "$HEAD_SHA"', ""),
+                "test_merges_only_patch_and_minor_from_one_up",
+            )
+        )
+
     def test_intact_workflows_pass(self):
         """Pojistka proti obrácené chybě: kdyby kontroly hlásily i nad zdravým
         souborem, byly by mutační testy zelené omylem."""
@@ -1278,6 +1489,13 @@ class WorkflowMutation(unittest.TestCase):
                 ReusableWorkflow,
                 lambda s: s + "\n# neškodný komentář\n",
                 "test_tools_come_from_pinned_commit",
+            )
+        )
+        self.assertFalse(
+            self.reports(
+                MergeWorkflow,
+                lambda s: s + "\n# neškodný komentář\n",
+                "test_merges_only_patch_and_minor_from_one_up",
             )
         )
 

@@ -108,7 +108,7 @@ Hook při pushi na GitHub zjistí, jestli je repozitář veřejný, a projde odc
 | Dva soubory pravidel na tutéž cestu po `layout()` – jeden by tiše zmizel | Kolize je `LockError` v `args` i v `update` | hlídáno, `tests/test_semgrep.py` |
 | Commit v zámku, který `git fetch` vezme za přepínač | Jen 40 znaků `0-9a-f`; chybějící zámek a nezapisovatelný cíl končí hláškou s kódem, ne tracebackem | hlídáno, `tests/test_semgrep.py` |
 | Projekt zavolá sdílený workflow přes pohyblivý ref (`@main`, značka) | Krok *Konfigurační vrstva…* takové volání odmítne – rozhoduje `job.workflow_ref` | hlídáno, `tests/test_ci.py` (spuštěním té podmínky) |
-| Projekt zůstane připnutý na starém commitu a opravy CI ho minou | Varování v běhu, když od připnutého commitu přibyla změna ve workflow, runneru, `verify.sh`, `links.py`, `order.py`, `semgrep.py` se zámkem, `caller.py` nebo `gitleaksignore.py`; že výčet nic nevynechal, hlídá `tests/test_ci.py` | **accepted**: varování, ne pád – starší verze není chyba projektu a pád by shazoval CI bez jediné změny v něm. Dependabot to nevyřeší, protože tenhle repozitář nemá vydání ani značky, podle kterých by SHA posouval. |
+| Projekt zůstane připnutý na starém commitu a opravy CI ho minou | Varování v běhu, když od připnutého commitu přibyla změna ve workflow, runneru, `verify.sh`, `links.py`, `order.py`, `semgrep.py` se zámkem, `caller.py`, `gitleaksignore.py` nebo `automerge.yml`; že výčet nic nevynechal, hlídá `tests/test_ci.py` | **accepted**: varování, ne pád – starší verze není chyba projektu a pád by shazoval CI bez jediné změny v něm. Dependabot to nevyřeší, protože tenhle repozitář nemá vydání ani značky, podle kterých by SHA posouval. |
 | Projekt si sdílený workflow nevolá, nebo ho volá s osekanými spouštěči či bez `permissions` | Nic odsud – sdílený workflow, který neběží, nemá co hlídat | hlídá krátký test volajícího v každém projektu (`tests/test_ci.py` tam) |
 | Zapsat zúžení, `if` nebo zápis tak, aby ho `caller.py` přehlédl (prázdný řádek, uvozovky, alias, flow styl, odsazení, `push:` pod `inputs`, volání v `run: \|`) | Přísný parser do struktury; zápis, který nezná, je nález | hlídáno, `tests/test_ci.py` |
 | Volat osekanou kopii lokální cestou `./.github/workflows/contract.yml` | `caller.py` ji přijme jen tady | hlídáno, `tests/test_ci.py` |
@@ -118,6 +118,15 @@ Hook při pushi na GitHub zjistí, jestli je repozitář veřejný, a projde odc
 | Odemknout denní běh prázdným `.tests/` nebo symlinkem | Obsahový je jen projekt, jehož `.tests/` nese v gitu soubor | hlídáno, `tests/test_ci.py`; commitnutý `.tests/.keep` **accepted** – hlídá se omyl, ne úmysl |
 | Soubor mimo UTF-8 shodí `caller.py` s kódem nálezu | Chyba čtení je kód 2 s hláškou | hlídáno, `tests/test_ci.py` |
 | Vyřadit gitleaks, semgrep i kontrakt vstupem `install`, který běží před nimi (přepíše skripty v `~/.claude`, podstrčí nástroj přes `$GITHUB_PATH`), nebo `runs-on` s vlastním runnerem | Nic – `caller.py` z `with:` čte jen `skip` | **accepted**: kdo píše `install`, píše celý volající soubor a volání může rovnou smazat (jako *Přepsat workflow v témže PR*); `caller.py` hlídá omyl, ne úmysl |
+
+## Slučování PR od Dependabotu (`.github/workflows/automerge.yml`)
+
+| Čím se obejde | Co to chytí | Stav |
+|---|---|---|
+| Zápis v jiném jobu, slučovací job bez `needs` na CI nebo nepřipnutý | `caller.py` | hlídáno, `tests/test_ci.py` |
+| Ruční sloučení PR s červeným CI | Nic – Free nemá povinnou kontrolu | **accepted**: vědomá volba člověka |
+| Patch či minor se škodlivým kódem, který CI nechytí; projekt s chabými testy | `cooldown` 7 dní v `dependabot.yml` | **accepted**: major a 0.x minor se samy neslučují |
+| Sloučení pushne `GITHUB_TOKEN`, takže nad `main` nespustí CI ani nasazení z Actions (integrace hostingu ano) | Nic | **accepted**: CI prošlo nad PR sloučeným s tehdejším `main` |
 
 ## Zastavení destruktivního git příkazu (`git-guard.py` jako `PreToolUse` hook)
 
