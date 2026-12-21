@@ -355,69 +355,167 @@ class GitleaksExceptions(unittest.TestCase):
         code, out = self.run_check(ROOT)
         self.assertEqual(0, code, out)
 
+    def run_cases(self, repo, cases):
+        ignore = repo / ".gitleaksignore"
+        for name, (text, expected) in cases.items():
+            with self.subTest(case=name):
+                if text is None:
+                    ignore.unlink(missing_ok=True)
+                else:
+                    ignore.write_text(text, encoding="utf-8")
+                code, out = self.run_check(repo)
+                self.assertEqual(expected, code, out)
+
     def test_checker_rejects_and_accepts(self):
         """Oba směry selhání, i tou cestou, kterou chybu udělá přejmenování."""
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
-
-            def git(*args):
-                subprocess.run(
-                    ["git", "-C", str(repo), *args],
-                    check=True,
-                    capture_output=True,
-                    env={
-                        **os.environ,
-                        "GIT_AUTHOR_NAME": "t",
-                        "GIT_AUTHOR_EMAIL": "t@example.com",
-                        "GIT_COMMITTER_NAME": "t",
-                        "GIT_COMMITTER_EMAIL": "t@example.com",
-                    },
-                )
-
-            git("init", "-q")
+            leak_git(repo, "init", "-q")
             (repo / "archive").mkdir()
             (repo / "archive" / "a.md").write_text("1\n2\n3\n", encoding="utf-8")
-            git("add", ".")
-            git("commit", "-q", "-m", "a")
-            sha = subprocess.run(
-                ["git", "-C", str(repo), "rev-parse", "HEAD"],
-                capture_output=True,
-                text=True,
-                check=True,
-            ).stdout.strip()
+            sha = leak_commit(repo, ".", "a")
             # Souborový systém macOS nerozlišuje velikost písmen: přes mezikrok.
-            git("mv", "archive", "tmp")
-            git("mv", "tmp", "Archive")
-            git("commit", "-q", "-m", "přejmenování")
-            cases = {
-                "bez souboru výjimek": (None, 0),
-                "komentář a prázdný řádek": ("# x\n\n", 0),
-                "historická cesta": (f"{sha}:archive/a.md:generic-api-key:3\n", 0),
-                "otisk bez commitu": ("Archive/a.md:generic-api-key:2\n", 0),
-                "cesta přepsaná přejmenováním": (
-                    f"{sha}:Archive/a.md:generic-api-key:3\n",
-                    1,
-                ),
-                "řádek za koncem souboru": (
-                    f"{sha}:archive/a.md:generic-api-key:4\n",
-                    1,
-                ),
-                "neexistující commit": (
-                    "0" * 40 + ":archive/a.md:generic-api-key:1\n",
-                    1,
-                ),
-                "chybí číslo řádku": (f"{sha}:archive/a.md:generic-api-key\n", 1),
-                "bez commitu, soubor pryč": ("gone/a.md:generic-api-key:1\n", 1),
-            }
-            ignore = repo / ".gitleaksignore"
-            for name, (text, expected) in cases.items():
-                with self.subTest(case=name):
-                    if text is None:
-                        ignore.unlink(missing_ok=True)
-                    else:
-                        ignore.write_text(text, encoding="utf-8")
-                    code, out = self.run_check(repo)
-                    self.assertEqual(expected, code, out)
+            leak_git(repo, "mv", "archive", "tmp")
+            leak_git(repo, "mv", "tmp", "Archive")
+            leak_commit(repo, None, "přejmenování")
+            (repo / "Archive" / "a.md").write_text("1\n", encoding="utf-8")
+            leak_commit(repo, ".", "zkrácení")
+            leak_git(repo, "rm", "-q", "Archive/a.md")
+            leak_commit(repo, None, "smazání")
+            self.run_cases(
+                repo,
+                {
+                    "bez souboru výjimek": (None, 0),
+                    "komentář a prázdný řádek": ("# x\n\n", 0),
+                    "historická cesta": (f"{sha}:archive/a.md:generic-api-key:3\n", 0),
+                    "cesta přepsaná přejmenováním": (
+                        f"{sha}:Archive/a.md:generic-api-key:3\n",
+                        1,
+                    ),
+                    "řádek za koncem souboru": (
+                        f"{sha}:archive/a.md:generic-api-key:4\n",
+                        1,
+                    ),
+                    "neexistující commit": (
+                        "0" * 40 + ":archive/a.md:generic-api-key:1\n",
+                        1,
+                    ),
+                    "chybí číslo řádku": (f"{sha}:archive/a.md:generic-api-key\n", 1),
+                    # Gitleaks v režimu git uplatní otisk bez commitu na celou
+                    # historii, takže smazaný soubor ho dál potřebuje.
+                    "bez commitu, soubor smazaný": (
+                        "Archive/a.md:generic-api-key:1\n",
+                        0,
+                    ),
+                    "bez commitu, řádek jen ve starší verzi": (
+                        "Archive/a.md:generic-api-key:3\n",
+                        0,
+                    ),
+                    "bez commitu, cesta před přejmenováním": (
+                        "archive/a.md:generic-api-key:2\n",
+                        0,
+                    ),
+                    "bez commitu, řádek nikde": ("Archive/a.md:generic-api-key:4\n", 1),
+                    "bez commitu, soubor nikdy nebyl": (
+                        "gone/a.md:generic-api-key:1\n",
+                        1,
+                    ),
+                },
+            )
+
+    def test_bare_fingerprint_in_working_tree(self):
+        """Otisk bez commitu ze skenu bez gitu – soubor jen v pracovním stromu."""
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            leak_git(repo, "init", "-q")
+            (repo / "new.txt").write_text("1\n2\n", encoding="utf-8")
+            self.run_cases(
+                repo,
+                {
+                    "soubor v pracovním stromu": ("new.txt:generic-api-key:2\n", 0),
+                    "řádek za koncem": ("new.txt:generic-api-key:3\n", 1),
+                },
+            )
+
+    def test_commit_must_be_reachable(self):
+        """Commit po `--amend` v repozitáři zůstal, gitleaks ho ale neprojde."""
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            leak_git(repo, "init", "-q", "-b", "main")
+            (repo / "a.txt").write_text("1\n", encoding="utf-8")
+            old = leak_commit(repo, ".", "a")
+            leak_git(repo, "commit", "-q", "--amend", "-m", "a2")
+            # Každý další commit vzniká na odpojeném HEAD, takže ho drží jen
+            # jeden druh odkazu.
+            leak_git(repo, "checkout", "-q", "--detach", "main")
+            (repo / "b.txt").write_text("1\n", encoding="utf-8")
+            tagged = leak_commit(repo, ".", "b")
+            leak_git(repo, "tag", "t")
+            leak_git(repo, "checkout", "-q", "--detach", "main")
+            (repo / "c.txt").write_text("1\n", encoding="utf-8")
+            remote = leak_commit(repo, ".", "c")
+            leak_git(repo, "update-ref", "refs/remotes/origin/feat", remote)
+            leak_git(repo, "checkout", "-q", "--detach", "main")
+            (repo / "d.txt").write_text("1\n", encoding="utf-8")
+            detached = leak_commit(repo, ".", "d")
+            self.run_cases(
+                repo,
+                {
+                    "commit po --amend": (f"{old}:a.txt:generic-api-key:1\n", 1),
+                    "commit jen ve značce": (f"{tagged}:b.txt:generic-api-key:1\n", 0),
+                    "commit jen ve sledované větvi": (
+                        f"{remote}:c.txt:generic-api-key:1\n",
+                        0,
+                    ),
+                    # Klon v CI stojí u pull requestu na odpojeném HEAD.
+                    "commit jen v odpojeném HEAD": (
+                        f"{detached}:d.txt:generic-api-key:1\n",
+                        0,
+                    ),
+                },
+            )
+
+    def test_sha256_repository(self):
+        """Repozitář se SHA-256 má v otisku 64místný commit."""
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            leak_git(repo, "init", "-q", "--object-format=sha256")
+            (repo / "a.txt").write_text("1\n2\n", encoding="utf-8")
+            sha = leak_commit(repo, ".", "a")
+            self.assertEqual(64, len(sha))
+            self.run_cases(
+                repo,
+                {
+                    "platný otisk": (f"{sha}:a.txt:generic-api-key:2\n", 0),
+                    "řádek za koncem": (f"{sha}:a.txt:generic-api-key:3\n", 1),
+                    "zkrácený commit": (f"{sha[:50]}:a.txt:generic-api-key:2\n", 1),
+                },
+            )
+
+
+def leak_git(repo, *args):
+    """Git v zkušebním repozitáři výjimek, s identitou pro commit."""
+    return subprocess.run(
+        ["git", "-C", str(repo), *args],
+        check=True,
+        capture_output=True,
+        text=True,
+        env={
+            **os.environ,
+            "GIT_AUTHOR_NAME": "t",
+            "GIT_AUTHOR_EMAIL": "t@example.com",
+            "GIT_COMMITTER_NAME": "t",
+            "GIT_COMMITTER_EMAIL": "t@example.com",
+        },
+    ).stdout
+
+
+def leak_commit(repo, add, message):
+    """Commit (s `git add add`, je-li dané); vrátí jeho sha."""
+    if add:
+        leak_git(repo, "add", add)
+    leak_git(repo, "commit", "-q", "-m", message)
+    return leak_git(repo, "rev-parse", "HEAD").strip()
 
 
 CALLER_CHECK = ROOT / ".github" / "caller.py"

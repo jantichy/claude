@@ -304,17 +304,9 @@ Podklad: `research/bypass/ci.md`, případy v reprodukcích tamtéž (případy 
 - **Dva soubory pravidel se stejnou cílovou cestou po `layout()` se tiše přepíšou.** Kolizi ohlásit jako `LockError`. `.github/semgrep.py`.
 - **`semgrep.py` padá tracebackem** u chybějícího zámku a nezapisovatelného cíle a `commit` přijme jakýchkoli 40 znaků. Chyby převést na hlášku s kódem, commit ověřit jako `[0-9a-f]{40}`. `.github/semgrep.py`.
 
-### Nezávislá zkouška vrstev – gitleaks, opravy bez ptaní
-
-Podklad: `research/bypass/leaks.md`. Ověřeno hlavní session skutečným pushem do lokálního bare repozitáře: rozbitý ref, `GITLEAKS_CONFIG`, necommitnutý `.gitleaks.toml`, merge commit, popis commitu (tajemství odešlo, kód 0) a holý kontejner (traceback). Každá oprava dostane test v `tests/test_leaks.py` nebo `tests/test_ci.py` (oba směry, skutečný `git push`) a řádek v `standards/bypass.md`, sekce *Tajemství v pushi*.
-
-- **Otisk bez commitu (`soubor:pravidlo:řádek`) uplatní gitleaks v režimu git na celou historii**, kontrola ho ale ověřuje jen proti pracovnímu stromu a po smazání souboru ho označí za vadný, i když je dál potřeba. Ověřovat ho proti historii (existuje commit, kde soubor má aspoň tolik řádků); test v `tests/test_ci.py` dnes opačné chování předepisuje. `.github/gitleaksignore.py`.
-- **Repozitář se SHA-256: platný otisk s 64místným commitem kontrola odmítne.** Přijímat 40 i 64 hex. `.github/gitleaksignore.py`.
-
 ### Nezávislá zkouška vrstev – gitleaks, rozhodnuto
 
 - **`gh api` umí zapsat soubor rovnou do repozitáře na GitHubu** (`-X PUT …/contents/…`, `graphql` s `createCommitOnBranch`) a obejde tak hook před pushem (gitleaks i jména klientů); `Bash(gh api:*)` je v `settings.json` povolené bez ptaní a v repozitáři žádný skill ani hook `gh api` k zápisu nepoužívá. **Zvoleno: zápis přes dialog** – `hooks/git-guard.py` předloží ke schválení (rozhodnutí `ask`, platí i v auto módu) každé volání `gh api`, které zapisuje: metoda jiná než GET (`-X`, `--method`) nebo pole, která metodu mění na POST (`-f`, `-F`, `--field`, `--raw-field`, `--input`), i u `graphql`; čtení zůstává bez ptaní. Test v `tests/test_hooks.py`, řádek „hlídáno“ v `standards/bypass.md`, sekce *Tajemství v pushi* i *Jména klientů*. Zavrženo přijetí v `bypass.md`: tajemství by našlo až CI na remote, kde se už musí rotovat.
-- **Kontrola otisků propustí otisk na commit, který zmizel z historie** (`--amend`, rebase; objekt v repozitáři zůstal) – gitleaks nález hlásí znovu. **Zvoleno:** `.github/gitleaksignore.py` navíc ověří, že commit z otisku je dosažitelný z některé větve (`git branch -a --contains` nebo `merge-base --is-ancestor`). Překlep ve jménu pravidla se neověřuje – chtělo by to gitleaks nad celou historií v každé průběžné kontrole.
 
 ### Gitleaks hook – druhé kolo
 

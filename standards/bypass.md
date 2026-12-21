@@ -65,6 +65,8 @@ Hook při každém pushi, v každém repozitáři, pustí gitleaks nad commity, 
 | Push z holého repozitáře (kořen kontejneru, `--mirror`) hook shodil, takže svádí k `--no-verify` | Hook pracovní strom nepotřebuje | hlídáno, `tests/test_leaks.py` |
 | Tajemství už na remote leží (pushnuté dřív, jinou cestou) | Nic – hook prochází jen nové commity | **accepted**: na remote ho najde CI; hook má zastavit nový únik, ne opakovaně hlásit starý. |
 | Druh tajemství, který pravidla gitleaks neznají | Nic | **accepted**: kontrola je tak úplná jako sada pravidel gitleaks. |
+| Otisk v `.gitleaksignore`, který nic nepotlačí – commit zmizelý po `--amend` či rebase, cesta přepsaná přejmenováním, řádek za koncem | `.github/gitleaksignore.py` v průběžné kontrole: commit (SHA-1 i SHA-256) dosažitelný z HEAD, větve či značky a cesta v něm s tím řádkem; otisk bez commitu stačí v pracovním stromu nebo v kterémkoli commitu té historie, protože ho gitleaks uplatní na celou | hlídáno, `tests/test_ci.py` |
+| Překlep ve jménu pravidla v otisku | Nic před CI | **accepted**: ověřil by ho jen gitleaks nad celou historií v každé průběžné kontrole |
 
 ## Jména klientů v pushi do veřejného repozitáře (`githooks/pre-push`)
 
