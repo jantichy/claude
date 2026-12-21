@@ -1371,5 +1371,175 @@ class FindInterrupted(unittest.TestCase):
         self.assertEqual(Path(json.loads(out)["root"]).resolve(), d.resolve())
 
 
+class DependabotPulls(unittest.TestCase):
+    """PR od Dependabotu, které se samy nesloučí, jsou položky nabídky.
+
+    Major verze se nabízí vždy, v projektu bez slučovací úlohy všechny. Obě
+    chyby jsou tiché: schovaná major verze visí navždy, nabídnutá nižší verze,
+    kterou za pár minut sloučí CI, je práce navíc. A selhání `gh` nesmí
+    shodit nabídku – `/next` stojí na rychlosti a funguje i offline.
+    """
+
+    def setUp(self):
+        import datetime
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("collect", COLLECT)
+        self.c = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, str(COLLECT.parent))
+        try:
+            spec.loader.exec_module(self.c)
+        finally:
+            sys.path.pop(0)
+        self.now = datetime.datetime(2026, 12, 21, 12, tzinfo=datetime.timezone.utc)
+
+    def test_update_kind_from_title(self):
+        cases = {
+            "Aktualizuj: Bump actions/checkout from 7.0.0 to 7.0.1": "patch",
+            "Bump actions/setup-python from 7.0.0 to 7.1.0": "minor",
+            "Bump actions/checkout from 5.1.0 to 7.0.1": "major",
+            "Bump actions/checkout from v4 to v5": "major",
+            "Bump esbuild from 0.27.4 to 0.28.0": "major",
+            "Bump esbuild from 0.27.4 to 0.27.5": "patch",
+            "Bump requests from 2.31.0 to 2.32.0 in /api": "minor",
+            "Bump vite from 6.0.0-beta.1 to 6.0.0": "patch",
+            "Bump the npm group with 3 updates": "unknown",
+            "Bump foo from 25dd0e3 to 8a1b2c4": "unknown",
+        }
+        for title, kind in cases.items():
+            with self.subTest(title=title):
+                self.assertEqual(kind, self.c.update_kind(title))
+
+    def listing(self, prs, code=0, stderr=""):
+        """Proces, který vypíše `prs` jako `gh pr list --json`."""
+        script = f"printf '%s' {json.dumps(json.dumps(prs))}; printf '%s' '{stderr}' >&2; exit {code}"
+        return subprocess.Popen(
+            ["sh", "-c", script],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
+    def pr(self, number, title, created="2026-12-21T11:00:00Z"):
+        return {
+            "number": number,
+            "title": title,
+            "url": f"u/{number}",
+            "createdAt": created,
+        }
+
+    def test_with_merging_only_major_unknown_and_stuck(self):
+        prs = [
+            self.pr(1, "Bump a from 1.0.0 to 2.0.0"),
+            self.pr(2, "Bump b from 1.0.0 to 1.1.0"),
+            self.pr(3, "Bump c from 1.0.0 to 1.0.1", created="2026-12-19T11:00:00Z"),
+            self.pr(4, "Bump the npm group with 2 updates"),
+            self.pr(5, "Bump d from 0.4.0 to 0.5.0"),
+        ]
+        deadline = self.now.timestamp() + 5
+        found, error = self.c.dependabot_prs(
+            self.listing(prs), True, deadline, self.now
+        )
+        self.assertIsNone(error)
+        got = {p["number"]: (p["update"], p["stuck"]) for p in found}
+        self.assertEqual(
+            {
+                1: ("major", False),
+                3: ("patch", True),
+                4: ("unknown", False),
+                5: ("major", False),
+            },
+            got,
+        )
+
+    def test_without_merging_all(self):
+        prs = [
+            self.pr(1, "Bump a from 1.0.0 to 2.0.0"),
+            self.pr(2, "Bump b from 1.0.0 to 1.1.0"),
+        ]
+        deadline = self.now.timestamp() + 5
+        found, error = self.c.dependabot_prs(
+            self.listing(prs), False, deadline, self.now
+        )
+        self.assertIsNone(error)
+        self.assertEqual([1, 2], [p["number"] for p in found])
+        self.assertFalse(any(p["stuck"] for p in found))
+
+    def test_gh_failure_is_noted_not_raised(self):
+        deadline = self.now.timestamp() + 5
+        found, error = self.c.dependabot_prs(
+            self.listing([], code=1, stderr="no auth"), True, deadline, self.now
+        )
+        self.assertEqual([], found)
+        self.assertIn("no auth", error)
+        slow = subprocess.Popen(
+            ["sleep", "5"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        )
+        found, error = self.c.dependabot_prs(slow, True, self.now.timestamp(), self.now)
+        self.assertEqual([], found)
+        self.assertIn("neodpověděl", error)
+        self.assertIsNotNone(slow.poll(), "pomalé `gh` zůstalo běžet")
+
+    def repo(self, remote=None, workflow=None):
+        """Běžný repozitář s hlavní větví; volitelně remote a workflow v ní."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        env = dict(
+            os.environ,
+            GIT_AUTHOR_NAME="t",
+            GIT_AUTHOR_EMAIL="t@t",
+            GIT_COMMITTER_NAME="t",
+            GIT_COMMITTER_EMAIL="t@t",
+        )
+
+        def git(*args):
+            subprocess.run(
+                ["git", "-C", str(root), *args],
+                check=True,
+                env=env,
+                capture_output=True,
+            )
+
+        git("init", "-q", "-b", "main")
+        if workflow is not None:
+            flows = root / ".github" / "workflows"
+            flows.mkdir(parents=True)
+            (flows / "verify.yml").write_text(workflow, encoding="utf-8")
+            git("add", ".github")
+        git("commit", "-q", "--allow-empty", "-m", "start")
+        if remote:
+            git("remote", "add", "origin", remote)
+        return self.c.Repo(root)
+
+    def test_merging_is_read_from_workflows(self):
+        call = (
+            "    uses: jantichy/claude/.github/workflows/automerge.yml@"
+            + "0" * 40
+            + "\n"
+        )
+        self.assertTrue(
+            self.c.merges_itself(self.repo(workflow="jobs:\n  a:\n" + call), "main")
+        )
+        self.assertFalse(self.c.merges_itself(self.repo(workflow="jobs: {}\n"), "main"))
+        self.assertFalse(self.c.merges_itself(self.repo(), "main"))
+
+    def test_start_only_for_github_remote(self):
+        self.assertEqual((None, None), self.c.start_dependabot(self.repo()))
+        self.assertEqual(
+            (None, None),
+            self.c.start_dependabot(self.repo("https://gitlab.com/a/b.git")),
+        )
+        proc, error = self.c.start_dependabot(
+            self.repo("git@github.com:owner/project.git"), gh="/nonexistent/gh"
+        )
+        self.assertIsNone(proc)
+        self.assertIn("gh", error)
+        self.assertEqual(
+            ("owner", "project"),
+            self.c.GITHUB.search("https://github.com/owner/project.git").groups(),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

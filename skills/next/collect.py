@@ -31,6 +31,11 @@ Výstup: jeden řádek JSON na stdout. Klíče:
 - `branches` – nesloučené větve a větve živých session: `state` (`occupied`, `abandoned`,
   `uncertain`, `empty`), session, commity, změny `todo.md`/`plan.md`/`done.md` a přiřazená kola
 - `sessions_error` – proč se živé session nedaly zjistit (pak jsou všechny větve `uncertain`)
+- `dependabot` – otevřené PR od Dependabotu, které se samy nesloučí: `merging` – volá-li
+  workflow v hlavní větvi slučovací úlohu (`automerge.yml`); `prs` – s ní jen major verze
+  (i minor pod 1.0), PR bez čitelných verzí a nižší verze uvízlé přes den (`stuck`), bez ní
+  všechny; `update` je `major`, `minor`, `patch` nebo `unknown`. Null, když remote není na GitHubu
+- `dependabot_error` – proč se PR nedaly zjistit (bez `gh`, offline, `gh` neodpověděl včas)
 - `legacy` – proč `todo.md` není ve srovnaném tvaru, nebo null; pak `todo` nese celou frontu
 - `backlog` – názvy nápadů, jen když je nabídka prázdná
 - `text_limit` – na kolik znaků se popisy položek dokrátily, aby se výstup vešel
@@ -889,6 +894,118 @@ def current_info(repo: Repo):
     }
 
 
+#: `owner/name` z adresy remote na GitHubu (https, ssh i `git@`).
+GITHUB = re.compile(r"github\.com[:/]([^/\s]+)/([^/\s]+?)(?:\.git)?/?$")
+#: Volání sdíleného workflow, které PR od Dependabotu slučuje samo.
+MERGE_CALL = ".github/workflows/automerge.yml"
+#: Verze v názvu PR od Dependabotu: „Bump x from 7.0.0 to 7.1.0“.
+VERSIONS = re.compile(r"\bfrom (\S+) to (\S+)")
+VERSION = re.compile(r"v?(\d+)(?:\.(\d+))?(?:\.\d+)*(?:[-+][0-9A-Za-z.-]*)?")
+#: Kolik vteřin od startu skriptu smí `gh` běžet – `/next` stojí na rychlosti.
+GH_TIMEOUT = 8
+#: Za jak dlouho je nižší verze, kterou slučovací úloha nesloučila, uvízlá:
+#: úloha slučuje pár minut po otevření PR, takže den znamená červené CI nebo konflikt.
+STUCK = datetime.timedelta(days=1)
+
+
+def start_dependabot(repo: Repo, gh="gh"):
+    """Pustí `gh pr list` na pozadí, ať běží souběžně s `git fetch`.
+
+    Vrací (proces, chyba); obojí None, když remote na GitHubu není – pak
+    není co hledat a nic se nehlásí.
+    """
+    url = repo.git("remote", "get-url", "origin")
+    m = GITHUB.search(url or "")
+    if m is None:
+        return None, None
+    cmd = [gh, "pr", "list", "--repo", f"{m.group(1)}/{m.group(2)}"]
+    cmd += ["--author", "app/dependabot", "--state", "open", "--limit", "30"]
+    cmd += ["--json", "number,title,url,createdAt"]
+    try:
+        proc = subprocess.Popen(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        )
+    except OSError:
+        return None, "`gh` není nainstalované"
+    return proc, None
+
+
+def update_kind(title):
+    """`major`, `minor`, `patch`, nebo `unknown` podle verzí v názvu PR.
+
+    Minor pod 1.0 je `major` – podle semver zlomová, a slučovací úloha ji
+    proto taky nesloučí. Název bez dvojice verzí (skupina) je `unknown`.
+    """
+    pairs = VERSIONS.findall(title)
+    if len(pairs) != 1:
+        return "unknown"
+    old, new = (VERSION.fullmatch(v) for v in pairs[0])
+    if old is None or new is None:
+        return "unknown"
+    (old_major, old_minor), (new_major, new_minor) = (
+        (int(m.group(1)), int(m.group(2) or 0)) for m in (old, new)
+    )
+    if new_major != old_major or (old_major == 0 and new_minor != old_minor):
+        return "major"
+    return "minor" if new_minor != old_minor else "patch"
+
+
+def merges_itself(repo: Repo, ref):
+    """Volá některý workflow v hlavní větvi slučovací úlohu? Čte se větev,
+    ne pracovní strom – slučuje to, co je na GitHubu."""
+    found = repo.git("grep", "-l", "-F", MERGE_CALL, ref, "--", ".github/workflows/")
+    return bool(found)
+
+
+def dependabot_prs(proc, merging, deadline, now):
+    """Otevřené PR od Dependabotu, které se samy nesloučí; (seznam, chyba).
+
+    Se slučovací úlohou jen major, neznámé a uvízlé nižší verze; bez ní všechny.
+    """
+    try:
+        out, err = proc.communicate(timeout=max(0.1, deadline - now.timestamp()))
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.communicate()
+        return [], f"`gh` neodpověděl do {GH_TIMEOUT} s"
+    if proc.returncode:
+        first = (err.strip().splitlines() or ["bez hlášky"])[0]
+        return [], f"`gh pr list` selhal: {first}"
+    try:
+        found = json.loads(out)
+    except ValueError:
+        return [], "`gh pr list` vrátil výstup, který není JSON"
+    prs = []
+    for pr in sorted(found, key=lambda p: p["number"]):
+        kind = update_kind(pr.get("title", ""))
+        created = datetime.datetime.fromisoformat(
+            pr["createdAt"].replace("Z", "+00:00")
+        )
+        stuck = kind in ("minor", "patch") and now - created >= STUCK
+        if not merging or kind in ("major", "unknown") or stuck:
+            prs.append(
+                {
+                    "number": pr["number"],
+                    "title": pr["title"],
+                    "url": pr["url"],
+                    "update": kind,
+                    "stuck": stuck and merging,
+                }
+            )
+    return prs, None
+
+
+def dependabot(repo: Repo, started, ref, deadline):
+    """Klíče `dependabot` a `dependabot_error` výstupu."""
+    proc, error = started
+    if proc is None:
+        return None, error
+    merging = merges_itself(repo, ref)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    prs, error = dependabot_prs(proc, merging, deadline, now)
+    return {"merging": merging, "prs": prs}, error
+
+
 def encoded_size(result):
     return len(json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode())
 
@@ -930,6 +1047,8 @@ def main() -> int:
     args = [a for a in sys.argv[1:] if a != "--all"]
     whole = "--all" in sys.argv[1:]
     repo = Repo(Path(args[0] if args else "."))
+    deadline = datetime.datetime.now().timestamp() + GH_TIMEOUT
+    started = start_dependabot(repo)
     fetch = None
     if repo.git("remote", "get-url", "origin") is not None:
         fetch = (
@@ -977,11 +1096,13 @@ def main() -> int:
         todo = top_of_queue(todo)
     tree = None if is_operative else session_tree(repo, ref)
     projects = subproject_queues(tree, repo.start, whole) if tree else []
+    prs, prs_error = dependabot(repo, started, ref, deadline)
     queue_empty = (
         not any(p["items"] for s in todo for p in s["parts"])
         and not projects
         and not rounds
         and not (plan and plan["open"])
+        and not (prs and prs["prs"])
     )
     result = {
         "root": str(repo.root),
@@ -1004,6 +1125,8 @@ def main() -> int:
         },
         "branches": branches,
         "sessions_error": error,
+        "dependabot": prs,
+        "dependabot_error": prs_error,
         "backlog": (
             [
                 i["title"]

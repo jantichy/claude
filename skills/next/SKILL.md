@@ -31,7 +31,7 @@ Režimy nemá. Argument je **volné zúžení** – `/next review`, `/next DPH`,
 
 **Přerušenou práci hledá jeden příkaz shellu** ve *Fázi 1* – projde `todo.md` a `CLAUDE.md` všech worktree a vypíše sekci `## Přerušený běh`. Najde-li ji, víc se nepouští nic. Nenajde-li, pustí v témže volání `collect.py`, takže ani nabídka nečeká na kolo navíc.
 
-**Všechno ostatní, co jde zjistit mechanicky, posbírá jedním během skript `collect.py`** v adresáři skillu a vrátí to jako JSON: kořen a uspořádání projektu, hlavní větev po `git fetch`, položky `todo.md` rozdělené podle sekcí, bloky kol se stavem z jejich větví, stav plánu, návrhové dokumenty, poslední průchody cyklem, rámeček cyklu z `~/.claude/standards/rules.md`, necommitnuté změny a nesloučené větve i s tím, jestli nad nimi běží session. **Živé a opuštěné session zjišťuje `sessions.py`**, který `collect.py` volá – čte registr běžících session Claude Code (`~/.claude/sessions/`), ověří, že proces žije, a větev bere z posledního záznamu transcriptu, protože session ve worktree layoutu startuje v kořeni kontejneru.
+**Všechno ostatní, co jde zjistit mechanicky, posbírá jedním během skript `collect.py`** v adresáři skillu a vrátí to jako JSON: kořen a uspořádání projektu, hlavní větev po `git fetch`, položky `todo.md` rozdělené podle sekcí, bloky kol se stavem z jejich větví, stav plánu, návrhové dokumenty, poslední průchody cyklem, rámeček cyklu z `~/.claude/standards/rules.md`, necommitnuté změny, nesloučené větve i s tím, jestli nad nimi běží session, a otevřené pull requesty od Dependabotu, které se samy nesloučí – ty přes `gh`, souběžně s `git fetch` a s krátkým časovým limitem. **Živé a opuštěné session zjišťuje `sessions.py`**, který `collect.py` volá – čte registr běžících session Claude Code (`~/.claude/sessions/`), ověří, že proces žije, a větev bere z posledního záznamu transcriptu, protože session ve worktree layoutu startuje v kořeni kontejneru.
 
 **Nástroj `ListAgents` je nenahradí** – nevrací větev ani adresář projektu, a právě na větvi stojí rozhodnutí *nabídnout, nebo skrýt*.
 
@@ -84,6 +84,7 @@ Výstup `collect.py` máš z *Fáze 1*; se zúžením ho pusť z adresáře sess
 - **`docs` je `CLAUDE.md`** → operativní projekt (`~/.claude/standards/structure.md`, *Operativní projekt: režim `CLAUDE.md`*): nabídka se staví jen ze sekcí `## Přerušený běh` a `## Otevřené body` jeho `CLAUDE.md`. Otevřené body zapsané u témat skript nesbírá – řekni to v poznámkách. Místo v cyklu neodvozuj, operativní projekt do cyklu nevstupuje; `layout` `none` znamená, že nemá git, takže práce ve větvích odpadá.
 - **`docs` je null a nic dalšího nenašel** → projekt frontu nevede; řekni to a skonči.
 - **`fetch` je `failed`** → pokračuj, ale v poznámkách řekni, že hlavní větev může být stará.
+- **`dependabot_error` není null** → pokračuj, ale v poznámkách řekni, že PR od Dependabotu se nedaly zjistit, i s důvodem.
 
 **Srovnaný `todo.md` čti mechanicky.** V pásmech práce (`Teď`, `Potom`, `Později` pod `# Fronta`) je pořadí priorita a velikost nese každá položka v poli `size` (`~/.claude/standards/structure.md`, *`todo.md`*), takže skript vrátil jen vrchol fronty – nejvýš deset připravených položek v pořadí souboru – a u sekce, ze které se něco nevešlo, počet v `more`. Pořadí ani velikost neposuzuj znovu; právě to je úsudek, který se přesunul k zápisu položky.
 
@@ -101,6 +102,7 @@ Co z výstupu je položka nabídky:
 | `plan.open` | jedna položka „dokončit plán“ s počtem zbývajících, spouštěč `/implement` |
 | `artifacts`, `passes`, `lifecycle` | chybějící krok cyklu – viz *Místo v cyklu*; `lifecycle` je `{"osa": [...], "kontroly": [...]}` |
 | `branches` | práce ve větvi – viz *Práce ve větvích* |
+| `dependabot.prs` | pull request od Dependabotu, který se sám nesloučí – viz *PR od Dependabotu* |
 | `backlog` | skript ho vrací jen při prázdné nabídce – viz *Fáze 3* |
 
 **Popis položky může být zkrácený a dolovat ho zpátky se nesmí.** Výstup nad ~30 kB harness do kontextu nevloží – uloží ho do souboru a dá jen náhled –, takže skript si sám hlídá rozpočet a popisy položek dokrátí. Na kolik, říká `text_limit`: `null` znamená celé popisy, číslo zkrácení na tolik znaků, `0` popisy zahozené a zbylý název. **Jednořádkový výpis *Fáze 4* vystačí se jménem a velikostí vždycky**; teprve u tří čtyř položek, které jdou do nabídky, otevři `todo.md` na jejím místě – a jen tehdy, když se z názvu `description` napsat nedá. Číst kvůli tomu celou frontu znovu je přesně ta ztráta, kvůli které skript vznikl.
@@ -143,6 +145,15 @@ Obsazenost už rozhodl skript, pole `state`:
 
 **Větev s `current: true`** je ta, ve které session stojí: je-li `abandoned`, je to rozdělaná práce tady; je-li `occupied`, pracuje nad ní ještě jiné okno a platí totéž co pro jiné obsazené větve – **i když je to hlavní větev** (`main: true`). **Hlavní větev skript vypíše jedině tehdy, když v ní opravdu něco leží** – commit nad hlavní referencí, nebo neuložená změna v jejím worktree. **Živá session to nestačí:** session, která ve worktree layoutu startuje v kořeni kontejneru a vlastní větev si ještě nezaložila, hlásí jako svou hlavní větev – a stačilo by druhé otevřené okno nad projektem, aby práce mířící do hlavní větve zmizela z nabídky.
 
+### PR od Dependabotu
+
+Patch a minor verze slučuje po zeleném CI slučovací úloha projektu, takže skript vrátil jen to, co sama nesloučí. Každý PR je jedna položka: **„PR #<číslo> <název>“**, velikost ◐ u `update` `major` a `unknown` (major verze chce projít změny a často upravit kód), jinak ○.
+
+- **`merging` je `true`** → v `prs` jsou major verze (i minor pod 1.0, podle semver zlomová), PR bez čitelných verzí v názvu a nižší verze se `stuck: true`. U uvízlé řekni do závorky *nesloučilo se samo* – slučovací úloha ji nesloučila, protože CI neprošlo nebo PR má konflikt.
+- **`merging` je `false`** → projekt slučovací úlohu nevolá a nic se neslučuje samo, takže `prs` nese všechny PR od Dependabotu, i nižší verze. Do poznámek jednou větou, že se v projektu PR samy neslučují; zavést CI se slučovací úlohou je práce session toho projektu.
+
+Spouštěč je projít PR (`gh pr view <číslo>`) a změny v cílové verzi, upravit kód, nechat projít kontrakt a sloučit merge commitem (`gh pr merge <číslo> --merge`). Na `@dependabot rebase` nespoléhej – PR s konfliktem uprav sám.
+
 ### Kola návrhu
 
 - **Kolo s `branch_state`, jehož větev je v `branches` jako `occupied`, `uncertain` nebo `abandoned`,** je práce ve větvi – řídí se *Prací ve větvích*, **nikdy se nenabízí jako nové kolo**. Chybí-li jeho větev v `branches` nebo je `empty`, nic v ní není a kolo se nabízí jako každé jiné. `branch_state` říká, co ve větvi čeká: hodnota řádku *Stav* z `todo.md` ve větvi (`rozhoduje se` = rozhodování, `rozhodnuto` = zápis před sloučením), nebo `merge_pending` (zbývá sloučit, provede `/merge`), když blok kola ve větvi už chybí a zbývá jen sloučení.
@@ -166,9 +177,10 @@ Obsazené a nejisté větve ani položky s `waiting: true` do řazení nevstupuj
 0. **Položky ze sekce `## Přerušený běh`** – zbytek práce, kterou předchozí session nedokončila, protože jí nabyl kontext nebo ji uživatel přerušil (zapisuje ji `/end`, podnět drží `~/.claude/skills/handoff.md`, *Přerušení dlouhého průchodu*). Jdou **první, před opuštěnými větvemi**, a v pořadí, ve kterém je ta session zapsala. Je to práce rozdělaná do půlky, u které navíc nikdo nedrží kontext – čím dýl leží, tím spíš se přestane rozumět tomu, proč nález nálezem je. **Položkou je celý blok `### `**, ne jednotlivé nálezy v něm: název je nadpis bloku, `text` první věta *Jak pokračovat* a spouštěč je *Navázání* z *Fáze 1*, které na blok naváže i se vším, co v něm leží. Do nabídky se dostane jen se zúžením, nebo když uživatel navázání odmítl. **Položka s `branch` leží v `todo.md` worktree té větve**, ne v hlavní větvi – `/end` zapisuje tam, kde session stála; přiřaď ji větvi podle *Práce ve větvích*, takže u obsazené větve se nenabízí a opuštěná větev se nabídne jako tenhle blok, ne podruhé. **Položka s `project` leží v podprojektu** – `/end` zapisuje do `todo.md` projektu, kde session stála, takže z kořene klientské složky by se na ni jinak nedošlo. `collect.py` ji hledá stejně hluboko jako příkaz *Fáze 1* a u položky řekni, ve kterém podprojektu leží; zbytek fronty podprojektu nese `projects` (*Podprojekty*), ne tahle sekce.
 1. **Opuštěné větve** – od nejčerstvější (`last_ts`). Větev bez session k obnovení, na kterou nikdo nesáhl déle než měsíc, nedávej na první místo – je to spíš zapomenutý pokus než rozdělaná práce; nabídni ji mezi ostatními a řekni její stáří.
 2. **Rozdělaná práce tady** – necommitnuté změny, rozpracovaný plán, `## Parkované v session`, `## Rozhodnuto k zapracování` a `## Otázky dalšího kola`; všechny tři skript vrací celé. Otázky dalšího kola se vypořádají ptaním podle `~/.claude/skills/findings.md`, *Ptaní*. **Pouští-li se skill uprostřed session**, patří sem i to, co se v ní rozdělalo nebo domluvilo a do fronty ještě nedošlo – soubory to neznají a nabídka by minula práci, která právě běží. Na začátku session platí jen soubory.
-3. **Kola návrhu** v pořadí podle *Čeká na* a chybějící krok cyklu.
-4. **Položky pásem v pořadí `todo.md`** – pořadí je priorita a nepřeřazuje se. Stojí-li session v podprojektu, jdou jeho položky před kořenovými, a za nimi položky z `due` ostatních podprojektů.
-5. **Jen u nesrovnaného `todo.md`** (`legacy`) pořadí souboru nestačí: položky bez nesplněné závislosti dej před ty, které na něco čekají, mezi nimi ty, na které čeká nejvíc dalších, a pak pořadí v souboru.
+3. **PR od Dependabotu** – v pořadí, ve kterém je vrátil skript (od nejstaršího). Jsou před koly návrhu, protože čekající aktualizace zastarává a PR s konfliktem se s každým dalším sloučením vzdaluje; zároveň je to vedlejší práce, takže ustupuje tomu, co se rozdělalo.
+4. **Kola návrhu** v pořadí podle *Čeká na* a chybějící krok cyklu.
+5. **Položky pásem v pořadí `todo.md`** – pořadí je priorita a nepřeřazuje se. Stojí-li session v podprojektu, jdou jeho položky před kořenovými, a za nimi položky z `due` ostatních podprojektů.
+6. **Jen u nesrovnaného `todo.md`** (`legacy`) pořadí souboru nestačí: položky bez nesplněné závislosti dej před ty, které na něco čekají, mezi nimi ty, na které čeká nejvíc dalších, a pak pořadí v souboru.
 
 Položky, které čekají na nesplněnou závislost (`waits`), nevynechávej – patří do *Čeká na něco*.
 
@@ -179,7 +191,7 @@ Položky, které čekají na nesplněnou závislost (`waits`), nevynechávej –
 **Výpis je kompaktní: jeden řádek na položku.** Podrobnosti – co se bude dělat a čím se začne – nese až `description` u nabízených položek v `AskUserQuestion`. Generování textu je nejpomalejší část běhu a totéž dvakrát je čekání navíc.
 
 ```
-<zastaralá položka, kříž kol, domnělá závislost, položka odložená k datu i s tím datem, selhaný fetch – nebo že nic rozdělaného ani běžícího jinde není>
+<zastaralá položka, kříž kol, domnělá závislost, položka odložená k datu i s tím datem, selhaný fetch, nezjištěné PR od Dependabotu – nebo že nic rozdělaného ani běžícího jinde není>
 
 **Pracuje se jinde:** <název> (`<branch>`, <session / nejisté: proč>) · …
 
