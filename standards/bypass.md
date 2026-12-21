@@ -46,7 +46,7 @@ Tahle vrstva nic nehlídá, ale **sama je výjimkou z kontroly**: deny `Edit(//*
 
 ## Tajemství v pushi (`githooks/pre-push`, `githooks/leaks.py`)
 
-Hook při každém pushi, v každém repozitáři, pustí gitleaks nad commity, které push posílá, a s nálezem push zastaví. Výjimky bere z `.gitleaksignore` projektu. Brání tomu, aby tajemství vůbec opustilo stroj; CI ho hledá taky, ale až na GitHubu.
+Hook při každém pushi, v každém repozitáři, pustí gitleaks nad commity, které push posílá, a s nálezem push zastaví. Výjimky (`.gitleaksignore`, `.gitleaks.toml`) bere z pushovaného commitu. Brání tomu, aby tajemství vůbec opustilo stroj; CI ho hledá taky, ale až na GitHubu.
 
 | Čím se obejde | Co to chytí | Stav |
 |---|---|---|
@@ -54,6 +54,8 @@ Hook při každém pushi, v každém repozitáři, pustí gitleaks nad commity, 
 | `git push --no-verify` nebo vypnutí hooků z terminálu | CI v projektu – gitleaks nad celou historií | **accepted**: falešný poplach se trvale řeší otiskem v `.gitleaksignore`, obejití je vědomá volba člověka. |
 | Gitleaks není nainstalovaný | Push se zastaví s návodem na instalaci | hlídáno, `tests/test_leaks.py` |
 | Shodit git uvnitř gitleaks (rozbitý ref pod `refs/remotes/`, cesta k remote s mezerou) – gitleaks pak skončí kódem 0; ref na blob | Rozsah skládá hook sám ze sha a ověří, že gitleaks prošel tolik commitů, kolik rozsah má; ref na jiné než commit či tag push zastaví | hlídáno, `tests/test_leaks.py` |
+| Necommitnutá výjimka – `.gitleaksignore` nebo `.gitleaks.toml` jen v pracovním stromu | Výjimky se čtou z pushovaného commitu, gitleaks dostane repozitář přes `GIT_DIR` a pracovní strom nevidí | hlídáno, `tests/test_leaks.py` |
+| Push z holého repozitáře (kořen kontejneru, `--mirror`) hook shodil, takže svádí k `--no-verify` | Hook pracovní strom nepotřebuje | hlídáno, `tests/test_leaks.py` |
 | Tajemství už na remote leží (pushnuté dřív, jinou cestou) | Nic – hook prochází jen nové commity | **accepted**: na remote ho najde CI; hook má zastavit nový únik, ne opakovaně hlásit starý. |
 | Druh tajemství, který pravidla gitleaks neznají | Nic | **accepted**: kontrola je tak úplná jako sada pravidel gitleaks. |
 

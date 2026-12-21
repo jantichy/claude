@@ -7,8 +7,10 @@ stroj, a ve všech repozitářích naráz (globální `core.hooksPath`). CI zůs
 nezávislá vrstva. Rozhodnutí: `docs/decisions.md`, *Gitleaks běží i před pushem*.
 
 Prochází jen commity, které push posílá: u existující větve `<remote>..<local>`,
-u nové všechno, co není na žádné větvi remote. Výjimky bere gitleaks
-z `.gitleaksignore` v kořeni repozitáře, stejně jako v CI.
+u nové všechno, co není na žádné větvi remote. Výjimky (`.gitleaksignore`,
+`.gitleaks.toml`) bere z pushovaného commitu, ne z pracovního stromu – CI je
+čte z commitu taky. Pracovní strom hook nepotřebuje, takže stejně funguje
+push z holého repozitáře (kořen kontejneru ve worktree layoutu, `--mirror`).
 
 Kontrola, která tiše neproběhla, se od prošlé nepozná (`~/Context/Coding/quality.md`,
 *Hlasitost hlášení se řídí tím, co se přestalo hlídat*), proto push zastaví i to,
@@ -22,13 +24,17 @@ stdin, argumenty `<remote> <url>` – tak, jak je git předává hooku `pre-push
 Návratový kód: 0 push smí, 1 zastaven.
 """
 
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 BLOCKED = "push zastaven – gitleaks"
 SCANNED = re.compile(r"(\d+) commits scanned")
+EXCEPTIONS = (".gitleaksignore", ".gitleaks.toml")
 
 
 class Stop(Exception):
@@ -108,33 +114,60 @@ def has_text_change(chunk):
     return False
 
 
-def scan(gitleaks, root, opts):
-    """Pustí gitleaks nad rozsahem; nález, chyba i neúplný sken push zastaví."""
-    expected = scannable(opts)
+def exception_flags(commit, workdir):
+    """Výjimky z pushovaného commitu, ne z pracovního stromu.
+
+    Necommitnutá výjimka by push pustila a v historii po ní nezůstala stopa;
+    výjimka zacommitovaná v pushované větvi naopak platí, i když je vybraná jiná.
+    Gitleaks dostane jako zdroj dočasný adresář s nimi a repozitář přes `GIT_DIR`,
+    takže soubory z pracovního stromu nevidí a holé repozitáře fungují stejně.
+    """
+    for name in EXCEPTIONS:
+        done = subprocess.run(
+            ["git", "cat-file", "blob", f"{commit}:{name}"],
+            capture_output=True,
+            check=False,
+        )
+        if done.returncode == 0:
+            (workdir / name).write_bytes(done.stdout)
+    flags = ["--gitleaks-ignore-path", str(workdir)]
+    config = workdir / ".gitleaks.toml"
+    return flags + (["--config", str(config)] if config.exists() else [])
+
+
+def run_gitleaks(ctx, *args):
     done = subprocess.run(
         [
-            gitleaks,
-            "git",
+            ctx["gitleaks"],
+            *args,
             "--no-banner",
             "--no-color",
             "--redact",
-            "--log-opts",
-            " ".join(opts),
-            root,
+            *ctx["flags"],
         ],
         capture_output=True,
         text=True,
+        env=ctx["env"],
         check=False,
     )
-    output = done.stdout + done.stderr
-    if done.returncode:
+    return done.returncode, done.stdout + done.stderr
+
+
+def scan(ctx, opts):
+    """Pustí gitleaks nad rozsahem; nález, chyba i neúplný sken push zastaví."""
+    expected = scannable(opts)
+    code, output = run_gitleaks(
+        ctx, "git", "--log-opts", " ".join(opts), str(ctx["workdir"])
+    )
+    if code:
         sys.stderr.write(output)
         if "leaks found" in output:
             raise Stop(
                 "v pushovaných commitech je nález. Skutečné tajemství z historie "
-                "odstraň a vyměň; falešný poplach zapiš otiskem do .gitleaksignore."
+                "odstraň a vyměň; falešný poplach zapiš otiskem do .gitleaksignore "
+                "a ten commitni – hook bere výjimky z pushovaného commitu."
             )
-        raise Stop(f"gitleaks skončil chybou (kód {done.returncode}), výstup výš.")
+        raise Stop(f"gitleaks skončil chybou (kód {code}), výstup výš.")
     scanned = SCANNED.search(output)
     if not scanned or int(scanned.group(1)) != expected:
         sys.stderr.write(output)
@@ -145,12 +178,21 @@ def scan(gitleaks, root, opts):
         )
 
 
-def check_ref(gitleaks, root, local, remote_sha, remote):
+def check_ref(gitleaks, git_dir, local, remote_sha, remote):
     commit = peel(local)
     excludes = excluded(remote_sha, remote)
     opts = [commit, "--not", *excludes] if excludes else [commit]
-    if checked("rev-list", "--max-count=1", *opts).strip():
-        scan(gitleaks, root, opts)
+    if not checked("rev-list", "--max-count=1", *opts).strip():
+        return
+    with tempfile.TemporaryDirectory(prefix="leaks-") as tmp:
+        workdir = Path(tmp)
+        ctx = {
+            "gitleaks": gitleaks,
+            "workdir": workdir,
+            "flags": exception_flags(commit, workdir),
+            "env": {**os.environ, "GIT_DIR": git_dir},
+        }
+        scan(ctx, opts)
 
 
 def find_gitleaks():
@@ -170,9 +212,11 @@ def main(argv, stdin):
         return 0
     try:
         gitleaks = find_gitleaks()
-        root = checked("rev-parse", "--show-toplevel").strip()
+        git_dir = checked(
+            "rev-parse", "--path-format=absolute", "--git-common-dir"
+        ).strip()
         for local, remote_sha in refs:
-            check_ref(gitleaks, root, local, remote_sha, remote)
+            check_ref(gitleaks, git_dir, local, remote_sha, remote)
     except Stop as stop:
         print(f"{BLOCKED}: {stop}", file=sys.stderr)
         return 1

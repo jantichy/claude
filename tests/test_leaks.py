@@ -23,6 +23,10 @@ ROOT = Path(__file__).resolve().parent.parent
 HOOKS_DIR = ROOT / "githooks"
 BLOCKED_MARK = "push zastaven – gitleaks"
 GITLEAKS = shutil.which("gitleaks")
+# Allowlist, který pustí všechno v `config.txt` – výjimka v `.gitleaks.toml`.
+ALLOW_CONFIG = (
+    "[extend]\nuseDefault = true\n[allowlist]\npaths = ['''config\\.txt''']\n"
+)
 
 
 def fake_token():
@@ -138,8 +142,8 @@ class LeaksOnPush(unittest.TestCase):
         self.commit({"a.txt": "nová práce\n"}, "čisté")
         self.assertPassed(self.push("main"))
 
-    def test_exception_in_gitleaksignore_passes(self):
-        self.commit({"config.txt": f"token = {fake_token()}\n"}, "ukázka v článku")
+    def fingerprints(self):
+        """Otisky nálezů v historii repozitáře – obsah `.gitleaksignore`."""
         report = self.tmp / "report.json"
         subprocess.run(
             [
@@ -158,8 +162,78 @@ class LeaksOnPush(unittest.TestCase):
         )
         prints = [f["Fingerprint"] for f in json.loads(report.read_text())]
         self.assertTrue(prints, "gitleaks token nenašel – test by nic neměřil")
-        self.commit({".gitleaksignore": "\n".join(prints) + "\n"}, "výjimka")
+        return "\n".join(prints) + "\n"
+
+    def test_exception_in_gitleaksignore_passes(self):
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "ukázka v článku")
+        self.commit({".gitleaksignore": self.fingerprints()}, "výjimka")
         self.assertPassed(self.push("main"))
+
+    def test_allowlist_in_committed_config_passes(self):
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "ukázka v článku")
+        self.commit({".gitleaks.toml": ALLOW_CONFIG}, "výjimka")
+        self.assertPassed(self.push("main"))
+
+    # --- výjimky platí z pushovaného commitu, ne z pracovního stromu ------
+
+    def test_uncommitted_gitleaksignore_does_not_pass(self):
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "tajemství")
+        (self.repo / ".gitleaksignore").write_text(self.fingerprints())
+        done = self.push("main")
+        self.assertBlocked(done)
+        self.assertIn("commitni", done.stderr)
+
+    def test_untracked_config_does_not_pass(self):
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "tajemství")
+        (self.repo / ".gitleaks.toml").write_text(ALLOW_CONFIG)
+        self.assertBlocked(self.push("main"))
+
+    def test_exception_committed_in_pushed_branch_passes(self):
+        """Push jiné než vybrané větve čte výjimku z té větve, ne z pracovního stromu."""
+        self.git(self.repo, "checkout", "-q", "-b", "feature")
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "ukázka v článku")
+        self.commit({".gitleaksignore": self.fingerprints()}, "výjimka")
+        self.git(self.repo, "checkout", "-q", "main")
+        self.assertPassed(self.push("feature"))
+
+    def test_exception_only_in_checked_out_branch_does_not_pass(self):
+        self.git(self.repo, "checkout", "-q", "-b", "feature")
+        self.commit({"config.txt": f"token = {fake_token()}\n"}, "tajemství")
+        prints = self.fingerprints()
+        self.git(self.repo, "checkout", "-q", "main")
+        self.commit({".gitleaksignore": prints}, "výjimka jinde")
+        self.assertBlocked(self.push("feature"))
+
+    # --- holý repozitář ----------------------------------------------------
+
+    def bare_container(self):
+        """Kořen kontejneru ve worktree layoutu: holý repozitář s worktree vedle."""
+        container = self.tmp / "container" / ".bare"
+        self.git(self.tmp, "clone", "-q", "--bare", str(self.remote), str(container))
+        self.git(container, "config", "user.email", "t@t")
+        self.git(container, "config", "user.name", "t")
+        work = self.tmp / "container" / "feature"
+        self.git(container, "worktree", "add", "-q", "-b", "feature", str(work))
+        return container, work
+
+    def push_from(self, cwd, *args):
+        return self.git(
+            cwd, "-c", f"core.hooksPath={HOOKS_DIR}", "push", *args, check=False
+        )
+
+    def test_clean_push_from_bare_repository_passes(self):
+        container, work = self.bare_container()
+        (work / "a.txt").write_text("čisté\n")
+        self.git(work, "add", "a.txt")
+        self.git(work, "commit", "-q", "-m", "čisté")
+        self.assertPassed(self.push_from(container, "origin", "feature"))
+
+    def test_secret_pushed_from_bare_repository_is_blocked(self):
+        container, work = self.bare_container()
+        (work / "config.txt").write_text(f"token = {fake_token()}\n")
+        self.git(work, "add", "config.txt")
+        self.git(work, "commit", "-q", "-m", "tajemství")
+        self.assertBlocked(self.push_from(container, "origin", "feature"))
 
     def test_branch_deletion_passes(self):
         self.git(self.repo, "push", "-q", "origin", "main:old")
