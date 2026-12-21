@@ -337,6 +337,7 @@ Záznamy běhů `/review`, `/oponent`, `/consistency` a `/end` nad tímhle repoz
 - **2026-12-20** · `/end` · `cfb95dd` · session `23e1e727-034f-46a1-b3aa-c6e1e14e171e` · prompty 6/6 · 0 témat · mimo rozsah: žádné · meze: žádné
 - **2026-12-21** · `/end` · `0ea33c8` · session `b0fad19b-15fa-4521-af10-8241813b5e16` · prompty 19/19 · 3 témata (2 rozhodnuta, 1 bezpředmětné) · mimo rozsah: připnutí sdíleného CI ve čtyřech vývojových projektech vyřešeno hned (posunuto, CI zelené), workflow v eventoid a jantichy znovu zapnut, při tom nalezená a opravená regrese ID pravidel semgrepu · meze: žádné
 - **2026-12-21** · `/end` · `a9792d1` · session `e454b637-2f51-4d36-8317-37be073fc92e` · prompty 24/24 · 1 téma (1 rozhodnuto) · mimo rozsah: žádné · meze: žádné
+- **2026-12-21** · `/end` · `8e93094` · session `c6b36eef-7fbb-4dc3-b90e-c779204c0249` · prompty 26/26 · 3 témata (3 rozhodnuta) · mimo rozsah: databázové testy jednoho projektu pod vitestem 5 neověřené (úkol v jeho `todo.md`), slučovací úloha červená při konfliktu (opraveno `8e93094`), nefunkční náhledy jednoho projektu na Vercelu (projekt archivovaný) · meze: žádné
 
 ## Odvedená práce
 
