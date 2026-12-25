@@ -1,5 +1,5 @@
 {
-  "cleanupPeriodDays": 1825,
+  "cleanupPeriodDays": 1095,
   "permissions": {
     "allow": [
       "Grep",
