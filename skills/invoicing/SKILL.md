@@ -114,6 +114,14 @@ Kde jsou hodiny součástí dokladu, vytáhni odpracovaný čas za období a **a
 
 **Záznam, jehož popisek začíná `NF `, se vyřazuje bez ptaní** – je to jediný strojový signál, kterým se v timetrackingu značí nefakturovatelný čas (`~/Context/Business/invoicing.md`, *Z timetrackingu na fakturu*). Neoznačený záznam, který se podle popisku fakturovat nemá, ale **nevyřazuj sám** – patří mezi podezřelé výš.
 
+**Kontrola věrohodnosti výkazu.** U každého klienta, kterému půjde výkaz hodin, ho před *Fází 3* projdi očima klienta, který u práce nebyl. Hledáš to, co by mu praštilo do očí jako nesmysl nebo podvod. Pointa: výkaz je jediný doklad, podle kterého klient práci posuzuje, a zarazí-li ho jediný záznam, pochybuje o celém.
+
+1. Ulož záznamy klienta za období do scratchpadu (Clockify `time-entries` jako JSON; záznamy z jiného systému převeď do téhož tvaru) a pusť `python3 -I ~/.claude/skills/invoicing/credibility.py <json> [<projectId>] > <scratchpad>/<klient>-entries.txt`. Skript vypíše záznamy v pražském čase a označí víkend, svátek, noc, blok od čtyř hodin, překryv, kulatou délku a týž popisek dvakrát za den.
+2. Pusť na ten soubor agenta `reader` podle `briefs.md`, *Čtenář výkazu*, jednoho na klienta, s výchozím modelem a effortem `high`. Úsudek o věrohodnosti se nedá ověřit levně, a proto se na něm nešetří. Agent nesmí dostat nic z toho, jak záznamy vznikly, jinak čte jako autor, ne jako klient. Nemá-li instalace typ `reader`, pusť `Explore` se stejným zadáním.
+3. Výsledek ulož do projektu klienta vedle podkladů k fakturaci a commitni. **Do *Fáze 3* jde jako řádek *Věrohodnost*.**
+
+**Časy se nikdy neupravují, jen popisky.** Navrhne-li čtenář nové znění popisku, rozhodne o něm uživatel ve *Fázi 3* záznam po záznamu a schválené přepiš v timetrackingu hromadnou úpravou (`~/Context/Business/invoicing.md`, *Zápis času*). Výkaz ve *Fázi 5* se pak stáhne už s novými popisky. Záznam, který se kvůli nálezu nemá fakturovat, se vyřazuje jako kterýkoli jiný, tedy předponou `NF ` na pokyn uživatele. Kontrola běží i v režimu `preview`, jen se v něm nic nepřepisuje ani necommituje.
+
 **Má-li klient v dohodě očekávaný měsíční rozsah, porovnej ho se součtem.** Liší-li se řádově, **řekni to ve *Fázi 3*** a nabídni pustit napřed `recover` – po vystavení faktury se nenatrackovaný čas doplnit nedá, protože hranice období se posune a starší záznamy spadnou pod ni (`~/Context/Business/invoicing.md`, *Z timetrackingu na fakturu*).
 
 **Sekci *Položky mimo timetracking* přečti vždycky, u každého klienta a v každém režimu.** Patří do ní dohodnuté položky, které na doklad přijdou bez podkladu v timetrackingu (`~/Context/Business/invoicing.md`, *Jak se vyplňuje doklad*, *Položky mimo timetracking*). **Chybí-li sekce, řekni to ve *Fázi 3*.** Nepředpokládej, že je prázdná. U každé položky rozhodni:
@@ -141,6 +149,7 @@ Za každého ukaž:
 - **Čeká:** <položky mimo timetracking odložené na pozdější měsíc, s tím měsícem>, nebo „nic“
 - **Vyřazeno:** <co a proč>
 - **K rozhodnutí:** <podezřelé záznamy, jeden po druhém>
+- **Věrohodnost:** <celkový dojem čtenáře výkazu a počet nálezů podle závažnosti; nálezy s návrhem nového popisku pak předlož k rozhodnutí jeden po druhém>
 ```
 
 Vypisuj to jako **Markdown, ne jako blok kódu**, a řádky nezalamuj natvrdo – `~/.claude/standards/rules.md`, *Styl odpovědí*.

@@ -20,6 +20,7 @@ Konec měsíce znamenal pokaždé totéž: projít timetracking, sečíst hodiny
 - **Mail neodešle nikdy.** Ani když ho o to uprostřed běhu sami poprosíte. Je to tvrdá stopka nastavená předem a s chladnou hlavou – právě proto přebíjí pobídku „pošli to, spěchám“.
 - **Nic nevystaví bez potvrzení.** U každého klienta ukáže hodiny, sazbu, částku, všechna tři data i **text, který se doopravdy vytiskne na doklad**.
 - **Podezřelé záznamy neřeší potichu.** Záznam bez popisu, běžící časovač, položka delší než dvanáct hodin, čas mimo období, projekt bez klienta – to všechno odloží a nechá rozhodnout vás.
+- **Projde výkaz očima klienta, než ho přiloží.** Nezávislý čtenář, který neví, jak záznamy vznikly, hledá, co by klienta praštilo do očí: práci o svátcích a v noci, nepřirozeně dlouhé bloky, překryvy, týž popisek dvakrát za den nebo popisky, které zní jako úklid nebo oprava vlastních chyb. Časy nemění nikdy, jen navrhne srozumitelnější znění popisků a o každém rozhodnete vy.
 - **Nezaokrouhluje jednotlivé záznamy**, jen výsledný součet. Zaokrouhlené čtvrthodinky nafouknou měsíc o hodiny a klient si toho všimne dřív než vy.
 - **Hlídá zákonnou lhůtu na vystavení dokladu** i pořadí v číselné řadě, a když by faktura vyšla už propadlá, nevystaví ji a zeptá se.
 - **Ověří doklad zpětně ze systému** – číslo, částku, odběratele i všechna data. Nespoléhá na to, že zápis prošel.

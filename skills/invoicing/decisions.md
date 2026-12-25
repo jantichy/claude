@@ -32,3 +32,8 @@ Rozvaha a doklady ke skillu `/invoicing`; za běhu skillu se nečte.
 ### Blok práce v Claudovi končí mezerou delší než 20 minut
 
 **Rozhodnuto 30. 9. 2026.** Změřeno nad zářím u jednoho klienta: mez 10 minut dala 16,0 h, 20 minut 20,3 h a 30 minut 22,0 h. Pod 20 minut se blok trhá na pauzách, kdy Claude pracuje a uživatel čeká; nad 20 minut se slévají samostatná sezení.
+
+### Kontrola věrohodnosti výkazu běží před vystavením, ne až před přiložením
+
+**Rozhodnuto 25. 12. 2026.** Zadání znělo, aby nezávislý čtenář prošel výkaz těsně předtím, než se přiloží do mailu. Kontrola přesto stojí na konci *Fáze 2* a nálezy jdou do *Fáze 3*. Nález totiž může vést k vyřazení záznamu, a po vystavení faktury by to znamenalo opravný doklad. Přepsaný popisek se navíc musí do timetrackingu dostat dřív, než se ve *Fázi 5* stáhne PDF výkazu. Příznaky (svátek, noc, překryv…) počítá skript, ne čtenář: při prvním běhu čtenář přehlédl záznam o státním svátku, který skript označil.
+
