@@ -339,6 +339,8 @@ WHISPER_CHUNK_MIN=5 <ostatní proměnné jako v kroku 6> <skill>/transcribe.sh �
 
 Model začíná u každého úseku bez kontextu, takže se smyčka nemá jak šířit dál. **Ta samá volba je jediná záchrana i tehdy, když whisper spadne uprostřed dlouhé nahrávky:** bez ní se ztratí přepis celého souboru, s ní se přeskočí jen postižený úsek (`### CHUNKFAILED file-N <i>/<total>` v logu) a zbytek se přepíše.
 
+**Opakuje-li se v nahrávce táž věta doopravdy** – natáčení pokusů, nácvik, diktát –, je první náprava místo běhu po úsecích **běh bez navazování na předchozí text**: `WHISPER_MAX_CONTEXT=0`. Model si pak nenese, co už přepsal, takže smyčku nezaloží a ani minuty opakovaných pokusů neslije do jedné věty s jediným přepisem; řezy uprostřed vět nevznikají. Zapni ho rovnou v kroku 6, ví-li se dopředu, že jde o takovou nahrávku.
+
 **Nezapínej to sám a nikdy jako výchozí.** Na každé hranici úseku vzniká řez uprostřed věty – v ostrém testu se okolo něj jedna replika zopakovala nadvakrát. Platí se tím za odstraněnou smyčku, ne za lepší přepis. Zároveň platí, že po takovém běhu **`SPEECHSTAT` klesne o zhruba tolik, kolik zabíraly přeskočené úseky** – nízké číslo je tady informace, ne poplach.
 
 ## Krok 8 – Rozliš mluvčí – jen když si to uživatel vybral

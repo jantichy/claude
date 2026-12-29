@@ -11,6 +11,8 @@
 #   WHISPER_VAD     1 | 0 – detekce řeči        (výchozí 1)
 #   WHISPER_KEEP_WAV 1 | 0 – nechat WAV vedle    (výchozí 0; diarizace ho potřebuje)
 #   WHISPER_CHUNK_MIN  minuty                   (výchozí 0 = vypnuto)
+#   WHISPER_MAX_CONTEXT  počet tokenů předchozího textu, který si model nese
+#                          (výchozí -1 = whisper rozhodne; 0 = bez navazování)
 #   WHISPER_KEEP_EXT 1 | 0 – nechat příponu ve jménech výstupů
 #                            (výchozí 0; k rozřešení kolize dvou vstupů)
 #   WHISPER_ON_EXISTING  stop | overwrite | suffix
@@ -68,6 +70,7 @@ KEEP_WAV="${WHISPER_KEEP_WAV:-0}"
 KEEP_EXT="${WHISPER_KEEP_EXT:-0}"
 ON_EXISTING="${WHISPER_ON_EXISTING:-stop}"
 CHUNK_MIN="${WHISPER_CHUNK_MIN:-0}"
+MAX_CONTEXT="${WHISPER_MAX_CONTEXT:--1}"
 # Překlep by jinak tiše spadl do normálního běhu – a to je u nápravy, kterou
 # volající sahá po nefunkčním přepisu, ta nejhorší možná porucha.
 case "$CHUNK_MIN" in
@@ -94,6 +97,8 @@ THREADS="$(n_threads)"
 # uprostřed slova („na přednáš“ / „ky, že jo“); s ním je text slovo za slovem
 # totožný s během bez -ml, mění se jedině zalomení.
 declare -a WOPTS=(-m "$MODEL" -l "$LANG_CODE" -t "$THREADS" -otxt -osrt -sns -np -ml 80 -sow)
+# Bez navazování na předchozí text (-mc 0) se model nezasekne na nahrávce, kde se táž věta opakuje (natáčení pokusů).
+[ "$MAX_CONTEXT" != "-1" ] && WOPTS+=(-mc "$MAX_CONTEXT")
 [ -n "$PROMPT" ] && WOPTS+=(--prompt "$PROMPT" --carry-initial-prompt)
 if [ "$USE_VAD" = "1" ] && [ -f "$VAD_MODEL" ]; then
   # Práh níž než výchozích 0.50 a delší doběh, ať VAD neuřízne tiché mluvčí.
