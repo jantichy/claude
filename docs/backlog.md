@@ -10,6 +10,16 @@ Nezávazné nápady ke konfigurační vrstvě. Nic z toho není odsouhlasené, r
 
 Nápady ke konfigurační vrstvě v `~/.claude`. Hashe commitů v téhle sekci pocházejí z toho repozitáře.
 
+- **Vnější smyčka nad `/autopilot` – dlouhá úloha na plný automat.** Nápad z 31. 12. 2026, nerozhodnutý; uživatel ho výslovně odložil („zatím jen zapsat“). Úloha na několik dní dnes stojí na člověku, který každých pár desítek minut ručně pouští `/end` → `/clear` → `/next`. Šlo by postavit skript, který v cyklu pouští `claude -p "/autopilot" --permission-mode auto` (Ralph loop), každý průchod v čerstvé session, dokud fronta nedojde. Výklad techniky, alternativ a proč nejsou hlavní cesta drží `~/Context/AI/long-running.md`. **Co by smyčka musela ošetřit:**
+  1. `/autopilot` by musel končit strojově čitelným verdiktem (pokračuj / fronta došla / zaseknuto), dnes píše větu pro člověka; a pojistka, že průchod bez commitu smyčku zastaví.
+  2. Narážka na limit využití – počkat a zkusit znovu.
+  3. Rozhodnutí se dál jen zapisují k položce; po dlouhém běhu čeká fronta otázek.
+  4. Co zamítne automatická kontrola oprávnění, průchod neobchází, zapíše a jde jinam.
+  5. Souběžné proudy každý ve vlastním worktree.
+  6. Posudek nasbírané práce v session, která ji nepsala – třeba `/review` po každém N-tém průchodu.
+
+  **Kam by to patřilo:** smyčka jako nástroj vedle `/autopilot`, verdikt jako změna jeho výstupní šablony. **Zamítnuté jako hlavní cesta:** automatická kompaktace a oficiální plugin `ralph-loop` (smyčka přes Stop hook v téže session, kontext se nečistí).
+
 - **`/learn`: kontrola úplnosti počítá upřesnění stejně jako chybějící poznatky.** Postřeh z 1. 12. 2026, nerozhodnutý. U přepisu dvouhodinového webináře (130+ poznatků) vrátilo druhé i třetí kolo po jednom novém poznatku a osm až dvanáct upřesnění k existujícím (chybějící důvod, číslo, podmínka); skill po třetím kole s nálezy končí, i když nové poznatky prakticky došly. Zvážit, jestli kolo hodnotit jen podle chybějících poznatků a upřesnění doplnit bez dalšího kola – nebo už při vytěžení psát poznatek i s důvodem, aby upřesnění nevznikala.
 
 - **`/transcript` s výstupy jako clockwork, nad složkou mimo NAS.** Nápad z 26. 11. 2026, nerozhodnutý. Uživatel chtěl devět přednášek z konference v `~/Downloads` přepsat „úplně stejně jako clockwork pro videa na DiskStation“. Skill na to režim nemá, takže se to v session sestavilo ručně: přepis po desetiminutových úsecích (`WHISPER_CHUNK_MIN=10`, odpovídá `whisper.chunk = 600`), smyčka přes `transcribe.sh` s vlastním slovníkem a logem pro každou přednášku, čištění na Opusu, MP3 přes `libmp3lame -q:a 5` a tagy a hlavička `.md` zapsané knihovnou clockworku (`clockwork.lectures.tags`, `header`, `fingerprint`, pouštěno přes `uv run --project`). Výsledek pak clockwork podle otisků pozná jako hotový, i když se přesune na NAS. Pomocné skripty ležely ve scratchpadu a zmizely s ním. **Šlo by:** příkaz clockworku, který zpracuje zadanou složku mimo `lectures.root`, nebo režim `/transcript`, který ty skripty nese. Shrnutí clockwork nedělá, takže v tom režimu odpadá.
